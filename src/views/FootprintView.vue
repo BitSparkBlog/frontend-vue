@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import * as echarts from 'echarts/core';
-import { ScatterChart } from 'echarts/charts';
+import { LinesChart, ScatterChart } from 'echarts/charts';
 import { GeoComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import chinaJson from '@/assets/json/china.json';
@@ -12,10 +12,13 @@ import { useConfigStore } from '@/stores/config';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
 
-echarts.use([ScatterChart, GeoComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([LinesChart, ScatterChart, GeoComponent, TooltipComponent, CanvasRenderer]);
 echarts.registerMap('china', chinaJson as never);
 
 const pad = (n: number) => String(n).padStart(2, '0');
+
+/* 家的坐标：河南南阳（EXPLORATION ORIGIN） */
+const HOME = { name: '家 · 南阳', longitude: 112.53, latitude: 32.99 };
 
 /* ---------------- 详情 ---------------- */
 const active = ref<typeof footprintList[number] | null>(null);
@@ -45,6 +48,12 @@ function buildOption() {
   const TEXT = dark ? '#e8e8e8' : '#26282d';
   const AREA = dark ? '#1a1c20' : '#f3f4f6';
   const AREA_HOVER = dark ? 'rgba(230,57,70,0.18)' : 'rgba(230,57,70,0.10)';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 飞线：从家发射到每个足迹点，方角尾迹 + 弧线，遵循 HUD 无圆角 */
+  const flights = footprintList.map((f) => ({
+    coords: [[HOME.longitude, HOME.latitude], [f.longitude, f.latitude]],
+  }));
 
   return {
     backgroundColor: 'transparent',
@@ -56,8 +65,8 @@ function buildOption() {
       borderWidth: 1,
       padding: [8, 10],
       textStyle: { color: TEXT, fontFamily: 'monospace', fontSize: 11 },
-      formatter: (p: { seriesType?: string; data?: { no?: string; title?: string; address?: string; date?: string }; name?: string }) =>
-        p.seriesType === 'scatter' && p.data
+      formatter: (p: { seriesType?: string; data?: { id?: number; no?: string; title?: string; address?: string; date?: string }; name?: string }) =>
+        p.seriesType === 'scatter' && p.data && p.data.id != null
           ? `<b>[ ${p.data.no} ] ${p.data.title}</b><br/>${p.data.date} · ${p.data.address}`
           : String(p.name ?? ''),
     },
@@ -75,6 +84,45 @@ function buildOption() {
       label: { show: false },
     },
     series: [
+      /* 飞线：家 → 各足迹点 */
+      {
+        type: 'lines',
+        coordinateSystem: 'geo',
+        zlevel: 1,
+        effect: {
+          show: !reduceMotion,
+          period: 5,
+          trailLength: 0.35,
+          symbol: 'rect',
+          symbolSize: 4,
+          color: RED,
+        },
+        lineStyle: { color: RED, width: 1, opacity: 0.32, curveness: 0.22 },
+        silent: true,
+        data: flights,
+      },
+      /* 家：空心红方块 + [ HOME ] 标注 */
+      {
+        type: 'scatter',
+        coordinateSystem: 'geo',
+        symbol: 'rect',
+        symbolSize: 12,
+        itemStyle: { color: PANEL, borderColor: RED, borderWidth: 2 },
+        label: {
+          show: true,
+          position: 'bottom',
+          distance: 6,
+          formatter: '[ HOME ] 南阳',
+          color: RED,
+          fontFamily: 'monospace',
+          fontSize: 10,
+          fontWeight: 'bold',
+        },
+        silent: true,
+        zlevel: 2,
+        data: [{ value: [HOME.longitude, HOME.latitude] }],
+      },
+      /* 足迹点：实心红方块，点击打开详情 */
       {
         type: 'scatter',
         coordinateSystem: 'geo',
@@ -97,7 +145,7 @@ function buildOption() {
           label: { color: RED, fontWeight: 'bold' },
         },
         data: markers.value,
-        zlevel: 1,
+        zlevel: 3,
       },
     ],
   };
@@ -112,7 +160,8 @@ function initMap() {
   mapChart = echarts.init(mapRef.value);
   mapChart.on('click', (params) => {
     if (params.seriesType !== 'scatter' || !params.data) return;
-    const id = (params.data as { id: number }).id;
+    const id = (params.data as { id?: number }).id;
+    if (id == null) return; // 家的标记无 id，不打开详情
     active.value = footprintList.find((f) => f.id === id) ?? null;
   });
   renderMap();
@@ -151,7 +200,7 @@ watch(isDark, renderMap);
         <section class="board hud-frame">
           <header class="board__bar">
             <span class="board__id">// TRACK_GRID</span>
-            <span class="board__count">[ {{ pad(footprintList.length) }} SITES / CN ]</span>
+            <span class="board__count">[ 01 HOME → {{ pad(footprintList.length) }} SITES ]</span>
           </header>
 
           <div ref="mapRef" class="board__canvas" role="img" aria-label="中国足迹地图，点击坐标点查看详情" />
