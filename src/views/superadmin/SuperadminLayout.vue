@@ -450,7 +450,17 @@ $side-width: 232px;
     /* 红底方框 + 白色图标水平垂直居中，与头像方块同一套 28px 尺寸 */
     background: var(--hud-red);
     color: #fff;
+    /* 关键：把 <i> 图标的行盒归为字号本身，避免继承正文 line-height 导致字形偏上 */
+    line-height: 1;
     transition: opacity 0.18s ease;
+
+    /* AppIcon 渲染的是 <i> 字体图标，显式居中，确保视觉重心落在方块正中 */
+    :deep(i) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
 
     &:hover {
       opacity: 0.82;
