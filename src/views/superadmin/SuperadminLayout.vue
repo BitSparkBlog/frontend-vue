@@ -444,30 +444,48 @@ $side-width: 232px;
   &__right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     margin-left: auto;
   }
 
   &__icon {
     position: relative;
     display: inline-flex;
-    width: 24px;
-    height: 30px;
+    width: 28px;
+    height: 32px;
     align-items: center;
     justify-content: center;
     color: var(--hud-sub);
-    transition: color 0.15s ease;
+    transition: color 0.18s ease;
 
-    &:hover,
+    &:hover {
+      color: var(--hud-red);
+    }
+
+    /* 焦点可见：用 HUD 红色刻度线替代被去掉的方框，键盘导航不丢失焦点 */
     &:focus-visible {
       outline: none;
       color: var(--hud-red);
+
+      &::after {
+        content: '';
+        position: absolute;
+        right: 6px;
+        bottom: 3px;
+        left: 6px;
+        height: 2px;
+        background: var(--hud-red);
+      }
+    }
+
+    &:active {
+      color: var(--hud-white);
     }
 
     i {
       position: absolute;
-      top: -2px;
-      right: -8px;
+      top: 0;
+      right: -3px;
       display: inline-flex;
       min-width: 14px;
       height: 14px;
@@ -484,16 +502,16 @@ $side-width: 232px;
   &__user {
     display: flex;
     align-items: center;
-    gap: 7px;
-    margin-left: 8px;
-    padding-left: 12px;
+    gap: 8px;
+    margin-left: 4px;
+    padding-left: 16px;
     border-left: 1px solid var(--hud-line);
   }
 
   &__avatar {
     display: inline-flex;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     align-items: center;
     justify-content: center;
     background: var(--hud-red);
@@ -512,6 +530,7 @@ $side-width: 232px;
   &__role {
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 9px;
+    letter-spacing: 0.08em;
     color: var(--hud-red);
   }
 }
@@ -602,7 +621,8 @@ $side-width: 232px;
 @media (prefers-reduced-motion: reduce) {
   .admin-side,
   .admin-page-enter-active,
-  .admin-page-leave-active {
+  .admin-page-leave-active,
+  .admin-topbar__icon {
     transition: none;
   }
 }
