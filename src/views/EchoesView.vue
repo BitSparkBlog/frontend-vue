@@ -6,17 +6,20 @@ import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
 const loaded = ref(12);
 const visible = computed(() => echoList.slice(0, loaded.value));
 const hasMore = computed(() => loaded.value < echoList.length);
-
-/** 4 种情绪语义色（HUD：统一面板底 + 左侧竖条区分，不用渐变填充） */
-const tones = ['#e63946', '#a78bfa', '#2fa878', '#f59e0b'];
 </script>
 
 <template>
   <div>
-    <PageHeroHeader title="回声" subtitle="这里汇集了来自各处的评论与声音" />
+    <PageHeroHeader title="回声" subtitle="这里汇集了来自各处的评论与声音">
+      <template #extra>
+        <span class="hero-readout">// ECHO_LOG [ {{ pad(echoList.length) }} VOICES ]</span>
+      </template>
+    </PageHeroHeader>
 
     <div class="container-page">
       <div class="page-content page-content--wide">
@@ -25,70 +28,152 @@ const tones = ['#e63946', '#a78bfa', '#2fa878', '#f59e0b'];
             v-for="(item, index) in visible"
             :key="item.id"
             v-reveal="{ delay: (index % 8) * 55 }"
-            class="echo-card"
-            :style="{ '--tone': tones[item.tone ?? 0] }"
+            class="echo-card hud-frame"
           >
-
-            <div class="flex items-center gap-3">
-              <img :src="item.avatar" alt="" class="h-9 w-9 object-cover" />
-              <div class="min-w-0 flex-1">
-                <p class="text-[13px] font-semibold text-[var(--hud-white)]">{{ item.nickname }}</p>
-                <p class="text-[11px] text-[var(--hud-sub)]">{{ getRelativeTimeLabel(item.createTime) }}</p>
-              </div>
+            <div class="echo-card__bar">
+              <span class="echo-card__id">// ECHO_{{ pad(item.id) }}</span>
+              <span class="echo-card__no">[ {{ pad(index + 1) }} ]</span>
             </div>
 
-            <p class="echo-card__content">{{ item.content }}</p>
+            <div class="echo-card__body">
+              <div class="echo-card__author">
+                <img :src="item.avatar" alt="" class="echo-card__avatar" />
+                <div class="echo-card__meta">
+                  <span class="echo-card__nickname">{{ item.nickname }}</span>
+                  <span class="echo-card__time">{{ getRelativeTimeLabel(item.createTime) }}</span>
+                </div>
+              </div>
 
-            <RouterLink
-              v-if="item.articleTitle"
-              :to="`/article/${item.articleId}`"
-              class="echo-card__source"
-            >
-              <AppIcon name="book-open" size="11px" />
-              <span class="truncate">{{ item.articleTitle }}</span>
-            </RouterLink>
+              <p class="echo-card__content">{{ item.content }}</p>
+
+              <RouterLink
+                v-if="item.articleTitle"
+                :to="`/article/${item.articleId}`"
+                class="echo-card__source"
+              >
+                <AppIcon name="book-open" size="11px" />
+                <span class="echo-card__source-text">{{ item.articleTitle }}</span>
+                <AppIcon name="arrow-right-up" size="11px" class="echo-card__arrow" />
+              </RouterLink>
+            </div>
           </article>
         </MasonryGrid>
 
-        <div v-if="hasMore" class="mt-8 flex justify-center">
+        <div v-if="hasMore" class="echo-load">
           <LoadMore @click="loaded += 12" />
         </div>
-        <p v-else class="mt-8 text-center text-xs text-[var(--hud-sub)]">— 没有更多回声了 —</p>
+        <div v-else class="echo-foot">
+          <span class="echo-foot__line" aria-hidden="true" />
+          <span class="echo-foot__text">// END_OF_FEED · {{ pad(visible.length) }} VOICES LOADED</span>
+          <span class="echo-foot__line" aria-hidden="true" />
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
-.echo-card {
-  position: relative;
-  padding: 18px 18px 18px 22px;
-  background: var(--hud-panel);
-  border: 1px solid var(--hud-line);
+/* Hero 终端读数 */
+.hero-readout {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--hud-red);
+}
 
-  /* 情绪语义色：左侧 3px 竖条，HUD 硬边、无渐变无位移 */
-  &::before {
+/* 回声卡：hud-frame 网格底 + 四角角标 + 统一主题红竖条（禁用彩色） */
+.echo-card {
+  margin-bottom: 16px;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &::after {
     content: '';
     position: absolute;
     top: -1px;
     bottom: -1px;
     left: -1px;
     width: 3px;
-    background: var(--tone);
+    background: var(--hud-red);
+    pointer-events: none;
   }
 
   &:hover {
     border-color: var(--hud-red);
+    background: var(--hud-panel-2);
+  }
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--hud-line);
+  }
+
+  &__id,
+  &__no {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  &__id {
+    color: var(--hud-red);
+  }
+
+  &__no {
+    color: var(--hud-sub);
+  }
+
+  &__body {
+    padding: 14px 16px 16px;
+  }
+
+  &__author {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__avatar {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+    border: 1px solid var(--hud-line);
+  }
+
+  &__meta {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  &__nickname {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--hud-white);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__time {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--hud-sub);
   }
 
   &__content {
-    position: relative;
-    z-index: 1;
     margin-top: 12px;
     font-size: 13.5px;
     line-height: 1.8;
     color: var(--hud-text);
-    word-break: break-word;
+    overflow-wrap: break-word;
   }
 
   &__source {
@@ -97,19 +182,67 @@ const tones = ['#e63946', '#a78bfa', '#2fa878', '#f59e0b'];
     gap: 6px;
     margin-top: 14px;
     padding-top: 12px;
-    border-top: 1px dashed rgb(0 0 0 / 10%);
+    border-top: 1px solid var(--hud-line);
     font-size: 11.5px;
     color: var(--hud-red);
-    transition: opacity 0.2s;
+    transition: color 0.2s ease;
 
-    &:hover {
-      opacity: 0.75;
-    }
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      color: var(--hud-white);
 
-    .dark & {
-      border-color: rgb(255 255 255 / 12%);
+      .echo-card__arrow {
+        color: var(--hud-red);
+      }
     }
+  }
+
+  &__source-text {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__arrow {
+    flex: none;
   }
 }
 
+/* 加载与尾条 */
+.echo-load {
+  display: flex;
+  justify-content: center;
+  margin-top: 26px;
+}
+
+.echo-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 26px;
+
+  &__line {
+    flex: 1;
+    height: 1px;
+    background: var(--hud-line);
+  }
+
+  &__text {
+    flex: none;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .echo-card,
+  .echo-card__source {
+    transition: none;
+  }
+}
 </style>

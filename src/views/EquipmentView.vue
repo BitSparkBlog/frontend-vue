@@ -2,6 +2,9 @@
 import { computed, ref } from 'vue';
 import { equipmentList } from '@/mock';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
 const categories = ['全部', ...Array.from(new Set(equipmentList.map((e) => e.category ?? '其他')))];
 const activeCate = ref('全部');
 
@@ -16,45 +19,54 @@ const totalPrice = computed(() => equipmentList.reduce((sum, e) => sum + e.price
   <div>
     <PageHeroHeader title="装备库" subtitle="工欲善其事，必先利其器">
       <template #extra>
-        <p class="text-xs text-[var(--hud-sub)]">
-          共 {{ equipmentList.length }} 件 · 累计投入 ¥{{ totalPrice.toLocaleString() }}
-        </p>
+        <span class="hero-readout">// RIG_INDEX [ {{ pad(equipmentList.length) }} UNITS / ¥{{ totalPrice.toLocaleString() }} ]</span>
       </template>
     </PageHeroHeader>
 
     <div class="container-page">
       <div class="page-content page-content--wide">
-        <!-- 分类 -->
-        <div class="mb-8 flex flex-wrap justify-center gap-2">
+        <!-- 分类：HUD 索引带 -->
+        <div class="eq-tabs" role="tablist" aria-label="装备分类">
+          <span class="eq-tabs__square" aria-hidden="true" />
+          <span class="eq-tabs__label">FILTER</span>
           <button
-            v-for="c in categories"
+            v-for="(c, i) in categories"
             :key="c"
-            class="eq-chip"
-            :class="{ 'eq-chip--active': activeCate === c }"
+            class="eq-tab"
+            :class="{ 'eq-tab--active': activeCate === c }"
+            role="tab"
+            :aria-selected="activeCate === c"
             @click="activeCate = c"
           >
-            {{ c }}
+            <span class="eq-tab__no">{{ pad(i + 1) }}</span>
+            <span class="eq-tab__name">{{ c }}</span>
+            <span class="eq-tab__en">{{ c === '全部' ? 'ALL' : `CATE_${pad(i)}` }}</span>
           </button>
         </div>
 
-        <!-- 网格 -->
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <!-- 装备网格 -->
+        <div class="eq-grid">
           <article
             v-for="(item, index) in filtered"
             :key="item.id"
             v-reveal="{ delay: (index % 4) * 70 }"
-            class="eq-card"
+            class="eq-card hud-frame"
           >
-            <div class="eq-card__media" :style="{ backgroundColor: item.color || '#e5e7eb' }">
+            <div class="eq-card__bar">
+              <span class="eq-card__id">// RIG_{{ pad(item.id) }}</span>
+              <span class="eq-card__no">[ {{ pad(index + 1) }} ]</span>
+            </div>
+
+            <div class="eq-card__media">
               <img :src="item.cover" :alt="item.name" loading="lazy" class="eq-card__img" />
               <span v-if="item.category" class="eq-card__cate">{{ item.category }}</span>
             </div>
 
-            <div class="p-4">
+            <div class="eq-card__body">
               <h3 class="eq-card__name">{{ item.name }}</h3>
               <p class="eq-card__desc">{{ item.description }}</p>
 
-              <div class="mt-3 flex items-center justify-between">
+              <div class="eq-card__foot">
                 <span class="eq-card__price">¥{{ item.price.toLocaleString() }}</span>
                 <span class="eq-card__date">{{ item.buyTime }}</span>
               </div>
@@ -67,123 +79,238 @@ const totalPrice = computed(() => equipmentList.reduce((sum, e) => sum + e.price
 </template>
 
 <style scoped lang="scss">
-.eq-chip {
-  padding: 6px 16px;
-  border-radius: 0;
+/* Hero 终端读数 */
+.hero-readout {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--hud-red);
+}
+
+/* 过滤带：红方块 + FILTER 标签 + 编号 tab */
+.eq-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 26px;
+
+  &__square {
+    width: 10px;
+    height: 10px;
+    background: var(--hud-red);
+  }
+
+  &__label {
+    margin-right: 4px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--hud-sub);
+  }
+}
+
+.eq-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+  font-family: var(--hud-font);
   font-size: 12.5px;
   color: var(--hud-sub);
-  border: 1px solid var(--hud-line);
-  background-color: var(--hud-panel);
-  transition: all 0.25s;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
+    outline: none;
     border-color: var(--hud-red);
     color: var(--hud-red);
   }
 
   &--active {
-    color: #fff;
-    background-color: var(--hud-red);
     border-color: var(--hud-red);
-  }
+    background: var(--hud-red);
+    color: #fff;
 
-  .dark & {
-    color: var(--hud-sub);
-    background-color: var(--hud-panel);
-    border-color: var(--hud-line);
+    .eq-tab__no,
+    .eq-tab__en {
+      color: rgb(255 255 255 / 75%);
+    }
 
-    &--active {
+    &:hover,
+    &:focus-visible {
       color: #fff;
     }
   }
+
+  &__no,
+  &__en {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-red);
+  }
+
+  &__name {
+    font-weight: 600;
+  }
 }
 
+/* 装备网格 */
+.eq-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1280px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 装备卡：hud-frame 网格底 + 四角角标；去位移/阴影/图片滤镜/毛玻璃 */
 .eq-card {
-  overflow: hidden;
-  border-radius: 0;
   border: 1px solid var(--hud-line);
   background-color: var(--hud-panel);
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 
   &:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 20px 36px -20px rgb(0 0 0 / 35%);
+    border-color: var(--hud-red);
+    background-color: var(--hud-panel-2);
 
     .eq-card__img {
-      transform: scale(1.1) translateY(-4px);
+      filter: grayscale(0);
     }
   }
 
-  .dark & {
-    border-color: var(--hud-line);
-    background-color: var(--hud-panel);
+  &__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--hud-line);
+  }
+
+  &__id,
+  &__no {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  &__id {
+    color: var(--hud-red);
+  }
+
+  &__no {
+    color: var(--hud-sub);
   }
 
   &__media {
     position: relative;
-    height: 224px;
     display: flex;
+    height: 200px;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    border-bottom: 1px solid var(--hud-line);
+    background: var(--hud-panel-2);
   }
 
   &__img {
     width: 82%;
     height: 82%;
     object-fit: contain;
-    filter: drop-shadow(0 12px 18px rgb(0 0 0 / 28%));
-    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    filter: grayscale(0.35);
+    transition: filter 0.2s ease;
   }
 
   &__cate {
     position: absolute;
-    left: 10px;
     top: 10px;
-    padding: 3px 10px;
-    border-radius: 0;
-    font-size: 11px;
-    color: #fff;
-    background-color: rgb(0 0 0 / 32%);
-    backdrop-filter: blur(4px);
+    left: 10px;
+    padding: 3px 8px;
+    border: 1px solid var(--hud-red);
+    background: var(--hud-panel);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--hud-red);
+  }
+
+  &__body {
+    padding: 14px;
   }
 
   &__name {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--hud-white);
-
     display: -webkit-box;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
-
-    .dark & {
-      color: #f1f3f5;
-    }
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--hud-white);
   }
 
   &__desc {
-    margin-top: 6px;
-    font-size: 12.5px;
-    line-height: 1.65;
-    color: var(--hud-sub);
-
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--hud-sub);
+  }
+
+  &__foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--hud-line);
   }
 
   &__price {
-    font-size: 17px;
-    font-weight: 800;
-    color: #f25e62;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--hud-red);
   }
 
   &__date {
-    font-size: 11.5px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10.5px;
     color: var(--hud-sub);
+  }
+}
+
+@media (max-width: 767px) {
+  .eq-tab__en {
+    display: none;
+  }
+
+  .eq-card__media {
+    height: 180px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eq-tab,
+  .eq-card,
+  .eq-card__img {
+    transition: none;
   }
 }
 </style>
