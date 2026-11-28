@@ -247,8 +247,8 @@ function imageGridClass(count: number) {
 
 .record-entry {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 45px minmax(0, 1fr);
+  gap: 20px;
 
   @media (min-width: 768px) {
     grid-template-columns: 112px minmax(0, 1fr);
