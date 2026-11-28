@@ -6,6 +6,12 @@ const totalAmount = computed(() => sponsorRecords.reduce((sum, r) => sum + r.amo
 const activeTier = ref(4);
 
 const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier.value));
+
+/** CTA 行动按钮：定位到赞助档位区 */
+const tiersRef = ref<HTMLElement | null>(null);
+function gotoSponsorTiers() {
+  tiersRef.value?.scrollIntoView({ block: 'start' });
+}
 </script>
 
 <template>
@@ -45,7 +51,7 @@ const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier
         </section>
 
         <!-- 赞助档位 -->
-        <section class="mb-12">
+        <section ref="tiersRef" class="mb-12">
           <h2 class="section-title"><AppIcon name="layer-group" class="text-[var(--hud-red)]" /> 赞助档位</h2>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <button
@@ -119,16 +125,24 @@ const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier
           </div>
         </section>
 
-        <!-- CTA -->
-        <section class="cta-panel">
-          <AppIcon name="mug-hot" class="text-3xl text-white/90" />
-          <h3 class="mt-3 text-xl font-bold text-white">成为赞助者</h3>
-          <p class="mt-2 max-w-md text-center text-sm text-white/80">
-            每一份支持都会被认真对待，也会成为我继续写下去的理由。
-          </p>
-          <button class="mt-5 border border-[var(--hud-red)] bg-[var(--hud-red)] px-8 py-2.5 font-semibold text-white transition-colors hover:bg-[var(--hud-red)]">
-            请我喝杯咖啡
-          </button>
+        <!-- CTA：HUD 终端面板，替代纯红营销色块 -->
+        <section class="cta-panel hud-frame">
+          <header class="cta-panel__bar">
+            <span class="cta-panel__id">// SUPPORT_REQUEST</span>
+            <span class="cta-panel__count">[ OPEN ]</span>
+          </header>
+
+          <div class="cta-panel__body">
+            <span class="cta-panel__icon"><AppIcon name="coffee" :size="18" /></span>
+            <div class="cta-panel__copy">
+              <h3 class="cta-panel__title">成为赞助者 <span class="cta-panel__no">[ 01 ]</span></h3>
+              <p class="cta-panel__desc">每一份支持都会被认真对待，也会成为我继续写下去的理由。</p>
+            </div>
+            <button class="cta-panel__btn" @click="gotoSponsorTiers">
+              <AppIcon name="coffee" :size="13" />
+              [ 请我喝杯咖啡 ]
+            </button>
+          </div>
         </section>
       </div>
     </div>
@@ -343,12 +357,112 @@ const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier
   }
 }
 
-/* HUD 硬边：纯主红底 + 白字，去掉橙黄渐变与柔和阴影（渐变末端橙对白字对比度不足） */
+/* CTA：HUD 终端面板（网格底 + 四角角标），去纯红大色块与居中营销式排版 */
 .cta-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 40px 24px;
-  background: var(--hud-red);
+  border: 1px solid var(--hud-red);
+  background-color: var(--hud-panel);
+  font-family: var(--hud-font);
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--hud-red);
+  }
+
+  &__id,
+  &__count {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--hud-red);
+  }
+
+  &__body {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 20px;
+
+    @media (max-width: 767px) {
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 18px 16px;
+    }
+  }
+
+  &__icon {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hud-red);
+    color: var(--hud-red);
+  }
+
+  &__copy {
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--hud-white);
+  }
+
+  &__no {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    color: var(--hud-red);
+  }
+
+  &__desc {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--hud-sub);
+  }
+
+  &__btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-left: auto;
+    padding: 12px 20px;
+    border: 1px solid var(--hud-red);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #fff;
+    background: var(--hud-red);
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      color: var(--hud-red);
+      background: transparent;
+    }
+
+    @media (max-width: 767px) {
+      width: 100%;
+      margin-left: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-panel__btn {
+    transition: none;
+  }
 }
 </style>
