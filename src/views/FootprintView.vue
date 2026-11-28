@@ -84,7 +84,7 @@ function buildOption() {
       label: { show: false },
     },
     series: [
-      /* 飞线：家 → 各足迹点 */
+      /* 飞点：从家沿弧线飞向各足迹点（静态线透明，只留方角点） */
       {
         type: 'lines',
         coordinateSystem: 'geo',
@@ -92,12 +92,12 @@ function buildOption() {
         effect: {
           show: !reduceMotion,
           period: 5,
-          trailLength: 0.35,
+          trailLength: 0,
           symbol: 'rect',
-          symbolSize: 4,
+          symbolSize: 6,
           color: RED,
         },
-        lineStyle: { color: RED, width: 1, opacity: 0.32, curveness: 0.22 },
+        lineStyle: { color: RED, width: 1, opacity: 0, curveness: 0.22 },
         silent: true,
         data: flights,
       },
