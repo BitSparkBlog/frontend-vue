@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import { wallList as seedWalls } from '@/mock';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
-import MasonryGrid from '@/components/common/MasonryGrid.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -125,7 +124,7 @@ function submit() {
         </section>
 
         <!-- 留言卡片：统一 HUD 面板 + 左侧主题红竖条 + 终端编号 -->
-        <MasonryGrid class="wall-notes" :cols="{ xs: 1, sm: 2, md: 3, lg: 4 }" :gap="26">
+        <div class="wall-notes">
           <div
             v-for="(item, index) in displayWalls"
             :key="item.id"
@@ -145,7 +144,7 @@ function submit() {
               <span class="wall-note__time">{{ getRelativeTimeLabel(item.createTime) }}</span>
             </div>
           </div>
-        </MasonryGrid>
+        </div>
 
         <div class="wall-foot">
           <span class="wall-foot__line" aria-hidden="true" />
@@ -251,9 +250,25 @@ function submit() {
   }
 }
 
-/* 便签：统一面板 + 左侧 3px 主题红竖条，无彩色、无旋转/纸张噪点 */
+/* 留言网格：统一 gap，桌面与移动端间距一致；断点沿用原瀑布流的 1/2/3/4 列 */
 .wall-notes {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  align-items: start;
+  gap: 26px;
   overflow-x: clip;
+
+  @media (min-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .wall-note {
