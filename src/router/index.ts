@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } from 'vue-router';
 import { usePageLoader } from '@/composables/usePageLoader';
+import { useAdminAuth } from '@/composables/useAdminAuth';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -112,9 +113,15 @@ const routes: RouteRecordRaw[] = [
   },
   /* ---------------- superadmin 独立后台 ---------------- */
   {
+    path: '/superadmin/login',
+    name: 'superadmin-login',
+    component: () => import('@/views/superadmin/LoginView.vue'),
+    meta: { title: '管理登录', standalone: true },
+  },
+  {
     path: '/superadmin',
     component: () => import('@/views/superadmin/SuperadminLayout.vue'),
-    meta: { title: '管理控制台', standalone: true },
+    meta: { title: '管理控制台', standalone: true, requiresAuth: true },
     children: [
       {
         path: '',
@@ -141,6 +148,48 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '标签管理' },
       },
       {
+        path: 'records',
+        name: 'superadmin-records',
+        component: () => import('@/views/superadmin/RecordsView.vue'),
+        meta: { title: '闪念管理' },
+      },
+      {
+        path: 'wall',
+        name: 'superadmin-wall',
+        component: () => import('@/views/superadmin/WallsView.vue'),
+        meta: { title: '留言墙管理' },
+      },
+      {
+        path: 'fishpond',
+        name: 'superadmin-fishpond',
+        component: () => import('@/views/superadmin/FishpondView.vue'),
+        meta: { title: '鱼塘管理' },
+      },
+      {
+        path: 'echoes',
+        name: 'superadmin-echoes',
+        component: () => import('@/views/superadmin/EchoesView.vue'),
+        meta: { title: '回声管理' },
+      },
+      {
+        path: 'footprints',
+        name: 'superadmin-footprints',
+        component: () => import('@/views/superadmin/FootprintsView.vue'),
+        meta: { title: '足迹管理' },
+      },
+      {
+        path: 'milestones',
+        name: 'superadmin-milestones',
+        component: () => import('@/views/superadmin/MilestonesView.vue'),
+        meta: { title: '里程碑管理' },
+      },
+      {
+        path: 'equipments',
+        name: 'superadmin-equipments',
+        component: () => import('@/views/superadmin/EquipmentsView.vue'),
+        meta: { title: '装备管理' },
+      },
+      {
         path: 'comments',
         name: 'superadmin-comments',
         component: () => import('@/views/superadmin/CommentsView.vue'),
@@ -159,10 +208,34 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '相册管理' },
       },
       {
+        path: 'slides',
+        name: 'superadmin-slides',
+        component: () => import('@/views/superadmin/SlidesView.vue'),
+        meta: { title: '轮播图管理' },
+      },
+      {
+        path: 'sponsors',
+        name: 'superadmin-sponsors',
+        component: () => import('@/views/superadmin/SponsorsView.vue'),
+        meta: { title: '赞助管理' },
+      },
+      {
         path: 'links',
         name: 'superadmin-links',
         component: () => import('@/views/superadmin/LinksView.vue'),
         meta: { title: '友链管理' },
+      },
+      {
+        path: 'profile',
+        name: 'superadmin-profile',
+        component: () => import('@/views/superadmin/ProfileView.vue'),
+        meta: { title: '关于我管理' },
+      },
+      {
+        path: 'resume',
+        name: 'superadmin-resume',
+        component: () => import('@/views/superadmin/ResumeView.vue'),
+        meta: { title: '简历管理' },
       },
       {
         path: 'settings',
@@ -218,7 +291,16 @@ if (typeof window !== 'undefined') {
 
 /* 路由切换：全屏加载页。首次导航交给 App.vue 的首屏动画，这里只处理后续跳转 */
 const loader = usePageLoader();
-router.beforeEach((_to, from) => {
+router.beforeEach((to, from) => {
+  // superadmin 鉴权：未登录访问后台统一跳转到登录页
+  const needsAuth = to.matched.some((r) => r.meta.requiresAuth);
+  const { loggedIn } = useAdminAuth();
+  if (needsAuth && !loggedIn.value) {
+    return { name: 'superadmin-login', query: { redirect: to.fullPath } };
+  }
+  if (to.name === 'superadmin-login' && loggedIn.value) {
+    return { name: 'superadmin-dashboard' };
+  }
   if (from === START_LOCATION) return;
   loader.start('routing…');
 });

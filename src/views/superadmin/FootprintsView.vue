@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import AdminCrudView from '@/components/admin/AdminCrudView.vue';
+import { footprintList } from '@/mock/data';
+
+const columns = [
+  { key: 'no', label: 'NO', width: '52px' },
+  { key: 'title', label: '标题', width: '180px' },
+  { key: 'address', label: '地点', width: '130px' },
+  { key: 'longitude', label: '经度', width: '100px', kind: 'num' as const },
+  { key: 'latitude', label: '纬度', width: '100px', kind: 'num' as const },
+  { key: 'createTime', label: '日期', width: '110px', kind: 'mono' as const },
+  { key: 'actions', label: '操作', width: '110px', kind: 'actions' as const },
+];
+const fields = [
+  { key: 'title', label: 'TITLE / 标题', placeholder: '足迹标题' },
+  { key: 'address', label: 'ADDRESS / 地点', placeholder: '如 云南 大理' },
+  { key: 'longitude', label: 'LNG / 经度', kind: 'number' as const },
+  { key: 'latitude', label: 'LAT / 纬度', kind: 'number' as const },
+  { key: 'createTime', label: 'DATE / 日期', placeholder: 'YYYY-MM-DD' },
+  { key: 'description', label: 'DESC / 描述', kind: 'textarea' as const, placeholder: '旅途记录…' },
+];
+</script>
+
+<template>
+  <AdminCrudView
+    eyebrow="// FRONTEND_MODULE [ FOOTPRINT ]"
+    title="足迹管理"
+    desc="维护足迹地图的坐标点与旅行记录"
+    code="FOOTPRINT"
+    panel-title="足迹列表"
+    panel-en="FOOTPRINT_MAP"
+    create-label="添加足迹"
+    search-placeholder="搜索标题或地点…"
+    :columns="columns"
+    :fields="fields"
+    :search-keys="['title', 'address', 'description']"
+    :source="(footprintList as unknown as Record<string, unknown>[])"
+  />
+</template>

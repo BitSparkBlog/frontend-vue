@@ -1,15 +1,24 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useRouter } from 'vue-router';
 import AppIcon from '@/components/common/AppIcon.vue';
 import { useConfigStore } from '@/stores/config';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { useAdminAuth } from '@/composables/useAdminAuth';
 
 const { message: toastMessage, visible: toastVisible } = useAdminToast();
+const { logout } = useAdminAuth();
 
 const route = useRoute();
+const router = useRouter();
 const config = useConfigStore();
 const drawerOpen = ref(false);
+
+function onLogout() {
+  logout();
+  router.replace('/superadmin/login');
+}
 
 interface NavItem {
   path: string;
@@ -37,6 +46,7 @@ const navGroups: NavGroup[] = [
       { path: `${PREFIX}/articles`, label: '文章管理', en: 'ARTICLES', icon: 'ri-file-list-3-line' },
       { path: `${PREFIX}/categories`, label: '分类管理', en: 'CATEGORIES', icon: 'ri-folder-line' },
       { path: `${PREFIX}/tags`, label: '标签管理', en: 'TAGS', icon: 'ri-price-tag-3-line' },
+      { path: `${PREFIX}/records`, label: '闪念管理', en: 'RECORDS', icon: 'ri-quill-pen-line' },
     ],
   },
   {
@@ -45,13 +55,29 @@ const navGroups: NavGroup[] = [
     items: [
       { path: `${PREFIX}/comments`, label: '评论管理', en: 'COMMENTS', icon: 'ri-chat-3-line' },
       { path: `${PREFIX}/messages`, label: '留言管理', en: 'MESSAGES', icon: 'ri-message-3-line' },
+      { path: `${PREFIX}/wall`, label: '留言墙', en: 'WALL', icon: 'ri-sticky-note-line' },
+      { path: `${PREFIX}/echoes`, label: '回声管理', en: 'ECHOES', icon: 'ri-radio-line' },
+      { path: `${PREFIX}/fishpond`, label: '鱼塘管理', en: 'FISHPOND', icon: 'ri-compass-3-line' },
+    ],
+  },
+  {
+    label: '展示管理',
+    en: 'DISPLAY',
+    items: [
+      { path: `${PREFIX}/slides`, label: '轮播图', en: 'SLIDES', icon: 'ri-slideshow-line' },
+      { path: `${PREFIX}/albums`, label: '相册管理', en: 'ALBUMS', icon: 'ri-image-2-line' },
+      { path: `${PREFIX}/footprints`, label: '足迹管理', en: 'FOOTPRINT', icon: 'ri-map-pin-line' },
+      { path: `${PREFIX}/milestones`, label: '里程碑', en: 'MILESTONE', icon: 'ri-flag-line' },
+      { path: `${PREFIX}/equipments`, label: '装备管理', en: 'EQUIPMENT', icon: 'ri-computer-line' },
+      { path: `${PREFIX}/sponsors`, label: '赞助管理', en: 'SPONSORS', icon: 'ri-heart-3-line' },
     ],
   },
   {
     label: '站点管理',
     en: 'SITE',
     items: [
-      { path: `${PREFIX}/albums`, label: '相册管理', en: 'ALBUMS', icon: 'ri-image-2-line' },
+      { path: `${PREFIX}/profile`, label: '关于我', en: 'ABOUT_ME', icon: 'ri-user-star-line' },
+      { path: `${PREFIX}/resume`, label: '简历管理', en: 'RESUME', icon: 'ri-file-user-line' },
       { path: `${PREFIX}/links`, label: '友链管理', en: 'LINKS', icon: 'ri-link' },
       { path: `${PREFIX}/settings`, label: '系统设置', en: 'SETTINGS', icon: 'ri-settings-3-line' },
     ],
@@ -152,6 +178,9 @@ watch(
             <span class="admin-topbar__name">Sam</span>
             <span class="admin-topbar__role">[ ROOT ]</span>
           </div>
+          <button class="admin-topbar__icon admin-topbar__logout" title="退出登录" @click="onLogout">
+            <AppIcon name="ri-logout-box-r-line" :size="16" />
+          </button>
         </div>
       </header>
 

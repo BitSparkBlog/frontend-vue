@@ -20,8 +20,8 @@
   /* 网页背景点阵粒子：比底色略深，隐约可见的质感底纹 */
   --hud-dot: #d8d8d8;
   --hud-white: #1a1d24;
-  --hud-link: #1d4ed8;
-  --hud-link-hover: #1e40af;
+  --hud-link: #c62a38;
+  --hud-link-hover: #e63946;
   --hud-code-bg: #f4f4f6;
   --hud-inline-code: #eeeef1;
   /* 语法高亮：单一红强调 + 中性色阶，不用 highlight.js 的彩虹主题 */
@@ -63,8 +63,8 @@
   --hud-grid: #1c1f2654;
   --hud-dot: #1a1a1c;
   --hud-white: #fff;
-  --hud-link: #72a9ff;
-  --hud-link-hover: #94c0ff;
+  --hud-link: #ff5964;
+  --hud-link-hover: #ff7b84;
   --hud-code-bg: #070709;
   --hud-inline-code: #1c1d22;
   --hud-code-key: #ff5964;
@@ -88,8 +88,9 @@
   border-radius: 0 !important;
 }
 
-/* 链接色 */
-a:not([class*='btn']):not(.slide *):not(.page-hero *) {
+/* 链接色：用 :where() 将特异性归零，避免压过后台侧边栏等局部 scoped 色。
+   未显式声明颜色的 a 走 HUD 红；局部（如 .admin-side__link）照常覆盖。 */
+:where(a:not([class*='btn']):not(.slide *):not(.page-hero *)) {
   color: var(--hud-link);
   transition: color 0.2s ease;
 
