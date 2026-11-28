@@ -6,9 +6,13 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import { useConfigStore } from '@/stores/config';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useAdminAuth } from '@/composables/useAdminAuth';
+import PageLoader from '@/components/common/PageLoader.vue';
+import { usePageLoader } from '@/composables/usePageLoader';
 
 const { message: toastMessage, visible: toastVisible } = useAdminToast();
 const { logout } = useAdminAuth();
+/** 与前台共用同一份加载状态，但只在 admin-content 内呈现局部加载层 */
+const { visible: loaderVisible, progress: loaderProgress, status: loaderStatus, title: loaderTitle } = usePageLoader();
 
 const route = useRoute();
 const router = useRouter();
@@ -198,6 +202,18 @@ watch(drawerOpen, (open) => {
             <component :is="Component" :key="current.path" />
           </Transition>
         </RouterView>
+
+        <!-- 后台加载层：只在内容区呈现，不遮挡侧边栏与顶栏 -->
+        <Transition name="admin-loader">
+          <PageLoader
+            v-if="loaderVisible"
+            class="admin-loader"
+            :overlay="false"
+            :progress="loaderProgress"
+            :status="loaderStatus"
+            :title="loaderTitle"
+          />
+        </Transition>
       </main>
     </div>
 
@@ -564,9 +580,27 @@ $side-width: 232px;
 }
 
 .admin-content {
+  position: relative;
   flex: 1;
   overflow-y: auto;
   padding: 22px;
+}
+
+/* 局部加载层：覆盖 admin-content，不遮挡侧边栏与顶栏 */
+.admin-loader {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  background: var(--hud-bg);
+}
+
+.admin-loader-enter-active,
+.admin-loader-leave-active {
+  transition: opacity 0.18s ease;
+}
+.admin-loader-enter-from,
+.admin-loader-leave-to {
+  opacity: 0;
 }
 
 .admin-page-enter-active,
@@ -650,6 +684,8 @@ $side-width: 232px;
   .admin-side,
   .admin-page-enter-active,
   .admin-page-leave-active,
+  .admin-loader-enter-active,
+  .admin-loader-leave-active,
   .admin-topbar__icon {
     transition: none;
   }

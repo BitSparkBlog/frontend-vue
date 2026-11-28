@@ -28,7 +28,7 @@ onMounted(() => {
   <div class="app-root flex min-h-screen flex-col">
     <Transition name="loader">
       <PageLoader
-        v-if="visible"
+        v-if="visible && !standalone"
         :progress="progress"
         :status="status"
         :title="title"
