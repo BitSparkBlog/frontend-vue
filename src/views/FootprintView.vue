@@ -389,10 +389,11 @@ watch(isDark, renderMap);
   }
 }
 
-/* 旅行记录卡 */
+/* 旅行记录卡：MasonryGrid 的 columns 模式只设 column-gap，纵向间距由卡片 margin 补足 */
 .fp-card {
   display: block;
   width: 100%;
+  margin-bottom: 18px;
   border: 1px solid var(--hud-line);
   background-color: var(--hud-panel);
   color: var(--hud-text);
