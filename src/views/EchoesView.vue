@@ -81,23 +81,12 @@ const hasMore = computed(() => loaded.value < echoList.length);
   color: var(--hud-red);
 }
 
-/* 回声卡：hud-frame 网格底 + 四角角标 + 统一主题红竖条（禁用彩色） */
+/* 回声卡：hud-frame 网格底 + 四角角标（禁用彩色） */
 .echo-card {
   margin-bottom: 16px;
   border: 1px solid var(--hud-line);
   background: var(--hud-panel);
   transition: border-color 0.2s ease, background-color 0.2s ease;
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: -1px;
-    bottom: -1px;
-    left: -1px;
-    width: 3px;
-    background: var(--hud-red);
-    pointer-events: none;
-  }
 
   &:hover {
     border-color: var(--hud-red);
