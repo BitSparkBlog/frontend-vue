@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { wallList as seedWalls, wallColors } from '@/mock';
+import { wallList as seedWalls } from '@/mock';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
@@ -34,11 +34,8 @@ const displayWalls = computed(() => {
   }
 });
 
-/** 便签语义色：由 wallColors 的 4d 透明底改成实色，只用于左侧 3px 竖条标识 */
-const toneColors = computed(() => wallColors.map((c) => `#${c.replace('#', '').slice(0, 6)}`));
-
 /* ---------------- 发布留言 ---------------- */
-const form = ref({ name: '', content: '', color: 0 });
+const form = ref({ name: '', content: '' });
 const formError = ref('');
 
 function submit() {
@@ -50,14 +47,13 @@ function submit() {
     id: Date.now(),
     name: form.value.name.trim(),
     content: form.value.content.trim(),
-    color: form.value.color,
     avatar: `https://picsum.photos/seed/guest-${Date.now()}/100/100`,
     createTime: new Date().toISOString().slice(0, 19).replace('T', ' '),
     address: '来自当前设备',
   };
   localWalls.value = [item, ...localWalls.value];
   localStorage.setItem('wall_data', JSON.stringify(localWalls.value));
-  form.value = { name: '', content: '', color: 0 };
+  form.value = { name: '', content: '' };
   formError.value = '';
   activeTab.value = '全部';
 }
@@ -121,22 +117,6 @@ function submit() {
             </label>
 
             <div class="composer__side">
-              <div class="composer__field">
-                <span class="composer__label">TONE / 便签标记</span>
-                <div class="composer__tones">
-                  <button
-                    v-for="(c, i) in toneColors"
-                    :key="i"
-                    class="composer__tone"
-                    :class="{ 'is-active': form.color === i }"
-                    :style="{ '--tone': c }"
-                    :aria-label="`标记颜色 ${i + 1}`"
-                    :aria-pressed="form.color === i"
-                    @click="form.color = i"
-                  />
-                </div>
-              </div>
-
               <p v-if="formError" class="composer__error" role="alert">[ ! ] {{ formError }}</p>
 
               <button class="composer__submit" @click="submit">[ 张贴留言 ]</button>
@@ -144,14 +124,13 @@ function submit() {
           </div>
         </section>
 
-        <!-- 留言卡片：统一 HUD 面板 + 左侧语义色竖条 + 终端编号 -->
+        <!-- 留言卡片：统一 HUD 面板 + 左侧主题红竖条 + 终端编号 -->
         <MasonryGrid class="wall-notes" :cols="{ xs: 1, sm: 2, md: 3, lg: 4 }" :gap="16">
           <div
             v-for="(item, index) in displayWalls"
             :key="item.id"
             v-reveal="{ delay: (index % 8) * 50 }"
             class="wall-note"
-            :style="{ '--tone': toneColors[item.color % toneColors.length] }"
           >
             <div class="wall-note__head">
               <span class="wall-note__no">[ {{ pad(index + 1) }} ]</span>
@@ -272,7 +251,7 @@ function submit() {
   }
 }
 
-/* 便签：统一面板 + 左侧 3px 语义色竖条（与 EchoesView 同语言），去掉旋转/图钉/纸张噪点 */
+/* 便签：统一面板 + 左侧 3px 主题红竖条，无彩色、无旋转/纸张噪点 */
 .wall-notes {
   overflow-x: clip;
 }
@@ -292,7 +271,7 @@ function submit() {
     bottom: -1px;
     left: -1px;
     width: 3px;
-    background: var(--tone);
+    background: var(--hud-red);
   }
 
   &:hover {
@@ -489,30 +468,6 @@ function submit() {
     padding-top: 2px;
   }
 
-  &__tones {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  &__tone {
-    width: 28px;
-    height: 28px;
-    border: 1px solid var(--hud-line-2);
-    background: var(--tone);
-    transition: border-color 0.2s ease, outline-color 0.2s ease;
-
-    &:hover {
-      border-color: var(--hud-sub);
-    }
-
-    &.is-active {
-      border-color: var(--hud-red);
-      outline: 2px solid var(--hud-red);
-      outline-offset: 2px;
-    }
-  }
-
   &__error {
     margin: 0;
     font-family: 'SFMono-Regular', Consolas, monospace;
@@ -565,7 +520,6 @@ function submit() {
   .wall-tab,
   .wall-note,
   .composer__input,
-  .composer__tone,
   .composer__submit {
     transition: none;
   }

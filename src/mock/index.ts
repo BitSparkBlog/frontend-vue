@@ -19,18 +19,6 @@ export const avatarSeeds = Array.from({ length: 12 }, (_, i) =>
   `https://picsum.photos/seed/avatar-${i}/100/100`
 );
 
-/* -------------------- 留言墙配色 -------------------- */
-export const wallColors = ['#fcafa24d', '#a8ed8a4d', '#caa7f74d', '#ffe3944d', '#92e6f54d'];
-
-/* -------------------- 标签墙配色（6 色轮换） -------------------- */
-export const tagColors = ['#0d6efd', '#6610f2', '#20c997', '#dc3545', '#fd7e14', '#0dcaf0'];
-
-/* -------------------- 文章分类统计配色 -------------------- */
-export const cateChartColors = ['#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899'];
-
-/* -------------------- 热门排名配色 -------------------- */
-export const hotRankColors = ['#f83356', '#faa527', '#3c83fd', '#56c357', '#6756c3'];
-
 /* -------------------- 点赞连击文案 -------------------- */
 export const comboMessages = ['Nice!', '加油!', '太棒了!', '🔥', '666', '❤️‍🔥'];
 
