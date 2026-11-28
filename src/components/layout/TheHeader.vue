@@ -73,13 +73,13 @@ const mainNav = [
 
 const moreNav = [
   { name: '友链', path: '/friend', icon: 'link' },
-  { name: '赞助', path: '/sponsors', icon: 'heart' },
+  { name: '赞助', path: '/sponsors', icon: 'hand-heart-line' },
   { name: '足迹', path: '/footprint', icon: 'location-dot' },
   { name: '里程碑', path: '/milestone', icon: 'flag' },
-  { name: '鱼塘', path: '/fishpond', icon: 'fish' },
+  { name: '鱼塘', path: '/fishpond', icon: 'connector-line' },
   { name: '回声', path: '/echoes', icon: 'comment-dots' },
-  { name: '装备', path: '/equipment', icon: 'headphones' },
-  { name: '简历', path: '/resume', icon: 'file-lines' },
+  { name: '装备', path: '/equipment', icon: 'rfid-line' },
+  { name: '简历', path: '/resume', icon: 'contacts-book-3-line' },
   { name: '关于我', path: '/my', icon: 'user' },
 ];
 
