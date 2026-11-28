@@ -224,7 +224,7 @@ function remove(row: AdminArticle) {
 </template>
 
 <style scoped lang="scss">
-@import '@/styles/admin-page';
+@use '@/styles/admin-page';
 
 .admin-select--inline {
   width: auto;

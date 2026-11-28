@@ -120,7 +120,7 @@ function remove(row: AdminTag) {
 </template>
 
 <style scoped lang="scss">
-@import '@/styles/admin-page';
+@use '@/styles/admin-page';
 
 .tag-grid {
   position: relative;

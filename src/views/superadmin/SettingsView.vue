@@ -90,7 +90,7 @@ function reset() {
 </template>
 
 <style scoped lang="scss">
-@import '@/styles/admin-page';
+@use '@/styles/admin-page';
 
 .settings-grid {
   display: grid;

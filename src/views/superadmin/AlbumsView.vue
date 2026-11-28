@@ -149,7 +149,7 @@ function remove(row: AdminAlbum) {
 </template>
 
 <style scoped lang="scss">
-@import '@/styles/admin-page';
+@use '@/styles/admin-page';
 
 .album-grid {
   position: relative;

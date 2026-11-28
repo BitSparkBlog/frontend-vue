@@ -116,7 +116,7 @@ function remove(row: AdminMessage) {
 </template>
 
 <style scoped lang="scss">
-@import '@/styles/admin-page';
+@use '@/styles/admin-page';
 
 .admin-select--inline {
   width: auto;

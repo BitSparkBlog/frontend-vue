@@ -164,7 +164,7 @@ function remove(row: AdminCategory) {
 </template>
 
 <style scoped lang="scss">
-@import '@/styles/admin-page';
+@use '@/styles/admin-page';
 
 .row-actions {
   display: flex;

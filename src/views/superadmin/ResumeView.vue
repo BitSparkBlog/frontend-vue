@@ -157,7 +157,7 @@ const workFields = [
 </template>
 
 <style scoped lang="scss">
-@import '@/styles/admin-page';
+@use '@/styles/admin-page';
 
 .resume-form {
   padding: 16px 18px 0;

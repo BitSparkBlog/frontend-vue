@@ -134,7 +134,7 @@ const projectFields = [
 </template>
 
 <style scoped lang="scss">
-@import '@/styles/admin-page';
+@use '@/styles/admin-page';
 
 .profile-form {
   padding: 16px 18px 0;
