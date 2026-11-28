@@ -238,7 +238,7 @@ function imageGridClass(count: number) {
   }
 }
 
-/* 时间轴：桌面左列 + 竖线，移动端隐藏 */
+/* 时间轴：窄屏用 56px 紧凑列保留竖线与方点，桌面展开为 112px 三行读数 */
 .record-feed {
   display: flex;
   flex-direction: column;
@@ -247,8 +247,8 @@ function imageGridClass(count: number) {
 
 .record-entry {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
 
   @media (min-width: 768px) {
     grid-template-columns: 112px minmax(0, 1fr);
@@ -258,22 +258,18 @@ function imageGridClass(count: number) {
 
 .record-time {
   position: relative;
-  display: none;
+  display: flex;
   flex-direction: column;
   align-items: flex-end;
   padding-top: 15px;
   font-family: 'SFMono-Regular', Consolas, monospace;
-
-  @media (min-width: 768px) {
-    display: flex;
-  }
 
   &::after {
     content: '';
     position: absolute;
     top: 0;
     bottom: 0;
-    right: -13px;
+    right: -7px;
     width: 1px;
     background: var(--hud-line);
   }
@@ -282,7 +278,7 @@ function imageGridClass(count: number) {
     position: absolute;
     z-index: 1;
     top: 20px;
-    right: -17px;
+    right: -11px;
     width: 9px;
     height: 9px;
     border: 1px solid var(--hud-red);
@@ -290,16 +286,44 @@ function imageGridClass(count: number) {
   }
 
   &__date {
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 700;
     color: var(--hud-red);
   }
 
-  &__year,
-  &__clock {
+  &__year {
+    display: none;
     margin-top: 3px;
     font-size: 10px;
     color: var(--hud-sub);
+  }
+
+  &__clock {
+    margin-top: 3px;
+    font-size: 9px;
+    color: var(--hud-sub);
+  }
+
+  @media (min-width: 768px) {
+    &::after {
+      right: -13px;
+    }
+
+    &__dot {
+      right: -17px;
+    }
+
+    &__date {
+      font-size: 13px;
+    }
+
+    &__year {
+      display: block;
+    }
+
+    &__clock {
+      font-size: 10px;
+    }
   }
 }
 
