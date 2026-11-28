@@ -302,10 +302,18 @@ router.beforeEach((to, from) => {
     return { name: 'superadmin-dashboard' };
   }
   if (from === START_LOCATION) return;
+  // 后台内部菜单切换：数据为本地 mock、瞬间就绪，跳过加载层，
+  // 否则 admin-content 的不透明加载层会盖住内容约 1 秒，造成「闪一下」。
+  const adminTo = to.matched.some((r) => r.meta.standalone);
+  const adminFrom = from.matched.some((r) => r.meta.standalone);
+  if (adminTo && adminFrom) return;
   loader.start('routing…');
 });
-router.afterEach((_to, from) => {
+router.afterEach((to, from) => {
   if (from === START_LOCATION) return;
+  const adminTo = to.matched.some((r) => r.meta.standalone);
+  const adminFrom = from.matched.some((r) => r.meta.standalone);
+  if (adminTo && adminFrom) return;
   loader.done('ready.');
 });
 router.onError(() => loader.done('failed.'));
