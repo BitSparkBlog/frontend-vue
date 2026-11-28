@@ -162,7 +162,7 @@ watch(
           </RouterLink>
           <button class="admin-topbar__icon admin-topbar__bell" title="待处理事项">
             <AppIcon name="ri-notification-3-line" :size="16" />
-            <i v-if="pendingCount">{{ pendingCount }}</i>
+            <i v-if="pendingCount" class="admin-topbar__badge">{{ pendingCount }}</i>
           </button>
           <button
             class="admin-topbar__icon"
@@ -450,17 +450,8 @@ $side-width: 232px;
     /* 红底方框 + 白色图标水平垂直居中，与头像方块同一套 28px 尺寸 */
     background: var(--hud-red);
     color: #fff;
-    /* 关键：把 <i> 图标的行盒归为字号本身，避免继承正文 line-height 导致字形偏上 */
     line-height: 1;
     transition: opacity 0.18s ease;
-
-    /* AppIcon 渲染的是 <i> 字体图标，显式居中，确保视觉重心落在方块正中 */
-    :deep(i) {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-    }
 
     &:hover {
       opacity: 0.82;
@@ -476,23 +467,25 @@ $side-width: 232px;
       opacity: 0.6;
     }
 
-    i {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      display: inline-flex;
-      min-width: 16px;
-      height: 16px;
-      align-items: center;
-      justify-content: center;
-      /* 面板色硬边描边环：红底角标与图标分离，不用阴影 */
-      border: 2px solid var(--hud-panel);
-      background: var(--hud-red);
-      color: #fff;
-      font-family: 'SFMono-Regular', Consolas, monospace;
-      font-size: 9px;
-      font-style: normal;
-    }
+  }
+
+  /* 通知角标独立成类，避免用 i 选择器误伤 AppIcon 的图标根节点 */
+  &__badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: inline-flex;
+    min-width: 16px;
+    height: 16px;
+    align-items: center;
+    justify-content: center;
+    /* 面板色硬边描边环：红底角标与图标分离，不用阴影 */
+    border: 2px solid var(--hud-panel);
+    background: var(--hud-red);
+    color: #fff;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-style: normal;
   }
 
   &__user {
