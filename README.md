@@ -18,6 +18,14 @@ BitSpark 是 Sam 的个人博客站点，用于记录前端工程化、交互设
 - **定位**：全栈开发者
 - **坐标**：河南 · 中国
 
+## 项目来源
+
+本站基于开源项目 **ThriveX** 二次开发而来，在此感谢原作者的开源贡献。
+
+- **原项目**：ThriveX
+- **原作者网址**：[https://liuyuyang.net/](https://liuyuyang.net/)
+- **GitHub 地址**：[https://github.com/LiuYuYang01/ThriveX-Blog](https://github.com/LiuYuYang01/ThriveX-Blog)
+
 ## 技术栈
 
 | 分类 | 技术 |
@@ -48,7 +56,7 @@ BitSpark 是 Sam 的个人博客站点，用于记录前端工程化、交互设
 | `/record` | 闪念 | 时间轴动态、点赞与评论 |
 | `/friend` | 友链 | 本站信息、友链索引、申请入链 |
 | `/sponsors` | 赞助 | 赞助档位与记录 |
-| `/footprint` | 足迹 | 坐标示意图与旅行记录 |
+| `/footprint` | 足迹 | ECharts 中国地图打点与旅行记录 |
 | `/milestone` | 里程碑 | 站点大事记 |
 | `/fishpond` | 鱼塘 | 碎片化内容 |
 | `/echoes` | 回声 | 带语义色标识的动态流 |
