@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useConfigStore } from '@/stores/config';
-import { getHomeArticles, typedWords } from '@/mock';
+import { getHomeArticles, typedWords, statis, tagList, wallList } from '@/mock';
 import Slide from '@/components/home/Slide.vue';
 import Swiper from '@/components/home/Swiper.vue';
 import TheContainer from '@/components/layout/TheContainer.vue';
@@ -10,6 +10,7 @@ import CardCard from '@/components/article/CardCard.vue';
 import CateCards from '@/components/home/CateCards.vue';
 import Pagination from '@/components/common/Pagination.vue';
 import Show from '@/components/common/Show.vue';
+import AppIcon from '@/components/common/AppIcon.vue';
 import heroDark from '@/assets/image/hero_black.jpg';
 import heroLight from '@/assets/image/hero_white.jpg';
 
@@ -28,6 +29,19 @@ const pagedArticles = computed(() => {
   const start = (page.value - 1) * PAGE_SIZE;
   return allArticles.slice(start, start + PAGE_SIZE);
 });
+
+/** 数据读数条：方括号终端读数，收尾用 */
+const readouts = computed(() => [
+  { label: '文章', value: statis.articleCount },
+  { label: '评论', value: statis.commentCount },
+  { label: '标签', value: statis.tagCount },
+  { label: '友链', value: statis.friendCount },
+  { label: '字数', value: `${(statis.totalWords / 10000).toFixed(1)}w` },
+  { label: '运行', value: statis.runDays },
+]);
+
+/** 留言速览：取最新 3 条 */
+const wallPeek = wallList.slice(0, 3);
 </script>
 
 <template>
@@ -83,6 +97,80 @@ const pagedArticles = computed(() => {
           </template>
 
           <Show v-else text="还没有文章哦" />
+
+          <!-- ===== 收尾版块：读数 → 标签 → 留言 → 赞助 ===== -->
+          <div class="mt-9 flex flex-col gap-9 md:px-0">
+            <!-- 01 数据读数条 -->
+            <section class="home-block" v-reveal>
+              <div class="section-tag">
+                <span class="section-tag__square" aria-hidden="true" />
+                <span class="section-tag__title">站点读数</span>
+                <span class="section-tag__status">
+                  <span class="section-tag__dot" aria-hidden="true" />
+                  TELEMETRY
+                </span>
+              </div>
+              <div class="home-readout">
+                <div v-for="r in readouts" :key="r.label" class="home-readout__cell">
+                  <span class="home-readout__num">[ {{ r.value }} ]</span>
+                  <span class="home-readout__label">{{ r.label }}</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- 02 标签索引 -->
+            <section class="home-block" v-reveal>
+              <RouterLink to="/tags" class="section-tag">
+                <span class="section-tag__square" aria-hidden="true" />
+                <span class="section-tag__title">标签索引</span>
+                <span class="section-tag__status">
+                  <span class="section-tag__dot" aria-hidden="true" />
+                  INDEX
+                </span>
+              </RouterLink>
+              <div class="home-tags">
+                <RouterLink
+                  v-for="t in tagList"
+                  :key="t.id"
+                  :to="`/tag/${t.id}`"
+                  class="home-tags__item"
+                >
+                  <span class="home-tags__name">[ {{ t.name }} ]</span>
+                  <span class="home-tags__count">{{ t.articleCount }}</span>
+                </RouterLink>
+              </div>
+            </section>
+
+            <!-- 03 留言速览 -->
+            <section class="home-block" v-reveal>
+              <RouterLink to="/wall" class="section-tag">
+                <span class="section-tag__square" aria-hidden="true" />
+                <span class="section-tag__title">留言速览</span>
+                <span class="section-tag__status">
+                  <span class="section-tag__dot" aria-hidden="true" />
+                  WALL
+                </span>
+              </RouterLink>
+              <div class="home-wall">
+                <RouterLink v-for="w in wallPeek" :key="w.id" to="/wall" class="home-wall__card hud-frame">
+                  <div class="home-wall__head">
+                    <span class="home-wall__idx">[ {{ String(w.id).padStart(2, '0') }} ]</span>
+                    <span class="home-wall__name">{{ w.name }}</span>
+                    <span class="home-wall__addr">{{ w.address }}</span>
+                  </div>
+                  <p class="home-wall__text">{{ w.content }}</p>
+                  <span class="home-wall__time">{{ w.createTime.slice(0, 10) }}</span>
+                </RouterLink>
+              </div>
+            </section>
+
+            <!-- 04 赞助 CTA 条 -->
+            <RouterLink to="/sponsors" class="home-cta hud-frame" v-reveal>
+              <span class="home-cta__tag">[ SUPPORT ]</span>
+              <span class="home-cta__text">如果文章对你有帮助，可以请作者喝杯咖啡</span>
+              <span class="home-cta__arrow"><AppIcon name="ri-arrow-right-up-line" :size="16" /></span>
+            </RouterLink>
+          </div>
         </div>
 
         <!-- 侧边栏 -->
@@ -91,3 +179,244 @@ const pagedArticles = computed(() => {
     </TheContainer>
   </div>
 </template>
+
+<style scoped lang="scss">
+/* 收尾版块统一头：section-tag 作为 RouterLink 时去掉全局链接装饰 */
+.home-block > .section-tag {
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--hud-red);
+
+    .section-tag__title {
+      color: var(--hud-red);
+    }
+  }
+}
+
+/* 01 数据读数条：等分格 + 方括号终端读数 */
+.home-readout {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+
+  &__cell {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 8px;
+    border-right: 1px solid var(--hud-line);
+    border-bottom: 1px solid var(--hud-line);
+
+    &:nth-child(3n) {
+      border-right: 0;
+    }
+
+    &:nth-last-child(-n + 3) {
+      border-bottom: 0;
+    }
+  }
+
+  &__num {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--hud-red);
+  }
+
+  &__label {
+    font-size: 11px;
+    color: var(--hud-sub);
+  }
+}
+
+/* 02 标签索引：方括号流，hover 变红 */
+.home-tags {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border: 1px solid var(--hud-line);
+    background: var(--hud-panel);
+    text-decoration: none;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+
+    &:hover {
+      border-color: var(--hud-red);
+
+      .home-tags__name {
+        color: var(--hud-red);
+      }
+    }
+  }
+
+  &__name {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px;
+    color: var(--hud-text);
+    transition: color 0.18s ease;
+  }
+
+  &__count {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-sub);
+  }
+}
+
+/* 03 留言速览：三列 HUD 面板卡 */
+.home-wall {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--hud-line);
+    background: var(--hud-panel);
+    text-decoration: none;
+    transition: border-color 0.18s ease;
+
+    &:hover {
+      border-color: var(--hud-red);
+    }
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__idx {
+    flex: none;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-red);
+  }
+
+  &__name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--hud-white);
+    white-space: nowrap;
+  }
+
+  &__addr {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--hud-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__text {
+    flex: 1;
+    margin: 12px 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--hud-text);
+  }
+
+  &__time {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-sub);
+  }
+}
+
+/* 04 赞助 CTA 条：单行横幅，右箭头 hover 变红 */
+.home-cta {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+  text-decoration: none;
+  transition: border-color 0.18s ease;
+
+  &:hover {
+    border-color: var(--hud-red);
+
+    .home-cta__arrow {
+      color: var(--hud-red);
+      transform: translate(2px, -2px);
+    }
+  }
+
+  &__tag {
+    flex: none;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--hud-red);
+  }
+
+  &__text {
+    flex: 1;
+    font-size: 13px;
+    color: var(--hud-text);
+  }
+
+  &__arrow {
+    flex: none;
+    display: inline-flex;
+    color: var(--hud-sub);
+    transition: color 0.18s ease, transform 0.18s ease;
+  }
+}
+
+@media (min-width: 640px) {
+  .home-wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .home-readout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    &__cell {
+      &:nth-child(3n) {
+        border-right: 1px solid var(--hud-line);
+      }
+      &:nth-child(2n) {
+        border-right: 0;
+      }
+      &:nth-last-child(-n + 3) {
+        border-bottom: 1px solid var(--hud-line);
+      }
+      &:nth-last-child(-n + 2) {
+        border-bottom: 0;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-tags__item,
+  .home-wall__card,
+  .home-cta,
+  .home-cta__arrow {
+    transition: none;
+  }
+}
+</style>
