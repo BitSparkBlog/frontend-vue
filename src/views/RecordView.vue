@@ -2,7 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { recordList, webConfig } from '@/mock';
 import { getRelativeTimeLabel, dayFormat } from '@/utils/dayFormat';
+import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import DotsLoader from '@/components/common/DotsLoader.vue';
+
+const pad = (n: number) => String(n).padStart(2, '0');
 
 /** 无限滚动 */
 const BATCH = 4;
@@ -30,8 +33,9 @@ onBeforeUnmount(() => observer?.disconnect());
 /* ---------------- 卡片交互 ---------------- */
 const likedIds = ref<number[]>(JSON.parse(localStorage.getItem('record_likes') || '[]'));
 const commentOpen = ref<number[]>([]);
-const particles = ref<{ id: number; x: number; y: number; color: string }[]>([]);
-let particleId = 0;
+/** 粒子只在被点的那张卡片上渲染，颜色统一主题红 */
+const particles = ref<{ key: number; recordId: number; x: number; y: number }[]>([]);
+let particleKey = 0;
 let clickTimer: ReturnType<typeof setTimeout> | null = null;
 
 function isLiked(id: number) {
@@ -43,23 +47,22 @@ function toggleLike(id: number, e: MouseEvent) {
     likedIds.value = likedIds.value.filter((i) => i !== id);
   } else {
     likedIds.value = [...likedIds.value, id];
-    spawn(e);
+    spawn(id, e);
   }
   localStorage.setItem('record_likes', JSON.stringify(likedIds.value));
 }
 
-function spawn(e: MouseEvent) {
+function spawn(recordId: number, e: MouseEvent) {
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-  const colors = ['#f25e62', 'var(--hud-red)', '#f59e0b', '#33a474'];
   for (let i = 0; i < 7; i++) {
-    const id = ++particleId;
+    const key = ++particleKey;
     particles.value.push({
-      id,
-      x: e.clientX - rect.left + (Math.random() - 0.5) * 60,
-      y: e.clientY - rect.top + (Math.random() - 0.5) * 24,
-      color: colors[i % colors.length],
+      key,
+      recordId,
+      x: e.clientX - rect.left + (Math.random() - 0.5) * 48,
+      y: e.clientY - rect.top + (Math.random() - 0.5) * 18,
     });
-    setTimeout(() => (particles.value = particles.value.filter((p) => p.id !== id)), 750);
+    setTimeout(() => (particles.value = particles.value.filter((p) => p.key !== key)), 750);
   }
 }
 
@@ -68,7 +71,7 @@ function onDoubleClick(id: number, e: MouseEvent) {
   if (!isLiked(id)) toggleLike(id, e);
 }
 
-/** 单击折叠评论 */
+/** 单击折叠评论（避开双击） */
 function onCardClick(id: number) {
   if (clickTimer) return;
   clickTimer = setTimeout(() => {
@@ -84,140 +87,133 @@ function toggleComment(id: number) {
 
 /** 图片布局：1/2/3/4/9 图 */
 function imageGridClass(count: number) {
-  if (count === 1) return 'grid-cols-1 max-w-[420px]';
-  if (count === 2) return 'grid-cols-2 max-w-[440px]';
-  if (count === 3) return 'grid-cols-3 max-w-[520px]';
-  if (count === 4) return 'grid-cols-2 max-w-[400px]';
-  return 'grid-cols-3 max-w-[520px]';
+  if (count === 1) return 'record-images--1';
+  if (count === 2) return 'record-images--2';
+  if (count === 3) return 'record-images--3';
+  if (count === 4) return 'record-images--4';
+  return 'record-images--9';
 }
 </script>
 
 <template>
-  <div class="relative min-h-screen">
-    <!-- 顶部径向渐变 -->
-    <div class="record-hero" />
+  <div>
+    <PageHeroHeader title="闪念" subtitle="记录那些一闪而过的想法与瞬间">
+      <template #extra>
+        <p class="record-hero__count">
+          <span class="record-hero__id">// FEED_LOG</span>
+          [ {{ pad(recordList.length) }} ENTRIES ]
+        </p>
+      </template>
+    </PageHeroHeader>
 
-    <div class="container-page relative z-10">
-      <div class="mx-auto max-w-3xl pb-16 pt-[120px]">
-        <!-- 标题 -->
-        <header class="mb-10 text-center">
-          <h1 class="text-3xl font-bold text-white custom_text_shadow md:text-4xl">闪念</h1>
-          <p class="mt-2 text-sm text-white/80">记录那些一闪而过的想法与瞬间</p>
-        </header>
+    <div class="container-page">
+      <div class="page-content">
+        <div class="record-feed">
+          <article
+            v-for="(record, index) in list"
+            :key="record.id"
+            v-reveal="{ delay: (index % 6) * 50 }"
+            class="record-entry"
+          >
+            <!-- 桌面时间轴：方点 + 硬边竖线 -->
+            <div class="record-time" aria-hidden="true">
+              <span class="record-time__dot" />
+              <span class="record-time__date">{{ dayFormat(record.createTime, 'MM-DD') }}</span>
+              <span class="record-time__year">{{ dayFormat(record.createTime, 'YYYY') }}</span>
+              <span class="record-time__clock">{{ dayFormat(record.createTime, 'HH:mm') }}</span>
+            </div>
 
-        <!-- 时间轴 -->
-        <div class="relative">
-          <!-- 竖线 -->
-          <span class="absolute left-[46px] top-2 hidden h-[calc(100%-20px)] w-[1px] bg-[var(--hud-line)] md:block" />
-
-          <div class="flex flex-col gap-8">
-            <article
-              v-for="record in list"
-              :key="record.id"
-              class="record-card md:grid md:grid-cols-[112px_1fr] md:gap-4"
+            <div
+              class="record-card hud-frame"
+              @dblclick="onDoubleClick(record.id, $event)"
+              @click.self="onCardClick(record.id)"
             >
-              <!-- 时间列 -->
-              <div class="hidden flex-col items-end pt-3 md:flex">
-                <span class="text-xs font-semibold text-[var(--hud-red)]">{{ dayFormat(record.createTime, 'MM-DD') }}</span>
-                <span class="mt-1 text-[11px] text-[var(--hud-sub)]">{{ dayFormat(record.createTime, 'YYYY') }}</span>
-                <span class="mt-1 text-[11px] text-[var(--hud-sub)]">{{ dayFormat(record.createTime, 'HH:mm') }}</span>
+              <header class="record-card__head">
+                <span class="record-card__no">[ {{ pad(index + 1) }} ]</span>
+                <span class="record-card__tag">// ENTRY_{{ pad(index + 1) }}</span>
+                <span v-if="record.mood" class="record-card__mood" :title="`心情 ${record.mood}`">{{ record.mood }}</span>
+              </header>
+
+              <div class="record-card__meta">
+                <img :src="webConfig.avatar" alt="" class="record-card__avatar" loading="lazy" />
+                <span class="record-card__author">{{ webConfig.name }}</span>
+                <span class="record-card__slash" aria-hidden="true">/</span>
+                <span class="record-card__date">{{ getRelativeTimeLabel(record.createTime) }}</span>
+                <span v-if="record.location" class="record-card__location">
+                  <AppIcon name="location-dot" :size="12" />
+                  {{ record.location }}
+                </span>
               </div>
 
-              <!-- 卡片 -->
-              <div
-                class="record-body relative border border-[var(--hud-line)] bg-[var(--hud-panel)] p-5 transition-all  "
-                @dblclick="onDoubleClick(record.id, $event)"
-                @click.self="onCardClick(record.id)"
-              >
-                <!-- 时间轴圆点 -->
-                <span class="absolute -left-[26px] top-6 hidden h-3 w-3 border-2 border-[var(--hud-red)] bg-[var(--hud-panel)] md:block " />
+              <p class="record-card__content">{{ record.content }}</p>
 
-                <!-- 头部 -->
-                <div class="mb-3 flex items-center gap-3">
-                  <img :src="webConfig.avatar" alt="" class="h-10 w-10 object-cover" />
-                  <div class="flex-1">
-                    <p class="text-sm font-semibold text-[var(--hud-white)]">{{ webConfig.name }}</p>
-                    <p class="text-[11px] text-[var(--hud-sub)]">
-                      {{ getRelativeTimeLabel(record.createTime) }}
-                      <span v-if="record.location" class="ml-2"><AppIcon name="location-dot" /> {{ record.location }}</span>
-                    </p>
-                  </div>
-                  <span class="mood-sticker">{{ record.mood }}</span>
+              <div v-if="record.images?.length" class="record-images" :class="imageGridClass(record.images.length)">
+                <div v-for="(img, i) in record.images" :key="i" class="record-images__item">
+                  <img :src="img" alt="" loading="lazy" />
                 </div>
+              </div>
 
-                <!-- 内容 -->
-                <p class="whitespace-pre-wrap text-[14.5px] leading-relaxed text-[var(--hud-text)]">
-                  {{ record.content }}
-                </p>
-
-                <!-- 图片 -->
-                <div
-                  v-if="record.images?.length"
-                  class="mt-3 grid gap-2"
-                  :class="imageGridClass(record.images.length)"
+              <div class="record-card__actions">
+                <button
+                  class="record-action"
+                  :class="{ 'is-active': isLiked(record.id) }"
+                  :aria-pressed="isLiked(record.id)"
+                  :aria-label="isLiked(record.id) ? '取消点赞' : '点赞'"
+                  @click.stop="toggleLike(record.id, $event)"
+                  @dblclick.stop
                 >
-                  <div
-                    v-for="(img, i) in record.images"
-                    :key="i"
-                    class="overflow-hidden"
-                    :class="record.images.length === 1 ? 'aspect-video' : 'aspect-square'"
-                  >
-                    <img :src="img" alt="" loading="lazy" class="h-full w-full object-cover" />
-                  </div>
-                </div>
+                  <AppIcon :name="isLiked(record.id) ? 'ri-heart-fill' : 'ri-heart-line'" :size="14" />
+                  <span>{{ (record.likeCount ?? 0) + (isLiked(record.id) ? 1 : 0) }}</span>
+                  <span
+                    v-for="p in particles.filter((p) => p.recordId === record.id)"
+                    :key="p.key"
+                    class="record-particle"
+                    :style="{ left: `${p.x}px`, top: `${p.y}px` }"
+                  />
+                </button>
 
-                <!-- 操作 -->
-                <div class="mt-4 flex items-center gap-5 border-t border-[var(--hud-line)] pt-3 text-xs text-[var(--hud-sub)] ">
-                  <button
-                    class="like-btn"
-                    :class="{ 'like-btn--active': isLiked(record.id) }"
-                    @click.stop="toggleLike(record.id, $event)"
-                  >
-                    <AppIcon :name="isLiked(record.id) ? 'heart' : 'heart'" :type="isLiked(record.id) ? 'solid' : 'regular'" />
-                    {{ (record.likeCount ?? 0) + (isLiked(record.id) ? 1 : 0) }}
-                    <span
-                      v-for="p in particles"
-                      :key="p.id"
-                      class="record-particle"
-                      :style="{ left: `${p.x}px`, top: `${p.y}px`, backgroundColor: p.color }"
-                    />
-                  </button>
+                <button
+                  class="record-action"
+                  :aria-expanded="commentOpen.includes(record.id)"
+                  aria-label="查看评论"
+                  @click.stop="toggleComment(record.id)"
+                  @dblclick.stop
+                >
+                  <AppIcon name="comment-dots" :size="14" />
+                  <span>{{ record.comments?.length ?? 0 }}</span>
+                </button>
 
-                  <button class="hover:text-[var(--hud-red)]" @click="toggleComment(record.id)">
-                    <AppIcon name="comment-dots" /> {{ record.comments?.length ?? 0 }}
-                  </button>
-
-                  <span class="ml-auto">双击卡片点赞 ❤️</span>
-                </div>
-
-                <!-- 评论区 -->
-                <Transition name="expand">
-                  <div v-if="commentOpen.includes(record.id)" class="mt-4 flex flex-col gap-3 border-t border-dashed border-[var(--hud-line)] pt-4 ">
-                    <div v-for="c in record.comments" :key="c.id" class="flex gap-2.5">
-                      <img :src="c.avatar" alt="" class="h-7 w-7 shrink-0 object-cover" />
-                      <div class="min-w-0 flex-1 border border-[#dcdce1] bg-white  dark:bg-[var(--hud-panel)] px-3 py-2">
-                        <p class="flex items-center gap-2 text-[11px] text-[var(--hud-sub)]">
-                          <span class="font-medium text-[var(--hud-text)]">{{ c.nickname }}</span>
-                          <span>{{ getRelativeTimeLabel(c.createTime) }}</span>
-                        </p>
-                        <p class="mt-0.5 text-[13px] text-[var(--hud-text)]">{{ c.content }}</p>
-                      </div>
-                    </div>
-                    <p v-if="!record.comments?.length" class="py-2 text-center text-xs text-[var(--hud-sub)]">
-                      还没有评论
-                    </p>
-                  </div>
-                </Transition>
+                <span class="record-card__hint">// DBL_CLICK · LIKE</span>
               </div>
-            </article>
-          </div>
 
-          <!-- 哨兵 -->
-          <div ref="sentinel" class="h-16" />
-          <p v-if="!hasMore" class="py-6 text-center text-xs text-[var(--hud-sub)]">— 已经到底啦 —</p>
-          <div v-else class="flex justify-center py-5">
-            <DotsLoader text="加载中…" />
-          </div>
+              <Transition name="expand">
+                <div v-if="commentOpen.includes(record.id)" class="record-comments">
+                  <div v-for="c in record.comments" :key="c.id" class="record-comment">
+                    <img :src="c.avatar" alt="" class="record-comment__avatar" loading="lazy" />
+                    <div class="record-comment__body">
+                      <p class="record-comment__meta">
+                        <span class="record-comment__name">{{ c.nickname }}</span>
+                        <span>{{ getRelativeTimeLabel(c.createTime) }}</span>
+                      </p>
+                      <p class="record-comment__text">{{ c.content }}</p>
+                    </div>
+                  </div>
+                  <p v-if="!record.comments?.length" class="record-comments__empty">[ 暂无评论数据 ]</p>
+                </div>
+              </Transition>
+            </div>
+          </article>
+        </div>
+
+        <!-- 加载 / 尾条 -->
+        <div ref="sentinel" class="record-sentinel" aria-hidden="true" />
+        <p v-if="!hasMore" class="record-foot">
+          <span class="record-foot__line" aria-hidden="true" />
+          <span>// END_OF_FEED · {{ pad(recordList.length) }} ENTRIES LOADED</span>
+          <span class="record-foot__line" aria-hidden="true" />
+        </p>
+        <div v-else class="record-loading">
+          <DotsLoader text="// LOADING_MORE" />
         </div>
       </div>
     </div>
@@ -225,77 +221,423 @@ function imageGridClass(count: number) {
 </template>
 
 <style scoped lang="scss">
+/* Hero 读数：与 PageHeroHeader 同语言 */
 .record-hero {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 520px;
-  background:
-    radial-gradient(ellipse 70% 100% at 50% 0%, rgb(230 57 70 / 55%) 0%, rgb(35 41 49 / 0%) 70%),
-    linear-gradient(180deg, #232931 0%, #232931 40%, transparent 100%);
-  pointer-events: none;
-}
+  &__count {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--hud-sub);
+  }
 
-.record-body {
-  &:hover {
-    box-shadow: 0 14px 32px -18px rgb(0 0 0 / 40%);
+  &__id {
+    color: var(--hud-red);
   }
 }
 
-.mood-sticker {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 0;
-  font-size: 17px;
-  background-color: rgb(230 57 70 / 12%);
+/* 时间轴：桌面左列 + 竖线，移动端隐藏 */
+.record-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
 }
 
-.like-btn {
+.record-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+
+  @media (min-width: 768px) {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+.record-time {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-top: 15px;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+
+  @media (min-width: 768px) {
+    display: flex;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -13px;
+    width: 1px;
+    background: var(--hud-line);
+  }
+
+  &__dot {
+    position: absolute;
+    z-index: 1;
+    top: 20px;
+    right: -17px;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--hud-red);
+    background: var(--hud-panel);
+  }
+
+  &__date {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--hud-red);
+  }
+
+  &__year,
+  &__clock {
+    margin-top: 3px;
+    font-size: 10px;
+    color: var(--hud-sub);
+  }
+}
+
+/* 卡片：HUD 面板 + 四角角标 + 网格底，无阴影 */
+.record-card {
+  position: relative;
+  padding: 18px 20px;
+  border: 1px solid var(--hud-line);
+  background-color: var(--hud-panel);
+  color: var(--hud-text);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--hud-red);
+    background-color: rgb(230 57 70 / 3%);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hud-line);
+  }
+
+  &__no {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--hud-red);
+  }
+
+  &__tag {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--hud-sub);
+  }
+
+  &__mood {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin-left: auto;
+    border: 1px solid var(--hud-line-2);
+    font-size: 15px;
+    line-height: 1;
+    filter: grayscale(1);
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--hud-sub);
+  }
+
+  &__avatar {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--hud-line);
+    object-fit: cover;
+  }
+
+  &__author {
+    font-weight: 600;
+    color: var(--hud-white);
+  }
+
+  &__slash {
+    color: var(--hud-line-2);
+  }
+
+  &__location {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  &__content {
+    margin: 12px 0 0;
+    font-size: 14.5px;
+    line-height: 1.8;
+    color: var(--hud-text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hud-line);
+  }
+
+  &__hint {
+    margin-left: auto;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+
+    @media (max-width: 767px) {
+      display: none;
+    }
+  }
+}
+
+/* 点赞 / 评论：硬边方块按钮 */
+.record-action {
   position: relative;
   display: inline-flex;
+  min-height: 30px;
   align-items: center;
-  gap: 5px;
-  transition: color 0.25s;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--hud-line-2);
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  color: var(--hud-sub);
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 
-  &:hover {
-    color: #f25e62;
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    border-color: var(--hud-red);
+    color: var(--hud-red);
   }
 
-  &--active {
-    color: #f25e62;
+  &.is-active {
+    border-color: var(--hud-red);
+    color: #fff;
+    background: var(--hud-red);
   }
 }
 
+/* 点赞粒子：主题红方块，按 recordId 只显示在被点卡片 */
 .record-particle {
   position: absolute;
   width: 6px;
   height: 6px;
-  border-radius: 0;
+  background: var(--hud-red);
   pointer-events: none;
   animation: recordParticle 0.75s ease-out forwards;
 }
 
 @keyframes recordParticle {
   to {
-    transform: translateY(-40px) scale(0.2);
+    transform: translateY(-38px) scale(0.3);
     opacity: 0;
   }
 }
 
+/* 图片网格：1/2/3/4/9 图，方角 + 1px 硬边 */
+.record-images {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+
+  &__item {
+    overflow: hidden;
+    aspect-ratio: 1;
+    border: 1px solid var(--hud-line);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &--1 {
+    max-width: 420px;
+
+    .record-images__item {
+      aspect-ratio: 16 / 9;
+    }
+  }
+
+  &--2,
+  &--4 {
+    max-width: 440px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &--3,
+  &--9 {
+    max-width: 520px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* 评论区：统一面板底，去掉硬编码白底 */
+.record-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hud-line);
+}
+
+.record-comment {
+  display: flex;
+  gap: 8px;
+
+  &__avatar {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--hud-line);
+    object-fit: cover;
+  }
+
+  &__body {
+    min-width: 0;
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid var(--hud-line);
+    background: var(--hud-panel-2);
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-sub);
+  }
+
+  &__name {
+    font-family: var(--hud-font);
+    font-weight: 600;
+    color: var(--hud-text);
+  }
+
+  &__text {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--hud-text);
+    word-break: break-word;
+  }
+}
+
+.record-comments__empty {
+  padding: 6px 0;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  text-align: center;
+  color: var(--hud-sub);
+}
+
+/* 加载 / 尾条 */
+.record-sentinel {
+  height: 48px;
+}
+
+.record-loading {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 40px;
+}
+
+.record-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 24px 0 48px;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--hud-sub);
+  white-space: nowrap;
+
+  &__line {
+    flex: 1;
+    height: 1px;
+    background: var(--hud-line);
+  }
+}
+
+/* 评论展开：只动 opacity / max-height */
 .expand-enter-active,
 .expand-leave-active {
-  transition: all 0.28s ease;
   overflow: hidden;
+  transition: opacity 0.2s ease, max-height 0.25s ease;
 }
 .expand-enter-from,
 .expand-leave-to {
-  opacity: 0;
   max-height: 0;
+  opacity: 0;
 }
 .expand-enter-to,
 .expand-leave-from {
-  max-height: 500px;
+  max-height: 800px;
+}
+
+@media (max-width: 767px) {
+  .record-card {
+    padding: 14px 16px;
+  }
+
+  .record-card__tag {
+    font-size: 9px;
+  }
+
+  .record-action {
+    min-height: 36px;
+    padding: 7px 12px;
+  }
+
+  .record-foot {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-card,
+  .record-action,
+  .expand-enter-active,
+  .expand-leave-active {
+    transition: none;
+  }
+
+  .record-particle {
+    animation: none;
+  }
 }
 </style>
