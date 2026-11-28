@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { useRouter } from 'vue-router';
 import AppIcon from '@/components/common/AppIcon.vue';
@@ -14,6 +14,7 @@ const route = useRoute();
 const router = useRouter();
 const config = useConfigStore();
 const drawerOpen = ref(false);
+const sideNav = ref<HTMLElement | null>(null);
 
 function onLogout() {
   logout();
@@ -93,6 +94,15 @@ watch(
     drawerOpen.value = false;
   }
 );
+
+/* 移动端抽屉打开时，把当前选中菜单滚到可视区（桌面端常驻无需滚动） */
+watch(drawerOpen, (open) => {
+  if (!open) return;
+  nextTick(() => {
+    const active = sideNav.value?.querySelector('.admin-side__link.is-active');
+    active?.scrollIntoView({ block: 'nearest' });
+  });
+});
 </script>
 
 <template>
@@ -110,7 +120,7 @@ watch(
         </button>
       </div>
 
-      <nav class="admin-side__nav" aria-label="后台导航">
+      <nav ref="sideNav" class="admin-side__nav" aria-label="后台导航">
         <div v-for="(group, gi) in navGroups" :key="group.en" class="admin-side__group">
           <div class="admin-side__group-head">
             <span class="admin-side__group-no">[ {{ String(gi + 1).padStart(2, '0') }} ]</span>
