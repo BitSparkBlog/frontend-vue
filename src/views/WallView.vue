@@ -37,8 +37,7 @@ const displayWalls = computed(() => {
 /** 便签语义色：由 wallColors 的 4d 透明底改成实色，只用于左侧 3px 竖条标识 */
 const toneColors = computed(() => wallColors.map((c) => `#${c.replace('#', '').slice(0, 6)}`));
 
-/* ---------------- 新增 ---------------- */
-const modalOpen = ref(false);
+/* ---------------- 发布留言 ---------------- */
 const form = ref({ name: '', content: '', color: 0 });
 const formError = ref('');
 
@@ -60,13 +59,7 @@ function submit() {
   localStorage.setItem('wall_data', JSON.stringify(localWalls.value));
   form.value = { name: '', content: '', color: 0 };
   formError.value = '';
-  modalOpen.value = false;
   activeTab.value = '全部';
-}
-
-function openModal() {
-  formError.value = '';
-  modalOpen.value = true;
 }
 </script>
 
@@ -102,6 +95,55 @@ function openModal() {
           </button>
         </div>
 
+        <!-- 发布留言版块：常驻 HUD 面板，替代原悬浮按钮 + 弹窗 -->
+        <section class="composer hud-frame">
+          <header class="composer__head">
+            <span class="composer__square" aria-hidden="true" />
+            <h2 class="composer__title">发布留言</h2>
+            <span class="composer__en">// POST_NOTE</span>
+            <span class="composer__count">[ NEW ]</span>
+          </header>
+
+          <div class="composer__body">
+            <label class="composer__field">
+              <span class="composer__label">NICKNAME / 昵称 *</span>
+              <input v-model="form.name" class="composer__input" placeholder="你的昵称" @input="formError = ''" />
+            </label>
+            <label class="composer__field">
+              <span class="composer__label">MESSAGE / 留言内容 *</span>
+              <textarea
+                v-model="form.content"
+                rows="3"
+                class="composer__input composer__textarea"
+                placeholder="想说的话…"
+                @input="formError = ''"
+              />
+            </label>
+
+            <div class="composer__side">
+              <div class="composer__field">
+                <span class="composer__label">TONE / 便签标记</span>
+                <div class="composer__tones">
+                  <button
+                    v-for="(c, i) in toneColors"
+                    :key="i"
+                    class="composer__tone"
+                    :class="{ 'is-active': form.color === i }"
+                    :style="{ '--tone': c }"
+                    :aria-label="`标记颜色 ${i + 1}`"
+                    :aria-pressed="form.color === i"
+                    @click="form.color = i"
+                  />
+                </div>
+              </div>
+
+              <p v-if="formError" class="composer__error" role="alert">[ ! ] {{ formError }}</p>
+
+              <button class="composer__submit" @click="submit">[ 张贴留言 ]</button>
+            </div>
+          </div>
+        </section>
+
         <!-- 留言卡片：统一 HUD 面板 + 左侧语义色竖条 + 终端编号 -->
         <MasonryGrid class="wall-notes" :cols="{ xs: 1, sm: 2, md: 3, lg: 4 }" :gap="16">
           <div
@@ -134,62 +176,6 @@ function openModal() {
       </div>
     </div>
 
-    <!-- 新增按钮 -->
-    <button class="wall-add" title="写留言" aria-label="写留言" @click="openModal">
-      <AppIcon name="plus" :size="20" />
-    </button>
-
-    <!-- 弹窗 -->
-    <Teleport to="body">
-      <Transition name="fade">
-        <div v-if="modalOpen" class="modal" @click.self="modalOpen = false">
-          <div class="modal__panel" role="dialog" aria-modal="true" aria-label="写一条留言">
-            <header class="modal__bar">
-              <span class="modal__id">// NEW_NOTE</span>
-              <button class="modal__close" aria-label="关闭" @click="modalOpen = false">
-                <AppIcon name="xmark" :size="14" />
-              </button>
-            </header>
-
-            <h3 class="modal__title">写一条留言</h3>
-
-            <div class="modal__fields">
-              <label class="modal__field">
-                <span class="modal__label">NICKNAME / 昵称 *</span>
-                <input v-model="form.name" class="modal__input" placeholder="你的昵称" @input="formError = ''" />
-              </label>
-              <label class="modal__field">
-                <span class="modal__label">MESSAGE / 留言内容 *</span>
-                <textarea v-model="form.content" rows="4" class="modal__input modal__textarea" placeholder="想说的话…" @input="formError = ''" />
-              </label>
-
-              <div class="modal__field">
-                <span class="modal__label">TONE / 便签标记</span>
-                <div class="modal__tones">
-                  <button
-                    v-for="(c, i) in toneColors"
-                    :key="i"
-                    class="modal__tone"
-                    :class="{ 'is-active': form.color === i }"
-                    :style="{ '--tone': c }"
-                    :aria-label="`标记颜色 ${i + 1}`"
-                    :aria-pressed="form.color === i"
-                    @click="form.color = i"
-                  />
-                </div>
-              </div>
-
-              <p v-if="formError" class="modal__error" role="alert">[ ! ] {{ formError }}</p>
-            </div>
-
-            <div class="modal__actions">
-              <button class="modal__btn modal__btn--ghost" @click="modalOpen = false">取消</button>
-              <button class="modal__btn modal__btn--primary" @click="submit">[ 张贴 ]</button>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
   </div>
 </template>
 
@@ -397,96 +383,62 @@ function openModal() {
   }
 }
 
-/* 悬浮新增按钮：HUD 红方块，与右下角快捷操作保持同一套语言 */
-.wall-add {
-  position: fixed;
-  right: 26px;
-  bottom: 150px;
-  z-index: 88;
-  display: flex;
-  width: 50px;
-  height: 50px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--hud-red);
-  color: #fff;
-  background: var(--hud-red);
-  transition: color 0.2s ease, background-color 0.2s ease;
+/* 发布留言版块：常驻 HUD 面板，桌面左右分栏、移动端单列 */
+.composer {
+  margin-bottom: 1.5rem;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+  font-family: var(--hud-font);
 
-  &:hover,
-  &:focus-visible {
-    outline: none;
-    color: var(--hud-red);
-    background: var(--hud-panel);
-  }
-}
-
-/* 弹窗：HUD 终端窗口 */
-.modal {
-  position: fixed;
-  z-index: 500;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgb(0 0 0 / 55%);
-
-  &__panel {
-    width: 100%;
-    max-width: 440px;
-    border: 1px solid var(--hud-line-2);
-    background: var(--hud-panel);
-    font-family: var(--hud-font);
-  }
-
-  &__bar {
+  &__head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--hud-line);
   }
 
-  &__id {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    color: var(--hud-red);
-  }
-
-  &__close {
-    display: inline-flex;
-    width: 28px;
-    height: 28px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--hud-line-2);
-    color: var(--hud-sub);
-    transition: border-color 0.2s ease, color 0.2s ease;
-
-    &:hover,
-    &:focus-visible {
-      outline: none;
-      border-color: var(--hud-red);
-      color: var(--hud-red);
-    }
+  &__square {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    background: var(--hud-red);
   }
 
   &__title {
     margin: 0;
-    padding: 18px 18px 0;
-    font-size: 17px;
+    font-size: 14px;
     font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
     color: var(--hud-white);
   }
 
-  &__fields {
-    display: flex;
-    flex-direction: column;
+  &__en {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--hud-sub);
+  }
+
+  &__count {
+    margin-left: auto;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--hud-red);
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    padding: 18px;
+
+    @media (min-width: 768px) {
+      grid-template-columns: minmax(0, 1fr) 200px;
+    }
   }
 
   &__field {
@@ -525,12 +477,21 @@ function openModal() {
   }
 
   &__textarea {
-    resize: none;
+    resize: vertical;
+    min-height: 92px;
     line-height: 1.6;
+  }
+
+  &__side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 2px;
   }
 
   &__tones {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -559,59 +520,31 @@ function openModal() {
     color: var(--hud-red);
   }
 
-  &__actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 14px 18px 18px;
-    border-top: 1px solid var(--hud-line);
-  }
-
-  &__btn {
-    padding: 8px 18px;
-    border: 1px solid var(--hud-line-2);
+  &__submit {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 10px 20px;
+    border: 1px solid var(--hud-red);
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 12px;
+    font-weight: 700;
     letter-spacing: 0.06em;
-    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    color: #fff;
+    background: var(--hud-red);
+    transition: color 0.2s ease, background-color 0.2s ease;
 
-    &--ghost {
-      color: var(--hud-sub);
-
-      &:hover,
-      &:focus-visible {
-        outline: none;
-        border-color: var(--hud-sub);
-        color: var(--hud-text);
-      }
-    }
-
-    &--primary {
-      border-color: var(--hud-red);
-      color: #fff;
-      background: var(--hud-red);
-
-      &:hover,
-      &:focus-visible {
-        outline: none;
-        color: var(--hud-red);
-        background: transparent;
-      }
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      color: var(--hud-red);
+      background: transparent;
     }
   }
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 
 @media (max-width: 767px) {
-  .wall-tab__en {
+  .wall-tab__en,
+  .composer__en {
     display: none;
   }
 
@@ -622,18 +555,18 @@ function openModal() {
   .wall-foot {
     font-size: 9px;
   }
+
+  .composer__submit {
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wall-tab,
   .wall-note,
-  .wall-add,
-  .modal__close,
-  .modal__input,
-  .modal__tone,
-  .modal__btn,
-  .fade-enter-active,
-  .fade-leave-active {
+  .composer__input,
+  .composer__tone,
+  .composer__submit {
     transition: none;
   }
 }
