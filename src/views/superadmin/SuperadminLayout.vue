@@ -126,7 +126,6 @@ watch(
           >
             <AppIcon :name="item.icon" :size="15" />
             <span class="admin-side__label">{{ item.label }}</span>
-            <span class="admin-side__en">{{ item.en }}</span>
             <span v-if="item.en === 'COMMENTS' && pendingCount" class="admin-side__dot">{{ pendingCount }}</span>
           </RouterLink>
         </div>
@@ -334,15 +333,8 @@ $side-width: 232px;
     font-size: 12.5px;
   }
 
-  &__en {
-    margin-left: auto;
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 8px;
-    letter-spacing: 0.04em;
-    opacity: 0.55;
-  }
-
   &__dot {
+    margin-left: auto;
     display: inline-flex;
     min-width: 16px;
     height: 16px;
