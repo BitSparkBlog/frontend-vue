@@ -1,356 +1,338 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { milestoneList } from '@/mock';
 import { dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
-/* 布局常量 */
-const SIDE_PAD = 320;
-const CARD_SP = 420;
-const CARD_W = 300;
-const WAVE_AMP = 60;
-const WAVE_PERIOD = 1120;
-const CARD_H = 250;
-const TRACK_H = 620;
 
-const scrollRef = ref<HTMLElement | null>(null);
+const pad = (n: number) => String(n).padStart(2, '0');
 
-const totalWidth = computed(() => SIDE_PAD * 2 + CARD_SP * (milestoneList.length - 1));
-
-/** 卡片水平位置 */
-function cardX(index: number) {
-  return SIDE_PAD + index * CARD_SP;
-}
-/** 卡片垂直位置（正弦波浪） */
-function cardY(index: number) {
-  const wave = Math.sin((cardX(index) / WAVE_PERIOD) * Math.PI * 2);
-  return TRACK_H / 2 - CARD_H / 2 + wave * WAVE_AMP;
-}
-
-/** 连接线与波光路径 */
-const wavePath = computed(() => {
-  const points: string[] = [];
-  const startX = SIDE_PAD - 200;
-  const endX = SIDE_PAD + CARD_SP * (milestoneList.length - 1) + CARD_W + 200;
-  for (let x = startX; x <= endX; x += 12) {
-    const wave = Math.sin((x / WAVE_PERIOD) * Math.PI * 2);
-    const y = TRACK_H / 2 + wave * WAVE_AMP;
-    points.push(`${x === startX ? 'M' : 'L'}${x},${y}`);
-  }
-  return points.join(' ');
-});
-
-/* ---------------- 拖拽 & 滚轮 ---------------- */
-const dragging = ref(false);
-let startX = 0;
-let startScroll = 0;
-
-function onPointerDown(e: MouseEvent) {
-  dragging.value = true;
-  startX = e.clientX;
-  startScroll = scrollRef.value?.scrollLeft ?? 0;
-  window.addEventListener('mousemove', onPointerMove);
-  window.addEventListener('mouseup', onPointerUp);
-}
-function onPointerMove(e: MouseEvent) {
-  if (!dragging.value || !scrollRef.value) return;
-  scrollRef.value.scrollLeft = startScroll - (e.clientX - startX);
-}
-function onPointerUp() {
-  dragging.value = false;
-  window.removeEventListener('mousemove', onPointerMove);
-  window.removeEventListener('mouseup', onPointerUp);
-}
-
-function onWheel(e: WheelEvent) {
-  if (!scrollRef.value) return;
-  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-    scrollRef.value.scrollLeft += e.deltaY;
-  }
-}
-
-onMounted(() => {
-  scrollRef.value?.addEventListener('wheel', onWheel, { passive: true });
-});
-onBeforeUnmount(() => {
-  scrollRef.value?.removeEventListener('wheel', onWheel);
-  window.removeEventListener('mousemove', onPointerMove);
-  window.removeEventListener('mouseup', onPointerUp);
-});
+/* 按时间正序：从起点到最新，作为一条成长日志 */
+const items = computed(() =>
+  milestoneList.map((item, index) => ({
+    ...item,
+    no: pad(index + 1),
+    code: `MS_${pad(index + 1)}`,
+    dateLabel: dayFormat(item.date, 'YYYY.MM.DD'),
+  }))
+);
 
 const activeId = ref<number | null>(null);
 </script>
 
 <template>
   <div class="milestone-page">
-    <PageHeroHeader title="里程碑" subtitle="每一个节点，都是一次成长" />
+    <PageHeroHeader title="里程碑" subtitle="每一个节点，都是一次成长">
+      <template #extra>
+        <p class="ms-hero__count">
+          <span class="ms-hero__id">// MILESTONE_LOG</span>
+          [ {{ pad(items.length) }} NODES ]
+        </p>
+      </template>
+    </PageHeroHeader>
 
-    <div class="scope">
-      <!-- 横向拖拽区域 -->
-      <div
-        ref="scrollRef"
-        class="track"
-        :class="{ 'track--dragging': dragging }"
-        @mousedown="onPointerDown"
-      >
-        <div class="track__inner" :style="{ width: `${totalWidth}px`, height: `${TRACK_H}px` }">
-          <!-- 光带 -->
-          <div class="aurora" />
+    <div class="container-page">
+      <div class="page-content">
+        <!-- 区块标题 -->
+        <div class="section-head">
+          <span class="section-head__square" aria-hidden="true" />
+          <h2 class="section-head__title">成长日志</h2>
+          <span class="section-head__en">// TIMELINE</span>
+          <span class="section-head__count">[ {{ pad(items.length) }} EVENTS ]</span>
+        </div>
 
-          <!-- 波光 SVG -->
-          <svg class="wave" :width="totalWidth" :height="TRACK_H">
-            <defs>
-              <linearGradient id="msWave" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" :style="{ stopColor: 'var(--hud-red)' }" />
-                <stop offset="50%" stop-color="#c8a2ff" />
-                <stop offset="100%" :style="{ stopColor: 'var(--hud-red)' }" />
-              </linearGradient>
-              <filter id="msGlow">
-                <feGaussianBlur stdDeviation="6" result="b" />
-                <feMerge>
-                  <feMergeNode in="b" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-            <path :d="wavePath" fill="none" stroke="url(#msWave)" stroke-width="2" opacity="0.28" filter="url(#msGlow)" />
-            <path :d="wavePath" fill="none" stroke="url(#msWave)" stroke-width="1" stroke-dasharray="6 8" opacity="0.55" />
-          </svg>
-
-          <!-- 节点 -->
-          <div
-            v-for="(item, index) in milestoneList"
+        <!-- 时间轴：左侧编号柱 + 右侧卡片 -->
+        <ol class="timeline">
+          <li
+            v-for="item in items"
             :key="item.id"
-            class="node"
-            :style="{ left: `${cardX(index)}px`, top: `${cardY(index)}px`, width: `${CARD_W}px` }"
+            class="timeline__item"
+            :class="{ 'is-active': activeId === item.id }"
+            v-reveal
             @mouseenter="activeId = item.id"
             @mouseleave="activeId = null"
           >
-            <!-- 连接点 -->
-            <span class="node__conn" :style="{ backgroundColor: item.color }" />
-            <span class="node__pulse" :style="{ borderColor: item.color }" />
+            <span class="ms-no" aria-hidden="true">{{ item.no }}</span>
+            <div class="ms-card hud-frame">
+              <header class="ms-card__bar">
+                <span class="ms-card__no">[ {{ item.no }} ]</span>
+                <span class="ms-card__code">// {{ item.code }}</span>
+                <span class="ms-card__date">{{ item.dateLabel }}</span>
+              </header>
 
-            <!-- 卡片 -->
-            <div class="node__card" :class="{ 'node__card--active': activeId === item.id }">
-              <span class="node__tag" :style="{ backgroundColor: `${item.color}22`, color: item.color }">
-                <AppIcon :name="item.icon || 'flag'" size="11px" /> {{ item.tag }}
-              </span>
-              <p class="node__date">{{ dayFormat(item.date, 'YYYY.MM.DD') }}</p>
-              <p class="node__title">{{ item.title }}</p>
-              <p class="node__desc">{{ item.description }}</p>
-              <span class="node__index">{{ String(index + 1).padStart(2, '0') }}</span>
+              <div class="ms-card__body">
+                <div class="ms-card__meta">
+                  <span class="ms-card__tag">
+                    <AppIcon :name="item.icon || 'flag'" :size="12" /> {{ item.tag }}
+                  </span>
+                  <span class="ms-card__dash" aria-hidden="true" />
+                </div>
+
+                <h3 class="ms-card__title">{{ item.title }}</h3>
+                <p v-if="item.description" class="ms-card__desc">{{ item.description }}</p>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
+          </li>
+        </ol>
 
-      <!-- 操作提示 -->
-      <div class="hint">
-        <AppIcon name="arrows-left-right" /> 按住拖拽 / 滚动滚轮 横向浏览时间轴
+        <!-- 尾条 -->
+        <div class="ms-foot">
+          <span class="ms-foot__line" aria-hidden="true" />
+          <span>// END_OF_LOG · {{ pad(items.length) }} EVENTS LOADED</span>
+          <span class="ms-foot__line" aria-hidden="true" />
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
-.milestone-page {
-  min-height: 100vh;
-  background:
-    radial-gradient(ellipse 60% 60% at 50% 0%, rgb(230 57 70 / 16%), transparent 62%),
-    linear-gradient(180deg, #10141a 0%, #171d26 100%);
+/* Hero 读数 */
+.ms-hero {
+  &__count {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--hud-sub);
+  }
 
-  .dark & {
-    background:
-      radial-gradient(ellipse 60% 60% at 50% 0%, rgb(230 57 70 / 18%), transparent 62%),
-      linear-gradient(180deg, #0d1117 0%, #151b24 100%);
+  &__id {
+    color: var(--hud-red);
   }
 }
 
-.scope {
+/* 区块标题 */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 1.75rem 0 1.5rem;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hud-line);
+
+  &__square {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    background: var(--hud-red);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--hud-white);
+  }
+
+  &__en,
+  &__count {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--hud-sub);
+  }
+
+  &__count {
+    margin-left: auto;
+    color: var(--hud-red);
+  }
+}
+
+/* 时间轴：左侧编号列 + 竖线，右侧卡片 */
+.timeline {
   position: relative;
-  overflow: hidden;
-}
+  margin: 0;
+  padding: 0 0 0 68px;
+  list-style: none;
 
-.track {
-  position: relative;
-  overflow-x: auto;
-  overflow-y: hidden;
-  cursor: grab;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    height: 0;
-  }
-
-  &--dragging {
-    cursor: grabbing;
-  }
-
-  &__inner {
-    position: relative;
-  }
-}
-
-.aurora {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 20%;
-  height: 60%;
-  background: linear-gradient(90deg, transparent, rgb(230 57 70 / 12%), rgb(200 162 255 / 12%), transparent);
-  filter: blur(40px);
-  animation: auroraShift 8s ease-in-out infinite;
-}
-
-@keyframes auroraShift {
-  0%,
-  100% {
-    opacity: 0.6;
-    transform: translateX(-3%);
-  }
-  50% {
-    opacity: 1;
-    transform: translateX(3%);
-  }
-}
-
-.wave {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-}
-
-.node {
-  position: absolute;
-  transition: transform 0.3s;
-
-  &__conn {
+  /* 竖线：从首节点贯穿到尾节点 */
+  &::before {
+    content: '';
     position: absolute;
-    left: 50%;
-    top: -7px;
-    width: 14px;
-    height: 14px;
-    margin-left: -7px;
-    border-radius: 0;
-    box-shadow: 0 0 0 5px rgb(255 255 255 / 6%), 0 0 18px currentColor;
-    z-index: 3;
+    top: 10px;
+    bottom: 10px;
+    left: 33px;
+    width: 1px;
+    background: var(--hud-line);
   }
 
-  &__pulse {
-    position: absolute;
-    left: 50%;
-    top: -7px;
-    width: 14px;
-    height: 14px;
-    margin-left: -7px;
-    border-radius: 0;
-    border: 2px solid;
-    animation: msPulse 2.6s ease-out infinite;
-    z-index: 2;
-  }
-
-  &__card {
+  &__item {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    height: 250px;
-    padding: 20px;
-    border-radius: 0;
-    border: 1px solid rgb(255 255 255 / 12%);
-    background: rgb(255 255 255 / 6%);
-    backdrop-filter: blur(12px);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 12%),
-      0 18px 40px -22px rgb(0 0 0 / 80%);
-    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    overflow: hidden;
+    padding-bottom: 18px;
 
+    /* 节点方点：压在竖线上 */
     &::before {
       content: '';
       position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgb(255 255 255 / 22%) 0.6px, transparent 0.6px);
-      background-size: 12px 12px;
-      opacity: 0.35;
-      pointer-events: none;
+      z-index: 1;
+      top: 14px;
+      left: -41px;
+      width: 9px;
+      height: 9px;
+      border: 1px solid var(--hud-red);
+      background: var(--hud-panel);
+      transition: background-color 0.2s ease;
     }
 
-    &--active {
-      transform: translateY(-10px) scale(1.03);
-      border-color: rgb(230 57 70 / 60%);
-      box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 16%),
-        0 26px 50px -22px rgb(230 57 70 / 70%);
+    &.is-active::before {
+      background: var(--hud-red);
     }
+  }
+}
+
+/* 节点旁编号（终端读数） */
+.ms-no {
+  position: absolute;
+  top: 10px;
+  left: -68px;
+  width: 22px;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: right;
+  color: var(--hud-sub);
+}
+
+/* 里程碑卡：HUD 面板，去光晕/阴影/位移/彩色 */
+.ms-card {
+  border: 1px solid var(--hud-line);
+  background-color: var(--hud-panel);
+  color: var(--hud-text);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--hud-line);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+  }
+
+  &__no {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--hud-red);
+  }
+
+  &__code,
+  &__date {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+
+  &__date {
+    margin-left: auto;
+  }
+
+  &__body {
+    padding: 16px 18px 18px;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
 
   &__tag {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    align-self: flex-start;
-    padding: 4px 11px;
-    border-radius: 0;
-    font-size: 11px;
-    font-weight: 600;
+    padding: 3px 8px;
+    border: 1px solid var(--hud-line-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--hud-red);
   }
 
-  &__date {
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: rgb(255 255 255 / 55%);
-    font-family: 'DM Mono', Consolas, monospace;
+  &__dash {
+    flex: 1;
+    height: 1px;
+    background: var(--hud-line);
   }
 
   &__title {
-    font-size: 17px;
+    margin: 12px 0 0;
+    font-size: 16px;
     font-weight: 700;
-    line-height: 1.45;
-    color: #fff;
+    letter-spacing: 0.02em;
+    color: var(--hud-white);
   }
 
   &__desc {
-    font-size: 12.5px;
+    margin: 8px 0 0;
+    font-size: 13px;
     line-height: 1.75;
-    color: rgb(255 255 255 / 68%);
-
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  &__index {
-    position: absolute;
-    right: 14px;
-    bottom: 6px;
-    font-size: 40px;
-    font-weight: 800;
-    line-height: 1;
-    color: rgb(255 255 255 / 7%);
-    font-family: 'Playfair Display', Georgia, serif;
+    color: var(--hud-sub);
   }
 }
 
-@keyframes msPulse {
-  from {
-    transform: scale(0.7);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(2.2);
-    opacity: 0;
-  }
+.timeline__item.is-active .ms-card {
+  border-color: var(--hud-red);
+  background-color: rgb(230 57 70 / 4%);
 }
 
-.hint {
+/* 尾条 */
+.ms-foot {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 22px 0 40px;
-  font-size: 12.5px;
-  color: rgb(255 255 255 / 45%);
+  gap: 12px;
+  margin-top: 6px;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--hud-sub);
+
+  &__line {
+    flex: 1;
+    height: 1px;
+    background: var(--hud-line);
+  }
+}
+
+@media (max-width: 767px) {
+  .timeline {
+    padding-left: 52px;
+
+    &::before {
+      left: 21px;
+    }
+
+    &__item {
+      &::before {
+        left: -37px;
+      }
+    }
+  }
+
+  .ms-no {
+    left: -52px;
+    width: 18px;
+    font-size: 9px;
+  }
+
+  .ms-card {
+    &__body {
+      padding: 14px;
+    }
+
+    &__title {
+      font-size: 15px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline__item::before,
+  .ms-card {
+    transition: none;
+  }
 }
 </style>
