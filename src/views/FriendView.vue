@@ -4,35 +4,14 @@ import { friendList, webConfig } from '@/mock';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import { copyText } from '@/utils';
 
-/* ---------------- 磁吸/倾斜卡片 ---------------- */
-function onTilt(e: MouseEvent) {
-  const el = e.currentTarget as HTMLElement;
-  const rect = el.getBoundingClientRect();
-  const x = (e.clientX - rect.left) / rect.width - 0.5;
-  const y = (e.clientY - rect.top) / rect.height - 0.5;
-  el.style.transform = `perspective(800px) rotateY(${x * 16}deg) rotateX(${-y * 16}deg) scale(1.02)`;
-}
-function resetTilt(e: MouseEvent) {
-  (e.currentTarget as HTMLElement).style.transform = '';
-}
-
-function onMagnet(e: MouseEvent) {
-  const el = e.currentTarget as HTMLElement;
-  const rect = el.getBoundingClientRect();
-  const x = (e.clientX - rect.left) / rect.width - 0.5;
-  const y = (e.clientY - rect.top) / rect.height - 0.5;
-  el.style.transform = `translate(${x * 12}px, ${y * 12}px)`;
-}
-function resetMagnet(e: MouseEvent) {
-  (e.currentTarget as HTMLElement).style.transform = '';
-}
+const pad = (n: number) => String(n).padStart(2, '0');
 
 /* ---------------- 站点信息复制 ---------------- */
 const siteInfo = computed(() => [
-  { label: '站点名称', value: webConfig.name },
-  { label: '站点描述', value: webConfig.subtitle },
-  { label: '站点地址', value: 'https://bitspark.dev', link: 'https://bitspark.dev' },
-  { label: '头像地址', value: webConfig.avatar, link: webConfig.avatar },
+  { label: '站点名称', en: 'SITE_NAME', value: webConfig.name },
+  { label: '站点描述', en: 'SITE_DESC', value: webConfig.subtitle },
+  { label: '站点地址', en: 'SITE_URL', value: 'https://bitspark.dev' },
+  { label: '头像地址', en: 'AVATAR_URL', value: webConfig.avatar },
 ]);
 
 const copiedIndex = ref(-1);
@@ -47,100 +26,168 @@ async function copy(value: string, index: number) {
 /* ---------------- 申请友链 ---------------- */
 const modalOpen = ref(false);
 const form = ref({ name: '', url: '', avatar: '', description: '', email: '' });
+const formError = ref('');
+const applyNotice = ref('');
+
+const formFields = [
+  { key: 'name', label: 'SITE_NAME / 站点名称 *', placeholder: '你的站点名称' },
+  { key: 'url', label: 'SITE_URL / 站点地址 *', placeholder: 'https://example.com' },
+  { key: 'avatar', label: 'AVATAR_URL / 头像地址', placeholder: 'https://example.com/avatar.png' },
+  { key: 'description', label: 'DESCRIPTION / 站点描述', placeholder: '一句话介绍你的站点' },
+  { key: 'email', label: 'EMAIL / 联系邮箱', placeholder: 'you@example.com' },
+] as const;
+
+function closeModal() {
+  modalOpen.value = false;
+  formError.value = '';
+}
+
 function submit() {
-  if (!form.value.name || !form.value.url) {
-    alert('站点名称和地址不能为空');
+  if (!form.value.name.trim() || !form.value.url.trim()) {
+    formError.value = '站点名称与地址不能为空';
     return;
   }
-  alert('（静态演示）友链申请已记录，实际项目会提交到后端接口。');
+  applyNotice.value = '[ OK ] 申请已记录（静态演示，实际项目会提交到后端接口）';
   modalOpen.value = false;
+  formError.value = '';
   form.value = { name: '', url: '', avatar: '', description: '', email: '' };
+  setTimeout(() => (applyNotice.value = ''), 4000);
 }
 </script>
 
 <template>
   <div>
-    <PageHeroHeader title="友情链接" subtitle="与一群有趣的人同行" />
+    <PageHeroHeader title="友情链接" subtitle="与一群有趣的人同行">
+      <template #extra>
+        <p class="friend-hero__count">
+          <span class="friend-hero__id">// FRIEND_INDEX</span>
+          [ {{ pad(friendList.length) }} LINKS ]
+        </p>
+      </template>
+    </PageHeroHeader>
 
     <div class="container-page">
-      <div class="page-content page-content--narrow">
-        <!-- 站长信息（可复制） -->
-        <section class="mb-10 border border-[var(--hud-line)] bg-[var(--hud-panel)] p-6  ">
-          <h2 class="mb-5 flex items-center gap-2 text-base font-bold text-[var(--hud-white)]">
-            <AppIcon name="id-card" class="text-[var(--hud-red)]" /> 本站信息
-          </h2>
-          <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div v-for="(item, index) in siteInfo" :key="item.label" class="info-row">
-              <span class="info-row__label">{{ item.label }}</span>
-              <span class="info-row__value" :title="item.value">{{ item.value }}</span>
-              <button class="info-row__copy" :class="{ 'info-row__copy--done': copiedIndex === index }" @click="copy(item.value, index)">
-                <AppIcon :name="copiedIndex === index ? 'check' : 'copy'" />
+      <div class="page-content page-content--wide">
+        <!-- 本站信息：HUD 面板 + 编号字段 + 方块复制按钮 -->
+        <section class="site-panel hud-frame">
+          <header class="site-panel__head">
+            <span class="site-panel__square" aria-hidden="true" />
+            <h2 class="site-panel__title">本站信息</h2>
+            <span class="site-panel__en">// SITE_CARD</span>
+            <span class="site-panel__count">[ {{ pad(siteInfo.length) }} FIELDS ]</span>
+          </header>
+
+          <div class="site-panel__grid">
+            <div v-for="(item, index) in siteInfo" :key="item.label" class="site-field">
+              <span class="site-field__no">[ {{ pad(index + 1) }} ]</span>
+              <div class="site-field__main">
+                <span class="site-field__label">{{ item.en }} / {{ item.label }}</span>
+                <span class="site-field__value" :title="item.value">{{ item.value }}</span>
+              </div>
+              <button
+                class="site-field__copy"
+                :class="{ 'is-done': copiedIndex === index }"
+                :aria-label="copiedIndex === index ? '已复制' : `复制${item.label}`"
+                @click="copy(item.value, index)"
+              >
+                <AppIcon :name="copiedIndex === index ? 'check' : 'copy'" :size="13" />
               </button>
             </div>
           </div>
 
-          <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-xs text-[var(--hud-sub)]">如需交换友链，请先添加本站信息，再点击右侧按钮申请。</p>
-            <button class="apply-btn" @click="modalOpen = true">
-              <AppIcon name="plus" /> 申请友链
+          <p v-if="applyNotice" class="site-panel__notice" role="status">{{ applyNotice }}</p>
+
+          <footer class="site-panel__foot">
+            <p class="site-panel__hint">// 如需交换友链，请先添加本站信息，再提交申请</p>
+            <button class="site-panel__apply" @click="modalOpen = true">
+              <AppIcon name="plus" :size="13" />
+              [ 申请友链 ]
             </button>
-          </div>
+          </footer>
         </section>
 
-        <!-- 友链卡片 -->
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- 友链卡片：HUD 硬边索引墙，无 3D 倾斜 -->
+        <div class="friend-grid">
           <a
             v-for="(friend, index) in friendList"
             :key="friend.id"
             :href="friend.url"
             target="_blank"
             rel="noopener noreferrer"
-            v-reveal="{ delay: (index % 3) * 80 }"
-            class="friend-card"
-            @mousemove="onTilt"
-            @mouseleave="resetTilt"
+            v-reveal="{ delay: (index % 6) * 60 }"
+            class="friend-card hud-frame"
           >
-            <img :src="friend.avatar" :alt="friend.name" class="friend-card__avatar" />
-            <div class="min-w-0 flex-1">
-              <p class="friend-card__name">{{ friend.name }}</p>
-              <p class="friend-card__desc">{{ friend.description }}</p>
+            <header class="friend-card__head">
+              <span class="friend-card__no">[ {{ pad(index + 1) }} ]</span>
+              <span class="friend-card__tag">// LINK_{{ pad(index + 1) }}</span>
+              <span class="friend-card__arrow"><AppIcon name="arrow-up-right" :size="13" /></span>
+            </header>
+
+            <div class="friend-card__body">
+              <img :src="friend.avatar" :alt="friend.name" class="friend-card__avatar" loading="lazy" />
+              <div class="friend-card__info">
+                <p class="friend-card__name">{{ friend.name }}</p>
+                <p class="friend-card__desc">{{ friend.description }}</p>
+              </div>
             </div>
+
+            <footer class="friend-card__foot">
+              <span class="friend-card__host">{{ friend.url.replace(/^https?:\/\//, '').split('/')[0] }}</span>
+              <span>↗ VISIT</span>
+            </footer>
           </a>
         </div>
       </div>
     </div>
 
-    <!-- 申请弹窗 -->
+    <!-- 申请友链：HUD 终端窗口，替换原生 alert -->
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="modalOpen" class="fixed inset-0 z-[500] flex items-center justify-center bg-black/45 p-4" @click.self="modalOpen = false">
-          <div class="max-h-[88vh] w-full max-w-lg overflow-y-auto border border-[var(--hud-line)] bg-[var(--hud-panel)] p-6  ">
-            <h3 class="mb-4 flex items-center gap-2 text-lg font-bold text-[var(--hud-white)]">
-              <AppIcon name="link" class="text-[var(--hud-red)]" /> 申请友链
-            </h3>
+        <div v-if="modalOpen" class="apply-modal" @click.self="closeModal">
+          <div class="apply-modal__panel" role="dialog" aria-modal="true" aria-label="申请友链">
+            <header class="apply-modal__bar">
+              <span class="apply-modal__id">// NEW_FRIEND</span>
+              <button class="apply-modal__close" aria-label="关闭" @click="closeModal">
+                <AppIcon name="xmark" :size="14" />
+              </button>
+            </header>
 
-            <div class="mb-4 bg-[var(--hud-panel-2)] p-4 text-xs leading-relaxed text-[var(--hud-sub)]">
-              <p class="mb-1 font-semibold text-[var(--hud-text)]">友链须知</p>
-              <ul class="list-inside list-disc space-y-1">
-                <li>站点内容需健康向上，无违法违规内容</li>
-                <li>站点需能正常访问，且有一定原创内容</li>
-                <li>请先添加本站链接，再进行申请</li>
-                <li>本站保留最终解释权</li>
-              </ul>
+            <div class="apply-modal__content">
+              <h3 class="apply-modal__title">申请友链</h3>
+              <p class="apply-modal__subtitle">// EXCHANGE_REQUEST · 请按以下要求提交</p>
+
+              <div class="apply-notes">
+                <p class="apply-notes__title">[ 友链须知 ]</p>
+                <p v-for="(note, i) in [
+                  '站点内容需健康向上，无违法违规内容',
+                  '站点需能正常访问，且有一定原创内容',
+                  '请先添加本站链接，再进行申请',
+                  '本站保留最终解释权',
+                ]" :key="i" class="apply-notes__item">
+                  <span class="apply-notes__no">{{ pad(i + 1) }}</span>
+                  {{ note }}
+                </p>
+              </div>
+
+              <div class="apply-modal__fields">
+                <label v-for="field in formFields" :key="field.key" class="apply-field">
+                  <span class="apply-field__label">{{ field.label }}</span>
+                  <input
+                    v-model="form[field.key]"
+                    class="apply-field__input"
+                    :placeholder="field.placeholder"
+                    @input="formError = ''"
+                  />
+                </label>
+              </div>
+
+              <p v-if="formError" class="apply-modal__error" role="alert">[ ! ] {{ formError }}</p>
             </div>
 
-            <div class="flex flex-col gap-3">
-              <input v-model="form.name" class="friend-input" placeholder="站点名称 *" />
-              <input v-model="form.url" class="friend-input" placeholder="站点地址 *（https://）" />
-              <input v-model="form.avatar" class="friend-input" placeholder="头像地址" />
-              <input v-model="form.description" class="friend-input" placeholder="站点描述" />
-              <input v-model="form.email" class="friend-input" placeholder="联系邮箱" />
-            </div>
-
-            <div class="mt-5 flex justify-end gap-3">
-              <button class="border border-[var(--hud-line)] px-5 py-2 text-sm text-[var(--hud-sub)] " @click="modalOpen = false">取消</button>
-              <button class="bg-[var(--hud-red)] px-5 py-2 text-sm text-white" @click="submit">提交申请</button>
-            </div>
+            <footer class="apply-modal__actions">
+              <button class="apply-modal__btn apply-modal__btn--ghost" @click="closeModal">取消</button>
+              <button class="apply-modal__btn apply-modal__btn--primary" @click="submit">[ 提交申请 ]</button>
+            </footer>
           </div>
         </div>
       </Transition>
@@ -149,144 +196,553 @@ function submit() {
 </template>
 
 <style scoped lang="scss">
-.info-row {
+/* Hero 读数 */
+.friend-hero {
+  &__count {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--hud-sub);
+  }
+
+  &__id {
+    color: var(--hud-red);
+  }
+}
+
+/* 本站信息面板 */
+.site-panel {
+  margin-bottom: 1.5rem;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+  font-family: var(--hud-font);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--hud-line);
+  }
+
+  &__square {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    background: var(--hud-red);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--hud-white);
+  }
+
+  &__en,
+  &__count {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--hud-sub);
+  }
+
+  &__count {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--hud-red);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+
+    @media (min-width: 768px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  &__notice {
+    margin: 14px 0 0;
+    padding: 8px 10px;
+    border-left: 2px solid var(--hud-red);
+    background: rgb(230 57 70 / 5%);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    color: var(--hud-red);
+  }
+
+  &__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hud-line);
+  }
+
+  &__hint {
+    margin: 0;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--hud-sub);
+  }
+
+  &__apply {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border: 1px solid var(--hud-red);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px;
+    color: #fff;
+    background: var(--hud-red);
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      color: var(--hud-red);
+      background: transparent;
+    }
+  }
+}
+
+.site-field {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 0;
-  background-color: rgb(230 57 70 / 5%);
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--hud-line-2);
+  background: var(--hud-panel-2);
+
+  &__no {
+    flex: none;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--hud-red);
+  }
+
+  &__main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+  }
 
   &__label {
-    flex-shrink: 0;
-    font-size: 12.5px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
     color: var(--hud-sub);
   }
 
   &__value {
-    flex: 1;
-    min-width: 0;
     overflow: hidden;
+    font-size: 12px;
+    color: var(--hud-text);
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 13px;
-    color: #4b5563;
-
-    .dark & {
-      color: #cbd5e1;
-    }
   }
 
   &__copy {
-    flex-shrink: 0;
     display: inline-flex;
+    flex: none;
+    width: 28px;
+    height: 28px;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 0;
-    font-size: 12px;
-    color: var(--hud-red);
-    transition: all 0.2s;
+    border: 1px solid var(--hud-line-2);
+    color: var(--hud-sub);
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 
-    &:hover {
-      background-color: rgb(230 57 70 / 14%);
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      border-color: var(--hud-red);
+      color: var(--hud-red);
     }
 
-    &--done {
-      color: #33a474;
+    &.is-done {
+      border-color: var(--hud-red);
+      color: #fff;
+      background: var(--hud-red);
     }
   }
 }
 
-.apply-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 18px;
-  border-radius: 0;
-  font-size: 13px;
-  color: #fff;
-  background: var(--hud-red);
-  transition: background-color 0.2s ease;
-
-  &:hover {
-    background: var(--hud-red);
-    opacity: 0.85;
-  }
+/* 友链索引墙 */
+.friend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 18px;
 }
 
 .friend-card {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px;
-  border-radius: 0;
+  flex-direction: column;
+  padding: 14px 16px 12px;
   border: 1px solid var(--hud-line);
   background-color: var(--hud-panel);
-  transition: border-color 0.2s ease;
+  color: var(--hud-text);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
+    outline: none;
     border-color: var(--hud-red);
-  }
+    background-color: rgb(230 57 70 / 4%);
 
-  &__avatar {
-    width: 52px;
-    height: 52px;
-    flex-shrink: 0;
-    border-radius: 0;
-    object-fit: cover;
-  }
-
-  &__name {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--hud-white);
-
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-
-    .dark & {
-      color: #f1f3f5;
+    .friend-card__arrow {
+      border-color: var(--hud-red);
+      color: #fff;
+      background: var(--hud-red);
     }
   }
 
-  &__desc {
-    margin-top: 3px;
-    font-size: 12.5px;
-    color: var(--hud-sub);
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--hud-line);
+  }
 
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+  &__no {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--hud-red);
+  }
+
+  &__tag {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+
+  &__arrow {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hud-line-2);
+    color: var(--hud-sub);
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  &__body {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__avatar {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border: 1px solid var(--hud-line);
+    object-fit: cover;
+  }
+
+  &__info {
+    min-width: 0;
+  }
+
+  &__name {
     overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--hud-white);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__desc {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--hud-sub);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 9px;
+    border-top: 1px solid var(--hud-line);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    color: var(--hud-sub);
+  }
+
+  &__host {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
-.friend-input {
-  width: 100%;
-  padding: 9px 12px;
-  border-radius: 0;
-  border: 1px solid var(--hud-line);
-  font-size: 13.5px;
-  outline: none;
-  background-color: transparent;
-  color: inherit;
-  transition: border-color 0.2s;
+/* 申请弹窗：HUD 终端窗口 */
+.apply-modal {
+  position: fixed;
+  z-index: 500;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 65%);
 
-  &:focus {
-    border-color: var(--hud-red);
+  &__panel {
+    width: 100%;
+    max-width: 520px;
+    max-height: 88vh;
+    overflow-y: auto;
+    border: 1px solid var(--hud-line-2);
+    background: var(--hud-panel);
+    font-family: var(--hud-font);
+  }
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--hud-line);
+  }
+
+  &__id {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--hud-red);
+  }
+
+  &__close {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hud-line-2);
+    color: var(--hud-sub);
+    transition: border-color 0.2s ease, color 0.2s ease;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+  }
+
+  &__content {
+    padding: 18px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--hud-white);
+  }
+
+  &__subtitle {
+    margin: 4px 0 16px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+
+  &__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  &__error {
+    margin: 14px 0 0;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    color: var(--hud-red);
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 18px 18px;
+    border-top: 1px solid var(--hud-line);
+  }
+
+  &__btn {
+    padding: 9px 18px;
+    border: 1px solid var(--hud-line-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+
+    &--ghost {
+      color: var(--hud-sub);
+
+      &:hover,
+      &:focus-visible {
+        outline: none;
+        border-color: var(--hud-sub);
+        color: var(--hud-text);
+      }
+    }
+
+    &--primary {
+      border-color: var(--hud-red);
+      color: #fff;
+      background: var(--hud-red);
+
+      &:hover,
+      &:focus-visible {
+        outline: none;
+        color: var(--hud-red);
+        background: transparent;
+      }
+    }
+  }
+}
+
+.apply-notes {
+  padding: 12px 14px;
+  border: 1px solid var(--hud-line-2);
+  background: var(--hud-panel-2);
+
+  &__title {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--hud-white);
+  }
+
+  &__item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 4px 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--hud-sub);
+  }
+
+  &__no {
+    flex: none;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-red);
+  }
+}
+
+.apply-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__label {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+
+  &__input {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--hud-line-2);
+    border-radius: 0;
+    background: transparent;
+    color: var(--hud-text);
+    font-family: var(--hud-font);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s ease;
+
+    &::placeholder {
+      color: var(--hud-sub);
+      opacity: 0.7;
+    }
+
+    &:focus {
+      border-color: var(--hud-red);
+    }
   }
 }
 
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.22s;
+  transition: opacity 0.2s ease;
 }
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+@media (max-width: 767px) {
+  .site-panel__en,
+  .friend-card__tag {
+    display: none;
+  }
+
+  .site-panel__apply,
+  .apply-modal__btn--primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .apply-modal__actions {
+    flex-direction: column-reverse;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-panel__apply,
+  .site-field__copy,
+  .friend-card,
+  .friend-card__arrow,
+  .apply-modal__close,
+  .apply-modal__btn,
+  .apply-field__input,
+  .fade-enter-active,
+  .fade-leave-active {
+    transition: none;
+  }
 }
 </style>
