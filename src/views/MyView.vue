@@ -111,16 +111,8 @@ const preview = ref<string>('');
       </section>
 
       <div class="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <!-- 关于我 -->
-        <section class="my-panel lg:col-span-2" v-reveal>
-          <h2 class="my-panel__title"><AppIcon name="circle-user" class="text-[var(--hud-red)]" /> 关于我</h2>
-          <div class="space-y-3 text-sm leading-relaxed text-[var(--hud-text)]">
-            <p v-for="(p, i) in myInfoTwo.paragraphs" :key="i">{{ p }}</p>
-          </div>
-        </section>
-
-        <!-- 性格 -->
-        <section class="my-panel" v-reveal="{ delay: 80 }">
+        <!-- 性格：左侧 -->
+        <section class="my-panel" v-reveal>
           <h2 class="my-panel__title"><AppIcon name="brain" class="text-[var(--hud-red)]" /> 性格特征</h2>
 
           <div class="mb-4 flex items-center gap-4">
@@ -144,6 +136,57 @@ const preview = ref<string>('');
             </div>
           </div>
         </section>
+
+        <!-- 右侧：关于我 + 写作日历 -->
+        <div class="flex flex-col gap-6 lg:col-span-2">
+          <!-- 关于我 -->
+          <section class="my-panel" v-reveal>
+            <h2 class="my-panel__title"><AppIcon name="circle-user" class="text-[var(--hud-red)]" /> 关于我</h2>
+            <div class="space-y-3 text-sm leading-relaxed text-[var(--hud-text)]">
+              <p v-for="(p, i) in myInfoTwo.paragraphs" :key="i">{{ p }}</p>
+            </div>
+          </section>
+
+          <!-- 日历 -->
+          <section class="my-panel" v-reveal>
+            <h2 class="my-panel__title">
+              <AppIcon name="calendar-check" class="text-[var(--hud-red)]" /> 写作日历
+              <span class="ml-2 text-xs font-normal text-[var(--hud-sub)]">过去一年共 {{ totalContributions }} 次记录</span>
+            </h2>
+
+            <div class="overflow-x-auto pb-2">
+              <div class="inline-flex gap-[3px]">
+                <div class="mr-1 flex flex-col justify-between py-0.5 text-[10px] text-[var(--hud-sub)]">
+                  <span>一</span>
+                  <span>三</span>
+                  <span>五</span>
+                  <span>日</span>
+                </div>
+                <div v-for="(week, wi) in weeks" :key="wi" class="flex flex-col" :style="{ gap: `${GAP}px` }">
+                  <span
+                    v-for="(day, di) in week"
+                    :key="di"
+                    class="hud-heat-cell"
+                    :style="{
+                      width: `${CELL}px`,
+                      height: `${CELL}px`,
+                      backgroundColor: levelColor(day.count),
+                    }"
+                    :title="day.date ? `${day.date} · ${Math.max(0, day.count)} 次` : ''"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center justify-end gap-2 text-[10px] text-[var(--hud-sub)]">
+              <span>少</span>
+              <span v-for="l in [0, 2, 4, 6, 8]" :key="l" class="h-[11px] w-[11px] rounded-[2px]" :style="{ backgroundColor: levelColor(l) }" />
+              <span>多</span>
+            </div>
+
+            <p class="mt-2 text-right text-[11px] text-[var(--hud-sub)]">月份刻度：{{ MONTH_LABELS.join(' / ') }}</p>
+          </section>
+        </div>
       </div>
 
       <!-- 目标 -->
@@ -161,46 +204,6 @@ const preview = ref<string>('');
             </div>
           </div>
         </div>
-      </section>
-
-      <!-- 日历 -->
-      <section class="my-panel mt-6" v-reveal>
-        <h2 class="my-panel__title">
-          <AppIcon name="calendar-check" class="text-[var(--hud-red)]" /> 写作日历
-          <span class="ml-2 text-xs font-normal text-[var(--hud-sub)]">过去一年共 {{ totalContributions }} 次记录</span>
-        </h2>
-
-        <div class="overflow-x-auto pb-2">
-          <div class="inline-flex gap-[3px]">
-            <div class="mr-1 flex flex-col justify-between py-0.5 text-[10px] text-[var(--hud-sub)]">
-              <span>一</span>
-              <span>三</span>
-              <span>五</span>
-              <span>日</span>
-            </div>
-            <div v-for="(week, wi) in weeks" :key="wi" class="flex flex-col" :style="{ gap: `${GAP}px` }">
-              <span
-                v-for="(day, di) in week"
-                :key="di"
-                class="hud-heat-cell"
-                :style="{
-                  width: `${CELL}px`,
-                  height: `${CELL}px`,
-                  backgroundColor: levelColor(day.count),
-                }"
-                :title="day.date ? `${day.date} · ${Math.max(0, day.count)} 次` : ''"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-3 flex items-center justify-end gap-2 text-[10px] text-[var(--hud-sub)]">
-          <span>少</span>
-          <span v-for="l in [0, 2, 4, 6, 8]" :key="l" class="h-[11px] w-[11px] rounded-[2px]" :style="{ backgroundColor: levelColor(l) }" />
-          <span>多</span>
-        </div>
-
-        <p class="mt-2 text-right text-[11px] text-[var(--hud-sub)]">月份刻度：{{ MONTH_LABELS.join(' / ') }}</p>
       </section>
 
       <!-- 技术栈 -->

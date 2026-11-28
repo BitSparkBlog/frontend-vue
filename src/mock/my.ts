@@ -1,5 +1,5 @@
 import { getCover } from '@/utils';
-import infjImage from '@/assets/image/INFJ.png';
+import enfjImage from '@/assets/image/ENFJ.png';
 import samAvatar from '@/assets/image/sam.png';
 
 /* ==================================================================
@@ -37,20 +37,20 @@ export const myInfoTwo = {
   ],
 };
 
-/* 性格（MBTI 式五维） */
+/* 性格（ENFJ 五维：外向 E / 直觉 N / 情感 F / 判断 J / 自信） */
 export const characterList = [
-  { name: '内向', value: 62, color: '#4298b4' },
-  { name: '直觉', value: 74, color: '#e4ae3a' },
-  { name: '情感', value: 58, color: '#33a474' },
-  { name: '判断', value: 66, color: '#88619a' },
-  { name: '自信', value: 70, color: '#f25e62' },
+  { name: '外向', value: 78, color: '#4298b4' },
+  { name: '直觉', value: 72, color: '#e4ae3a' },
+  { name: '情感', value: 85, color: '#33a474' },
+  { name: '判断', value: 68, color: '#88619a' },
+  { name: '自信', value: 80, color: '#f25e62' },
 ];
 
 export const mbti = {
-  type: 'INFJ',
-  title: '提倡者',
-  desc: '安静而神秘，同时鼓舞人心且不知疲倦的理想主义者。',
-  image: infjImage,
+  type: 'ENFJ',
+  title: '主人公',
+  desc: '富有魅力且鼓舞人心的领导者，善于倾听、凝聚他人，热心而不知疲倦。',
+  image: enfjImage,
 };
 
 /* 目标 */
