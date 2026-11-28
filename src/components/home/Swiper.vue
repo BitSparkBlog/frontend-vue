@@ -2,8 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { articleList } from '@/mock';
 import { dayFormat } from '@/utils/dayFormat';
-import FaIcon from '../common/FaIcon.vue';
-
 /**
  * HUD Banner（参考图）：网格底 + 左红竖条 + 左下文字信息 + 右下翻页。
  * 复用文章数据，分类/摘要/日期/浏览量都从 articleList 取。
@@ -73,11 +71,11 @@ const indexLabel = computed(() => String(current.value + 1).padStart(2, '0'));
           <p class="swiper__desc">{{ item.abstract }}</p>
           <div class="swiper__meta">
             <span class="swiper__stat">
-              <FaIcon name="clock" size="11px" />
+              <AppIcon name="clock" size="11px" />
               {{ item.date }}
             </span>
             <span class="swiper__stat">
-              <FaIcon name="eye" size="11px" />
+              <AppIcon name="eye" size="11px" />
               {{ item.readCount }}
             </span>
           </div>
@@ -88,10 +86,10 @@ const indexLabel = computed(() => String(current.value + 1).padStart(2, '0'));
     <!-- 右下翻页：上下两个方形按钮 + 索引 -->
     <div class="swiper__nav">
       <button class="swiper__arrow" aria-label="上一张" @click.prevent="prev">
-        <FaIcon name="angle-left" />
+        <AppIcon name="angle-left" />
       </button>
       <button class="swiper__arrow" aria-label="下一张" @click.prevent="next">
-        <FaIcon name="angle-right" />
+        <AppIcon name="angle-right" />
       </button>
       <span class="swiper__index">BANNER / {{ indexLabel }}</span>
     </div>

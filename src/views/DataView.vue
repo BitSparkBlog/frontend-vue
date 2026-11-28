@@ -7,8 +7,6 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { statis, cateList, tagList, tagColors, cateChartColors, getArchive, SITE_START_DATE, articleList } from '@/mock';
 import { getRunTime } from '@/utils/dayFormat';
 import Slide from '@/components/home/Slide.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
-
 echarts.use([PieChart, TooltipComponent, LegendComponent, CanvasRenderer]);
 
 const heroImage = 'https://picsum.photos/seed/data-hero/1920/1080';
@@ -125,7 +123,7 @@ const vitals = computed(() => [
             class="metric-card"
           >
             <span class="metric-card__icon" :style="{ backgroundColor: `${item.color}1a`, color: item.color }">
-              <FaIcon :name="item.icon" />
+              <AppIcon :name="item.icon" />
             </span>
             <div>
               <p class="text-2xl font-bold text-[var(--hud-white)]">
@@ -149,14 +147,14 @@ const vitals = computed(() => [
         <div class="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
           <section class="data-panel">
             <h3 class="data-panel__title">
-              <FaIcon name="chart-pie" class="text-[var(--hud-red)]" /> 分类文章分布
+              <AppIcon name="chart-pie" class="text-[var(--hud-red)]" /> 分类文章分布
             </h3>
             <div ref="chartRef" class="h-[320px] w-full" />
           </section>
 
           <section class="data-panel">
             <h3 class="data-panel__title">
-              <FaIcon name="tags" class="text-[var(--hud-red)]" /> 标签文章数
+              <AppIcon name="tags" class="text-[var(--hud-red)]" /> 标签文章数
             </h3>
             <div class="flex flex-wrap gap-2">
               <RouterLink
@@ -176,13 +174,13 @@ const vitals = computed(() => [
         <!-- 归档 -->
         <section class="data-panel mt-6">
           <h3 class="data-panel__title">
-            <FaIcon name="box-archive" class="text-[var(--hud-red)]" /> 文章归档
+            <AppIcon name="box-archive" class="text-[var(--hud-red)]" /> 文章归档
           </h3>
 
           <div class="flex flex-col gap-2">
             <div v-for="group in archive" :key="group.label" class="archive-group">
               <button class="archive-head" @click="toggle(group.label)">
-                <FaIcon name="angle-right" class="archive-head__arrow" :class="{ 'rotate-90': openKeys.includes(group.label) }" />
+                <AppIcon name="angle-right" class="archive-head__arrow" :class="{ 'rotate-90': openKeys.includes(group.label) }" />
                 <span class="font-medium text-[var(--hud-white)]">{{ group.label }}</span>
                 <span class="ml-2 text-xs text-[var(--hud-sub)]">{{ group.articles.length }} 篇</span>
                 <span class="ml-auto text-xs text-[var(--hud-sub)]">{{ (group.words / 1000).toFixed(1) }}k 字</span>

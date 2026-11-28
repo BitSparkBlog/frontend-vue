@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
-import RiIcon from '../common/RiIcon.vue';
-
 /**
  * LikeButton —— 点赞按钮
  *
@@ -45,7 +43,7 @@ onBeforeUnmount(() => window.clearTimeout(bumpTimer));
       :aria-label="`点赞，当前 ${count} 次`"
       @click="handleLike"
     >
-      <RiIcon name="heart" variant="fill" :size="11" />
+      <AppIcon name="heart" variant="fill" :size="11" />
     </button>
     <span class="lb-hero__count" :class="{ 'is-bump': bump }">{{ count }}</span>
   </div>
@@ -58,7 +56,7 @@ onBeforeUnmount(() => window.clearTimeout(bumpTimer));
     :aria-label="`点赞，当前 ${count} 次`"
     @click="handleLike"
   >
-    <RiIcon name="heart" variant="fill" class="lb-min__icon" :class="{ 'is-bump': bump }" />
+    <AppIcon name="heart" variant="fill" class="lb-min__icon" :class="{ 'is-bump': bump }" />
     <span class="lb-min__count" :class="{ 'is-bump': bump }">{{ count }}</span>
   </button>
 </template>

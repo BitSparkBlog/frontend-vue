@@ -2,8 +2,6 @@
 import { computed } from 'vue';
 import type { Article } from '@/types';
 import { dayFormat } from '@/utils/dayFormat';
-import FaIcon from '@/components/common/FaIcon.vue';
-
 const props = defineProps<{ article: Article }>();
 
 const fullDate = computed(() => dayFormat(props.article.createTime));
@@ -24,11 +22,11 @@ const category = computed(() => props.article.cateList?.[0]?.name ?? '未分类'
     <div class="post-card__meta">
       <span class="post-card__cate">{{ category }}</span>
       <span class="post-card__stat">
-        <FaIcon name="clock" size="11px" />
+        <AppIcon name="clock" size="11px" />
         {{ fullDate }}
       </span>
       <span class="post-card__stat">
-        <FaIcon name="eye" size="11px" />
+        <AppIcon name="eye" size="11px" />
         {{ article.readCount }}
       </span>
     </div>

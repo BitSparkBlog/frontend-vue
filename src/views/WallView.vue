@@ -3,8 +3,6 @@ import { computed, ref } from 'vue';
 import { wallList as seedWalls, wallColors } from '@/mock';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
-
 /** 本地新增留言 */
 const localWalls = ref(JSON.parse(localStorage.getItem('wall_data') || '[]'));
 const walls = computed(() => [...localWalls.value, ...seedWalls]);
@@ -116,7 +114,7 @@ function submit() {
 
     <!-- 新增按钮 -->
     <button class="wall-add" title="写留言" @click="modalOpen = true">
-      <FaIcon name="plus" />
+      <AppIcon name="plus" />
     </button>
 
     <!-- 弹窗 -->
@@ -125,7 +123,7 @@ function submit() {
         <div v-if="modalOpen" class="fixed inset-0 z-[500] flex items-center justify-center bg-black/45 p-4" @click.self="modalOpen = false">
           <div class="w-full max-w-md border border-[var(--hud-line)] bg-[var(--hud-panel)] p-6  ">
             <h3 class="mb-4 flex items-center gap-2 text-lg font-bold text-[var(--hud-white)]">
-              <FaIcon name="thumbtack" class="text-[var(--hud-red)]" /> 写一条留言
+              <AppIcon name="thumbtack" class="text-[var(--hud-red)]" /> 写一条留言
             </h3>
 
             <div class="flex flex-col gap-3">

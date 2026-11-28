@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { resumeData } from '@/mock';
-import FaIcon from '@/components/common/FaIcon.vue';
-
 const {
   personalInfo,
   advantages,
@@ -53,13 +51,13 @@ const skillTags = skills.map((s) => {
 
             <div class="resume-hero__contact">
               <a :href="`tel:${personalInfo.contact.phone}`">
-                <FaIcon name="phone" size="14px" />{{ personalInfo.contact.phone }}
+                <AppIcon name="phone" size="14px" />{{ personalInfo.contact.phone }}
               </a>
               <a :href="`mailto:${personalInfo.contact.email}`">
-                <FaIcon name="envelope" size="14px" />{{ personalInfo.contact.email }}
+                <AppIcon name="envelope" size="14px" />{{ personalInfo.contact.email }}
               </a>
               <a :href="personalInfo.contact.github" target="_blank" rel="noopener noreferrer">
-                <FaIcon name="github" type="brand" size="14px" />GitHub
+                <AppIcon name="github" type="brand" size="14px" />GitHub
               </a>
             </div>
           </div>
@@ -71,7 +69,7 @@ const skillTags = skills.map((s) => {
         <aside class="resume-cols__left">
           <!-- 个人优势 -->
           <section class="resume-panel hud-frame">
-            <h3 class="resume-panel__title"><span>01</span><FaIcon name="user" /><em>个人优势</em></h3>
+            <h3 class="resume-panel__title"><span>01</span><AppIcon name="user" /><em>个人优势</em></h3>
             <ul class="resume-list">
               <li v-for="(item, i) in advantages" :key="i">{{ item }}</li>
             </ul>
@@ -79,7 +77,7 @@ const skillTags = skills.map((s) => {
 
           <!-- 专业技能 -->
           <section class="resume-panel hud-frame">
-            <h3 class="resume-panel__title"><span>02</span><FaIcon name="code" /><em>专业技能</em></h3>
+            <h3 class="resume-panel__title"><span>02</span><AppIcon name="code" /><em>专业技能</em></h3>
             <div class="skill-grid">
               <span v-for="(tag, i) in skillTags" :key="i" class="skill-tag" :style="{ '--l': `${tag.level}%` }">
                 {{ tag.name }}
@@ -89,7 +87,7 @@ const skillTags = skills.map((s) => {
 
           <!-- 教育背景 -->
           <section class="resume-panel hud-frame">
-            <h3 class="resume-panel__title"><span>03</span><FaIcon name="graduation-cap" /><em>教育背景</em></h3>
+            <h3 class="resume-panel__title"><span>03</span><AppIcon name="graduation-cap" /><em>教育背景</em></h3>
             <div class="resume-panel__sub">
               <h4>{{ education.school }}</h4>
               <p>{{ education.major }} | {{ education.degree }}</p>
@@ -101,16 +99,16 @@ const skillTags = skills.map((s) => {
 
           <!-- 相关链接 -->
           <section class="resume-panel hud-frame">
-            <h3 class="resume-panel__title"><span>04</span><FaIcon name="globe" /><em>相关链接</em></h3>
+            <h3 class="resume-panel__title"><span>04</span><AppIcon name="globe" /><em>相关链接</em></h3>
             <div class="link-list">
               <a v-if="links.github" :href="links.github" target="_blank" rel="noopener noreferrer" class="link-row">
-                <FaIcon name="github" type="brand" size="14px" />GitHub
+                <AppIcon name="github" type="brand" size="14px" />GitHub
               </a>
               <a v-if="links.csdn" :href="links.csdn" target="_blank" rel="noopener noreferrer" class="link-row">
-                <FaIcon name="globe" size="14px" />CSDN 技术博客
+                <AppIcon name="globe" size="14px" />CSDN 技术博客
               </a>
               <a v-if="links.blog" :href="links.blog" target="_blank" rel="noopener noreferrer" class="link-row">
-                <FaIcon name="diagram-project" size="14px" />开源项目作品
+                <AppIcon name="diagram-project" size="14px" />开源项目作品
               </a>
             </div>
           </section>
@@ -120,7 +118,7 @@ const skillTags = skills.map((s) => {
         <div class="resume-cols__right">
           <!-- 工作经历 -->
           <section class="resume-panel hud-frame">
-            <h3 class="resume-panel__title"><span>05</span><FaIcon name="briefcase" /><em>工作经历</em></h3>
+            <h3 class="resume-panel__title"><span>05</span><AppIcon name="briefcase" /><em>工作经历</em></h3>
             <div class="timeline">
               <div v-for="(job, i) in workExperience" :key="i" class="timeline__item">
                 <div class="timeline__head">
@@ -137,7 +135,7 @@ const skillTags = skills.map((s) => {
 
           <!-- 项目经历 -->
           <section class="resume-panel hud-frame">
-            <h3 class="resume-panel__title"><span>06</span><FaIcon name="diagram-project" /><em>项目经历</em></h3>
+            <h3 class="resume-panel__title"><span>06</span><AppIcon name="diagram-project" /><em>项目经历</em></h3>
 
             <div class="proj-list">
               <article v-for="(project, i) in projects" :key="i" class="proj">

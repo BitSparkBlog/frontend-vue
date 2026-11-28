@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { webConfig } from '@/mock';
 import { useConfigStore } from '@/stores/config';
-import FaIcon from '../common/FaIcon.vue';
 import icpIcon from '@/assets/image/beian.png';
 import policeIcon from '@/assets/image/gongan.png';
 import animalsArt from '@/assets/image/animals.png';
@@ -102,7 +101,7 @@ function pad(n: number) {
               :title="item.name"
               class="social-link"
             >
-              <FaIcon
+              <AppIcon
                 :name="item.icon"
                 :type="['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'].includes(item.icon) ? 'brand' : 'solid'"
               />

@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { statis, webConfig } from '@/mock';
-import FaIcon from '../common/FaIcon.vue';
-
 const brandIcons = ['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'];
 
 /* 复用站点统计，避免卡片里硬编码与数据源脱节 */
@@ -44,11 +42,11 @@ const stats = [
       <!-- 身份与位置 -->
       <div class="author__meta">
         <span class="author__meta-item">
-          <FaIcon name="location-dot" />
+          <AppIcon name="location-dot" />
           <span>{{ webConfig.location }}</span>
         </span>
         <a class="author__meta-item author__meta-item--link" :href="`mailto:${webConfig.email}`">
-          <FaIcon name="envelope" />
+          <AppIcon name="envelope" />
           <span>{{ webConfig.email }}</span>
         </a>
       </div>
@@ -65,7 +63,7 @@ const stats = [
           :aria-label="item.name"
           class="author__social-item"
         >
-          <FaIcon :name="item.icon" :type="brandIcons.includes(item.icon) ? 'brand' : 'solid'" />
+          <AppIcon :name="item.icon" :type="brandIcons.includes(item.icon) ? 'brand' : 'solid'" />
         </a>
       </div>
     </div>

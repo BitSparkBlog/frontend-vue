@@ -2,8 +2,6 @@
 import { computed, ref } from 'vue';
 import { sponsorTiers, sponsorRecords, brandPartners, webConfig } from '@/mock';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
-
 const totalAmount = computed(() => sponsorRecords.reduce((sum, r) => sum + r.amount, 0));
 const activeTier = ref(4);
 
@@ -21,7 +19,7 @@ const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier
           <div class="sponsor-ring">
             <span class="sponsor-ring__glow" />
             <img :src="webConfig.avatar" alt="avatar" class="sponsor-ring__avatar" />
-            <span class="sponsor-ring__badge"><FaIcon name="heart" /></span>
+            <span class="sponsor-ring__badge"><AppIcon name="heart" /></span>
           </div>
 
           <div class="flex flex-col gap-3 px-4 text-center md:px-0 md:text-left">
@@ -48,7 +46,7 @@ const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier
 
         <!-- 赞助档位 -->
         <section class="mb-12">
-          <h2 class="section-title"><FaIcon name="layer-group" class="text-[var(--hud-red)]" /> 赞助档位</h2>
+          <h2 class="section-title"><AppIcon name="layer-group" class="text-[var(--hud-red)]" /> 赞助档位</h2>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <button
               v-for="(tier, index) in sponsorTiers"
@@ -60,13 +58,13 @@ const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier
               @click="activeTier = tier.id"
             >
               <span v-if="tier.hot" class="tier-card__hot">热门</span>
-              <span class="tier-card__icon"><FaIcon :name="tier.icon" /></span>
+              <span class="tier-card__icon"><AppIcon :name="tier.icon" /></span>
               <p class="tier-card__name">{{ tier.name }}</p>
               <p class="tier-card__price">{{ tier.price }}</p>
               <p class="tier-card__desc">{{ tier.desc }}</p>
               <ul class="tier-card__rights">
                 <li v-for="r in tier.rights" :key="r">
-                  <FaIcon name="check" size="11px" /> {{ r }}
+                  <AppIcon name="check" size="11px" /> {{ r }}
                 </li>
               </ul>
             </button>
@@ -81,7 +79,7 @@ const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier
 
         <!-- 品牌伙伴 -->
         <section class="mb-12">
-          <h2 class="section-title"><FaIcon name="handshake" class="text-[var(--hud-red)]" /> 品牌伙伴</h2>
+          <h2 class="section-title"><AppIcon name="handshake" class="text-[var(--hud-red)]" /> 品牌伙伴</h2>
           <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <a
               v-for="brand in brandPartners"
@@ -99,7 +97,7 @@ const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier
 
         <!-- 赞助名单 -->
         <section class="mb-12">
-          <h2 class="section-title"><FaIcon name="list" class="text-[var(--hud-red)]" /> 赞助名单</h2>
+          <h2 class="section-title"><AppIcon name="list" class="text-[var(--hud-red)]" /> 赞助名单</h2>
           <div class="overflow-hidden border border-[var(--hud-line)] ">
             <div
               v-for="(record, index) in sponsorRecords"
@@ -123,7 +121,7 @@ const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier
 
         <!-- CTA -->
         <section class="cta-panel">
-          <FaIcon name="mug-hot" class="text-3xl text-white/90" />
+          <AppIcon name="mug-hot" class="text-3xl text-white/90" />
           <h3 class="mt-3 text-xl font-bold text-white">成为赞助者</h3>
           <p class="mt-2 max-w-md text-center text-sm text-white/80">
             每一份支持都会被认真对待，也会成为我继续写下去的理由。

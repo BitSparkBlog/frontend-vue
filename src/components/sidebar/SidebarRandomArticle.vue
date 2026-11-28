@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { articleList } from '@/mock';
 import Panel from '../common/Panel.vue';
-import FaIcon from '../common/FaIcon.vue';
-
 function pickRandom() {
   const copy = [...articleList];
   const result = [];
@@ -20,7 +18,7 @@ const list = pickRandom();
     <ul class="flex flex-col gap-3">
       <li v-for="item in list" :key="item.id">
         <RouterLink :to="`/article/${item.id}`" class="random-title">
-          <FaIcon name="angle-right" size="12px" class="mr-1.5 text-primary" />
+          <AppIcon name="angle-right" size="12px" class="mr-1.5 text-primary" />
           {{ item.title }}
         </RouterLink>
       </li>

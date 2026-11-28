@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { Heading } from '@/utils/markdown';
-import RiIcon from '../common/RiIcon.vue';
-
 /**
  * ArticleTOC —— 文章目录
  *
@@ -227,7 +225,7 @@ onBeforeUnmount(() => {
         :aria-expanded="mobileOpen"
         @click="mobileOpen = !mobileOpen"
       >
-        <RiIcon :name="mobileOpen ? 'close' : 'ri-list-unordered'" :size="20" />
+        <AppIcon :name="mobileOpen ? 'close' : 'ri-list-unordered'" :size="20" />
       </button>
     </div>
   </div>

@@ -3,8 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useConfigStore } from '@/stores/config';
 import { scrollToTop } from '@/utils';
 import { requestThemeTransition } from '@/utils/themeTransition';
-import FaIcon from '../common/FaIcon.vue';
-
 /**
  * FloatingBlock —— 右下角快捷操作面板
  * 主按钮为 44×44 红底硬边方块，展开后 4 个操作以 HUD 方块竖直向上列开。
@@ -71,7 +69,7 @@ function handle(key: string) {
       :tabindex="open ? 0 : -1"
       @click="handle(item.key)"
     >
-      <FaIcon :name="item.icon" :type="item.brand ? 'brand' : 'solid'" />
+      <AppIcon :name="item.icon" :type="item.brand ? 'brand' : 'solid'" />
     </button>
 
     <!-- 主按钮：展开后 plus 旋转 45° 变关闭叉 -->
@@ -83,7 +81,7 @@ function handle(key: string) {
       :aria-expanded="open"
       @click="open = !open"
     >
-      <FaIcon name="plus" />
+      <AppIcon name="plus" />
     </button>
 
     <!-- 回到顶部（独立） -->
@@ -95,7 +93,7 @@ function handle(key: string) {
         aria-label="回到顶部"
         @click="scrollToTop()"
       >
-        <FaIcon name="arrow-up" />
+        <AppIcon name="arrow-up" />
       </button>
     </Transition>
   </div>

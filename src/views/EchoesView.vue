@@ -4,7 +4,6 @@ import { echoList } from '@/mock';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
 
 const loaded = ref(12);
@@ -45,7 +44,7 @@ const tones = ['#e63946', '#a78bfa', '#2fa878', '#f59e0b'];
               :to="`/article/${item.articleId}`"
               class="echo-card__source"
             >
-              <FaIcon name="book-open" size="11px" />
+              <AppIcon name="book-open" size="11px" />
               <span class="truncate">{{ item.articleTitle }}</span>
             </RouterLink>
           </article>

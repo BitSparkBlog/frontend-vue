@@ -3,8 +3,6 @@ import { computed } from 'vue';
 import type { Article } from '@/types';
 import { dayFormat } from '@/utils/dayFormat';
 import { coverRatio } from '@/utils/waterfall';
-import FaIcon from '../common/FaIcon.vue';
-
 const props = defineProps<{ article: Article }>();
 
 /** 封面比例按 id 取模，保证每次渲染一致，同时让列高错落 */
@@ -49,7 +47,7 @@ const likes = computed(() => {
       <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-gray-400 dark:text-gray-500">
         <span class="truncate">#{{ cate }}</span>
         <span class="flex shrink-0 items-center gap-[3px] tabular-nums">
-          <FaIcon name="heart" size="10px" />
+          <AppIcon name="heart" size="10px" />
           {{ likes }}
         </span>
       </div>

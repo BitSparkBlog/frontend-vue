@@ -4,7 +4,6 @@ import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import { useConfigStore } from '@/stores/config';
 import { articleList } from '@/mock';
-import FaIcon from '../common/FaIcon.vue';
 import { dayFormat } from '@/utils/dayFormat';
 
 const config = useConfigStore();
@@ -63,7 +62,7 @@ function onKeydown(e: KeyboardEvent) {
       >
         <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl dark:border-[#3d4654] dark:bg-black-b">
           <div class="flex items-center gap-3 border-b border-border px-4 py-3 dark:border-[#3d4654]">
-            <FaIcon name="magnifying-glass" class="text-gray-400" />
+            <AppIcon name="magnifying-glass" class="text-gray-400" />
             <input
               ref="inputRef"
               v-model="keyword"
@@ -91,7 +90,7 @@ function onKeydown(e: KeyboardEvent) {
             </template>
 
             <div v-else-if="keyword" class="py-10 text-center text-sm text-gray-400">
-              <FaIcon name="face-frown" class="mb-2 text-2xl" />
+              <AppIcon name="face-frown" class="mb-2 text-2xl" />
               <p>没有找到与「{{ keyword }}」相关的内容</p>
             </div>
 

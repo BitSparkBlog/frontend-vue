@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import { albumList, getPhotos } from '@/mock';
 import { dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
 
 /** 当前打开的相册（null = 展示相册列表） */
@@ -46,7 +45,7 @@ function openPreview(url: string, title: string) {
           class="flex items-center gap-2 border border-[var(--hud-line)] px-4 py-1.5 text-xs text-[var(--hud-sub)] transition-all hover:border-[var(--hud-red)] hover:text-[var(--hud-red)]  dark:text-[var(--hud-sub)]"
           @click="backToGallery"
         >
-          <FaIcon name="arrow-left" /> 返回相册列表
+          <AppIcon name="arrow-left" /> 返回相册列表
         </button>
       </template>
     </PageHeroHeader>
@@ -67,7 +66,7 @@ function openPreview(url: string, title: string) {
             <div class="album-card__info">
               <p class="album-card__name">{{ album.name }}</p>
               <p class="album-card__meta">
-                <FaIcon name="images" /> {{ album.photoCount }} 张
+                <AppIcon name="images" /> {{ album.photoCount }} 张
                 <span class="ml-2">{{ dayFormat(album.createTime) }}</span>
               </p>
             </div>
@@ -86,7 +85,7 @@ function openPreview(url: string, title: string) {
             >
               <img :src="photo.url" :alt="photo.title" loading="lazy" class="photo-item__img" />
               <span class="photo-item__overlay">
-                <FaIcon name="magnifying-glass-plus" />
+                <AppIcon name="magnifying-glass-plus" />
               </span>
             </button>
           </div>
@@ -109,7 +108,7 @@ function openPreview(url: string, title: string) {
           <img :src="preview.src" :alt="preview.title" class="max-h-[82vh] max-w-[92vw] object-contain" />
           <p class="text-sm text-white/70">{{ preview.title }}</p>
           <button class="absolute right-6 top-6 text-2xl text-white/80 hover:text-white">
-            <FaIcon name="xmark" />
+            <AppIcon name="xmark" />
           </button>
         </div>
       </Transition>

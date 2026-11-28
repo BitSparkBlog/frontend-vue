@@ -3,8 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { milestoneList } from '@/mock';
 import { dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
-
 /* 布局常量 */
 const SIDE_PAD = 320;
 const CARD_SP = 420;
@@ -134,7 +132,7 @@ const activeId = ref<number | null>(null);
             <!-- 卡片 -->
             <div class="node__card" :class="{ 'node__card--active': activeId === item.id }">
               <span class="node__tag" :style="{ backgroundColor: `${item.color}22`, color: item.color }">
-                <FaIcon :name="item.icon || 'flag'" size="11px" /> {{ item.tag }}
+                <AppIcon :name="item.icon || 'flag'" size="11px" /> {{ item.tag }}
               </span>
               <p class="node__date">{{ dayFormat(item.date, 'YYYY.MM.DD') }}</p>
               <p class="node__title">{{ item.title }}</p>
@@ -147,7 +145,7 @@ const activeId = ref<number | null>(null);
 
       <!-- 操作提示 -->
       <div class="hint">
-        <FaIcon name="arrows-left-right" /> 按住拖拽 / 滚动滚轮 横向浏览时间轴
+        <AppIcon name="arrows-left-right" /> 按住拖拽 / 滚动滚轮 横向浏览时间轴
       </div>
     </div>
   </div>

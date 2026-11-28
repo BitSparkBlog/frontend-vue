@@ -5,7 +5,6 @@ import { storeToRefs } from 'pinia';
 import { useConfigStore } from '@/stores/config';
 import { cateList, webConfig } from '@/mock';
 import { requestThemeTransition } from '@/utils/themeTransition';
-import FaIcon from '../common/FaIcon.vue';
 import SidebarNav from './SidebarNav.vue';
 
 const route = useRoute();
@@ -191,7 +190,7 @@ onBeforeUnmount(() => {
               >
                 <span class="nav-item__num">02</span>
                 <span class="nav-item__label">分类</span>
-                <FaIcon name="angle-down" size="10px" class="nav-item__caret" :class="{ 'rotate-180': cateOpen }" />
+                <AppIcon name="angle-down" size="10px" class="nav-item__caret" :class="{ 'rotate-180': cateOpen }" />
               </button>
               <Transition name="dropdown">
                 <div
@@ -241,7 +240,7 @@ onBeforeUnmount(() => {
               >
                 <span class="nav-item__num">{{ moreNum }}</span>
                 <span class="nav-item__label">更多</span>
-                <FaIcon name="angle-down" size="10px" class="nav-item__caret" />
+                <AppIcon name="angle-down" size="10px" class="nav-item__caret" />
               </button>
               <Transition name="dropdown">
                 <div
@@ -260,7 +259,7 @@ onBeforeUnmount(() => {
                     role="menuitem"
                   >
                     <span class="dropdown__num">{{ num(i + 1) }}</span>
-                    <FaIcon :name="item.icon" size="12px" class="dropdown__icon" />
+                    <AppIcon :name="item.icon" size="12px" class="dropdown__icon" />
                     <span class="dropdown__text">{{ item.name }}</span>
                   </RouterLink>
                 </div>
@@ -276,7 +275,7 @@ onBeforeUnmount(() => {
             title="搜索"
             @click="config.searchOpen = true"
           >
-            <FaIcon name="magnifying-glass" />
+            <AppIcon name="magnifying-glass" />
           </button>
 
           <button
@@ -284,12 +283,12 @@ onBeforeUnmount(() => {
             :title="isDark ? '切换到亮色' : '切换到暗色'"
             @click="toTheme()"
           >
-            <FaIcon :name="isDark ? 'sun' : 'moon'" />
+            <AppIcon :name="isDark ? 'sun' : 'moon'" />
           </button>
 
           <!-- 汉堡入口只给移动端 -->
           <button class="tool-btn menu-btn" @click="sidebarOpen = true">
-            <FaIcon name="bars" />
+            <AppIcon name="bars" />
           </button>
         </div>
     </div>

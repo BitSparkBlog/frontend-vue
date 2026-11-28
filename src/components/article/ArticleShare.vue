@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import { webConfig } from '@/mock';
 import { generateArticlePoster } from '@/utils/poster';
 import { copyText } from '@/utils';
-import RiIcon from '../common/RiIcon.vue';
 import DotsLoader from '../common/DotsLoader.vue';
 
 /**
@@ -90,7 +89,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
 <template>
   <button type="button" class="as-trigger" aria-label="生成分享海报" @click="handleOpen">
-    <RiIcon name="share-forward" :size="18" class="as-trigger__icon" />
+    <AppIcon name="share-forward" :size="18" class="as-trigger__icon" />
     <span v-if="typeof shareCount === 'number'" class="as-trigger__count">{{ shareCount }}</span>
   </button>
 
@@ -101,7 +100,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           <header class="as-dialog__head">
             <span>分享海报</span>
             <button type="button" class="as-dialog__close" aria-label="关闭" @click="close">
-              <RiIcon name="close" :size="18" />
+              <AppIcon name="close" :size="18" />
             </button>
           </header>
 
@@ -118,11 +117,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           <footer class="as-dialog__foot">
             <button type="button" class="as-btn" @click="close">关闭</button>
             <button type="button" class="as-btn" :disabled="loading" @click="copyLink">
-              <RiIcon name="link" :size="15" />
+              <AppIcon name="link" :size="15" />
               {{ copied ? '链接已复制' : '复制链接' }}
             </button>
             <button type="button" class="as-btn as-btn--primary" :disabled="loading || !posterUrl" @click="download">
-              <RiIcon name="download-line" :size="15" />
+              <AppIcon name="download-line" :size="15" />
               下载海报
             </button>
           </footer>

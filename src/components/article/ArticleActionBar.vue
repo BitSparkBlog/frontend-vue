@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import LikeButton from './LikeButton.vue';
 import ArticleShare from './ArticleShare.vue';
-import RiIcon from '../common/RiIcon.vue';
-
 /**
  * ArticleActionBar —— 文章底部操作栏
  *
@@ -54,7 +52,7 @@ function scrollToComment() {
       <span class="action-bar__divider" aria-hidden="true" />
 
       <button type="button" class="action-bar__comment" aria-label="查看评论" @click="scrollToComment">
-        <RiIcon name="chat-3" :size="18" class="action-bar__comment-icon" />
+        <AppIcon name="chat-3" :size="18" class="action-bar__comment-icon" />
         <span class="action-bar__count">{{ commentCount ?? 0 }}</span>
       </button>
     </div>

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { technologyList } from '@/mock';
 import Panel from '../common/Panel.vue';
-import FaIcon from '../common/FaIcon.vue';
-
 /* 一行 7 个，取 14 个正好排成 7×2，不会剩一个孤零零挂在末行 */
 const items = technologyList.slice(0, 14);
 </script>
@@ -11,7 +9,7 @@ const items = technologyList.slice(0, 14);
   <Panel title="技术栈" en="TECH STACK" :padding="false">
     <div class="study-cloud">
       <div v-for="item in items" :key="item.name" class="study-icon" :title="item.name">
-        <FaIcon :name="item.icon" :type="item.icon === 'wind' || item.icon === 'database' || item.icon === 'server' ? 'solid' : 'brand'" />
+        <AppIcon :name="item.icon" :type="item.icon === 'wind' || item.icon === 'database' || item.icon === 'server' ? 'solid' : 'brand'" />
       </div>
     </div>
   </Panel>

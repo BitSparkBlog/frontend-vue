@@ -4,8 +4,6 @@ import { storeToRefs } from 'pinia';
 import { useConfigStore } from '@/stores/config';
 import { cateList, webConfig } from '@/mock';
 import { requestThemeTransition } from '@/utils/themeTransition';
-import FaIcon from '../common/FaIcon.vue';
-
 const config = useConfigStore();
 const { sidebarOpen, isDark } = storeToRefs(config);
 
@@ -16,7 +14,7 @@ const navGroups = [
     title: '浏览',
     en: 'BROWSE',
     items: [
-      { name: '首页', path: '/', icon: 'house' },
+      { name: '首页', path: '/', icon: 'home-9-line' },
       { name: '标签', path: '/tags', icon: 'tags' },
       { name: '数据', path: '/data', icon: 'chart-pie' },
       { name: '相册', path: '/album', icon: 'images' },
@@ -37,12 +35,12 @@ const navGroups = [
     en: 'ABOUT',
     items: [
       { name: '关于我', path: '/my', icon: 'user' },
-      { name: '简历', path: '/resume', icon: 'file-lines' },
+      { name: '简历', path: '/resume', icon: 'contacts-book-3-line' },
       { name: '里程碑', path: '/milestone', icon: 'flag' },
       { name: '足迹', path: '/footprint', icon: 'location-dot' },
-      { name: '装备', path: '/equipment', icon: 'headphones' },
-      { name: '赞助', path: '/sponsors', icon: 'heart' },
-      { name: '鱼塘', path: '/fishpond', icon: 'fish' },
+      { name: '装备', path: '/equipment', icon: 'rfid-line' },
+      { name: '赞助', path: '/sponsors', icon: 'hand-heart-line' },
+      { name: '鱼塘', path: '/fishpond', icon: 'connector-line' },
     ],
   },
 ];
@@ -132,18 +130,18 @@ onBeforeUnmount(() => {
           </div>
 
           <button ref="closeBtn" class="nav-drawer__close" aria-label="关闭导航" @click="close">
-            <FaIcon name="xmark" />
+            <AppIcon name="xmark" />
           </button>
 
           <p class="nav-drawer__bio">{{ webConfig.bio }}</p>
 
           <div class="nav-drawer__meta">
             <span class="nav-drawer__meta-item">
-              <FaIcon name="location-dot" />
+              <AppIcon name="location-dot" />
               <span>{{ webConfig.location }}</span>
             </span>
             <a class="nav-drawer__meta-item" :href="`mailto:${webConfig.email}`">
-              <FaIcon name="envelope" />
+              <AppIcon name="envelope" />
               <span>{{ webConfig.email }}</span>
             </a>
           </div>
@@ -165,7 +163,7 @@ onBeforeUnmount(() => {
               @click="close"
             >
               <span class="nav-link__num">{{ num(gi * 10 + ii + 1) }}</span>
-              <FaIcon :name="item.icon" class="nav-link__icon" />
+              <AppIcon :name="item.icon" class="nav-link__icon" />
               <span class="nav-link__text">{{ item.name }}</span>
             </RouterLink>
           </section>
@@ -185,7 +183,7 @@ onBeforeUnmount(() => {
               @click="close"
             >
               <span class="nav-link__num">{{ num(90 + ci + 1) }}</span>
-              <FaIcon name="folder" class="nav-link__icon" />
+              <AppIcon name="folder" class="nav-link__icon" />
               <span class="nav-link__text">{{ cate.name }}</span>
             </RouterLink>
           </section>
@@ -193,7 +191,7 @@ onBeforeUnmount(() => {
 
         <!-- 底部主题切换：硬边方块按钮 -->
         <button class="nav-theme" @click="requestThemeTransition(!isDark)">
-          <FaIcon :name="isDark ? 'sun' : 'moon'" />
+          <AppIcon :name="isDark ? 'sun' : 'moon'" />
           {{ isDark ? '切换到亮色模式' : '切换到暗色模式' }}
         </button>
       </aside>
@@ -369,17 +367,17 @@ onBeforeUnmount(() => {
     flex: none;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--hud-line);
+    border: 1px solid var(--hud-red);
     background: transparent;
-    color: var(--hud-sub);
+    color: var(--hud-red);
     font-size: 16px;
-    transition: color 0.2s ease, border-color 0.2s ease;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 
     &:hover,
     &:focus-visible {
       outline: none;
       border-color: var(--hud-red);
-      color: var(--hud-red);
+      background-color: rgb(230 57 70 / 8%);
     }
   }
 

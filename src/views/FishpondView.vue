@@ -4,7 +4,6 @@ import { rssList } from '@/mock';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
 
 const sources = ['全部', ...Array.from(new Set(rssList.map((r) => r.source || ''))).filter(Boolean)];
@@ -69,7 +68,7 @@ function changeSource(s: string) {
             </div>
 
             <a :href="item.link" target="_blank" rel="noopener noreferrer" class="fish-card__link">
-              <FaIcon name="arrow-up-right-from-square" size="11px" /> 阅读原文
+              <AppIcon name="arrow-up-right-from-square" size="11px" /> 阅读原文
             </a>
           </article>
         </MasonryGrid>

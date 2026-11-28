@@ -4,7 +4,6 @@ import { useRoute } from 'vue-router';
 import { getArticleById, getAdjacentArticle } from '@/mock';
 import { extractArticleHeadings } from '@/utils/markdown';
 import Slide from '@/components/home/Slide.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
 import Empty from '@/components/common/Show.vue';
 import MD from '@/components/article/MD.vue';
 import ArticleSummary from '@/components/article/ArticleSummary.vue';
@@ -67,12 +66,12 @@ function formatDateTime(value: string | number) {
             </span>
 
             <span class="hero-meta__item">
-              <FaIcon name="fire" class="hero-meta__icon" />
+              <AppIcon name="fire" class="hero-meta__icon" />
               <span>{{ article.readCount }}</span>
             </span>
 
             <span class="hero-meta__item">
-              <FaIcon name="comment-dots" class="hero-meta__icon" />
+              <AppIcon name="comment-dots" class="hero-meta__icon" />
               <span>{{ article.commentCount }}</span>
             </span>
 
@@ -81,7 +80,7 @@ function formatDateTime(value: string | number) {
             </span>
 
             <span class="hero-meta__item">
-              <FaIcon name="clock" class="hero-meta__icon" />
+              <AppIcon name="clock" class="hero-meta__icon" />
               <span>{{ formatDateTime(article.createTime) }}</span>
             </span>
           </div>

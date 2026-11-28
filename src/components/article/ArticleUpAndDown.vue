@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import type { Article } from '@/types';
-import RiIcon from '../common/RiIcon.vue';
-
 defineProps<{
   prev?: Article;
   next?: Article;
@@ -24,7 +22,7 @@ defineProps<{
       </span>
       <p class="updown__title">
         <span class="updown__arrow updown__arrow--left" aria-hidden="true">
-          <RiIcon name="arrow-left-s" :size="14" />
+          <AppIcon name="arrow-left-s" :size="14" />
         </span>
         <span class="updown__title-text">{{ prev ? prev.title : '已经是第一篇了' }}</span>
       </p>
@@ -45,7 +43,7 @@ defineProps<{
       <p class="updown__title updown__title--right">
         <span class="updown__title-text">{{ next ? next.title : '已经是最后一篇了' }}</span>
         <span class="updown__arrow updown__arrow--right" aria-hidden="true">
-          <RiIcon name="arrow-right-s" :size="14" />
+          <AppIcon name="arrow-right-s" :size="14" />
         </span>
       </p>
     </component>

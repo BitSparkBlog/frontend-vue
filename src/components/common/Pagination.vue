@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import FaIcon from './FaIcon.vue';
-
 const props = withDefaults(
   defineProps<{
     current: number;
@@ -73,7 +71,7 @@ function jump() {
 <template>
   <nav v-if="pages > 1" class="pagination">
     <button class="page-btn" :disabled="current <= 1" aria-label="上一页" @click="go(current - 1)">
-      <FaIcon name="angle-left" />
+      <AppIcon name="angle-left" />
     </button>
 
     <template v-for="(item, index) in list" :key="index">
@@ -97,7 +95,7 @@ function jump() {
     </template>
 
     <button class="page-btn" :disabled="current >= pages" aria-label="下一页" @click="go(current + 1)">
-      <FaIcon name="angle-right" />
+      <AppIcon name="angle-right" />
     </button>
 
     <span class="pagination__jump">

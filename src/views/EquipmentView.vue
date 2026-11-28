@@ -2,8 +2,6 @@
 import { computed, ref } from 'vue';
 import { equipmentList } from '@/mock';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
-
 const categories = ['全部', ...Array.from(new Set(equipmentList.map((e) => e.category ?? '其他')))];
 const activeCate = ref('全部');
 

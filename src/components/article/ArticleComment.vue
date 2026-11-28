@@ -5,7 +5,6 @@ import { commentList as seedComments } from '@/mock';
 import { emojiBag } from '@/mock';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import Pagination from '../common/Pagination.vue';
-import FaIcon from '../common/FaIcon.vue';
 import Show from '../common/Show.vue';
 
 const props = defineProps<{ articleId: number }>();
@@ -23,7 +22,7 @@ const pagedComments = computed(() => {
 });
 
 /* ---------------- 表单 ---------------- */
-const form = ref({ nickname: '', email: '', site: '', content: '' });
+const form = ref({ nickname: '', email: '', content: '' });
 const emojiOpen = ref(false);
 const submitting = ref(false);
 const replyTo = ref<Comment | null>(null);
@@ -52,7 +51,6 @@ function submit() {
       createTime: new Date().toISOString().slice(0, 19).replace('T', ' '),
       nickname: form.value.nickname,
       email: form.value.email,
-      site: form.value.site,
       avatar: avatarOf(form.value.email),
       parentId: replyTo.value?.id ?? null,
       children: [],
@@ -86,7 +84,7 @@ function reply(comment: Comment) {
       <p v-if="replyTo" class="comment-reply">
         &gt; 正在回复 @{{ replyTo.nickname }}
         <button aria-label="取消回复" @click="replyTo = null">
-          <FaIcon name="xmark" />
+          <AppIcon name="xmark" />
         </button>
       </p>
 
@@ -100,11 +98,10 @@ function reply(comment: Comment) {
       <div class="comment-controls">
         <input v-model="form.nickname" class="mini-input" placeholder="昵称 *" />
         <input v-model="form.email" class="mini-input" placeholder="邮箱（可选）" />
-        <input v-model="form.site" class="mini-input" placeholder="站点（可选）" />
 
         <div class="comment-actions">
           <button class="emoji-btn" title="表情" @click="emojiOpen = !emojiOpen">
-            <FaIcon name="face-smile" />
+            <AppIcon name="face-smile" />
           </button>
           <Transition name="fade">
             <div v-if="emojiOpen" class="emoji-panel">
@@ -115,15 +112,15 @@ function reply(comment: Comment) {
           </Transition>
 
           <button class="submit-btn" :disabled="submitting" @click="submit">
-            <FaIcon :name="submitting ? 'spinner' : 'paper-plane'" :spin="submitting" />
+            <AppIcon :name="submitting ? 'spinner' : 'paper-plane'" :spin="submitting" />
             发表
           </button>
         </div>
       </div>
 
       <p class="comment-hint">
-        <FaIcon name="shield-halved" />
-        // 即使匿名也要保证发布内容合法合规
+        <AppIcon name="shield-halved" />
+        即使匿名也要保证发布内容合法合规
       </p>
     </div>
 
@@ -146,14 +143,14 @@ function reply(comment: Comment) {
 
           <footer class="comment-item__meta">
             <span v-if="item.browser" class="comment-item__device">
-              <FaIcon name="desktop" />
+              <AppIcon name="desktop" />
               {{ item.browser }} · {{ item.system }}
             </span>
             <button class="comment-reply-btn" @click="reply(item)">
-              <FaIcon name="reply" /> 回复
+              <AppIcon name="reply" /> 回复
             </button>
             <span class="comment-item__like">
-              <FaIcon name="heart" /> {{ item.likeCount ?? 0 }}
+              <AppIcon name="heart" /> {{ item.likeCount ?? 0 }}
             </span>
           </footer>
 

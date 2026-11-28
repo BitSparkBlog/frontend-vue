@@ -48,7 +48,7 @@ function renderCodeBlock(str: string, lang: string): string {
     <span class="code-block__dots" aria-hidden="true"></span>
     <span class="code-block__lang">${label}</span>
     <button class="code-block__copy" data-code="${encodeURIComponent(str)}">
-      <i class="fa-solid fa-copy"></i><span>复制</span>
+      <i class="ri-file-copy-line" aria-hidden="true"></i><span>复制</span>
     </button>
   </div>
   <pre class="code-block__pre"><code class="hljs language-${language}">${body}</code></pre>

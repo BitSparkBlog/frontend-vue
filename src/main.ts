@@ -4,9 +4,9 @@ import App from './App.vue';
 import router from './router';
 import { revealDirective } from './directives/reveal';
 import { useConfigStore } from './stores/config';
+import AppIcon from './components/common/AppIcon.vue';
 
 import 'remixicon/fonts/remixicon.css';
-import '@fortawesome/fontawesome-free/css/all.min.css';
 import './styles/tailwind.css';
 import './styles/global.scss';
 import './styles/index.scss';
@@ -18,6 +18,7 @@ const app = createApp(App);
 app.use(createPinia());
 app.use(router);
 app.directive('reveal', revealDirective);
+app.component('AppIcon', AppIcon);
 
 // 应用持久化的主题
 const config = useConfigStore();

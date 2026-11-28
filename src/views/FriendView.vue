@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 import { friendList, webConfig } from '@/mock';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
 import { copyText } from '@/utils';
 
 /* ---------------- 磁吸/倾斜卡片 ---------------- */
@@ -68,14 +67,14 @@ function submit() {
         <!-- 站长信息（可复制） -->
         <section class="mb-10 border border-[var(--hud-line)] bg-[var(--hud-panel)] p-6  ">
           <h2 class="mb-5 flex items-center gap-2 text-base font-bold text-[var(--hud-white)]">
-            <FaIcon name="id-card" class="text-[var(--hud-red)]" /> 本站信息
+            <AppIcon name="id-card" class="text-[var(--hud-red)]" /> 本站信息
           </h2>
           <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div v-for="(item, index) in siteInfo" :key="item.label" class="info-row">
               <span class="info-row__label">{{ item.label }}</span>
               <span class="info-row__value" :title="item.value">{{ item.value }}</span>
               <button class="info-row__copy" :class="{ 'info-row__copy--done': copiedIndex === index }" @click="copy(item.value, index)">
-                <FaIcon :name="copiedIndex === index ? 'check' : 'copy'" />
+                <AppIcon :name="copiedIndex === index ? 'check' : 'copy'" />
               </button>
             </div>
           </div>
@@ -83,7 +82,7 @@ function submit() {
           <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
             <p class="text-xs text-[var(--hud-sub)]">如需交换友链，请先添加本站信息，再点击右侧按钮申请。</p>
             <button class="apply-btn" @click="modalOpen = true">
-              <FaIcon name="plus" /> 申请友链
+              <AppIcon name="plus" /> 申请友链
             </button>
           </div>
         </section>
@@ -117,7 +116,7 @@ function submit() {
         <div v-if="modalOpen" class="fixed inset-0 z-[500] flex items-center justify-center bg-black/45 p-4" @click.self="modalOpen = false">
           <div class="max-h-[88vh] w-full max-w-lg overflow-y-auto border border-[var(--hud-line)] bg-[var(--hud-panel)] p-6  ">
             <h3 class="mb-4 flex items-center gap-2 text-lg font-bold text-[var(--hud-white)]">
-              <FaIcon name="link" class="text-[var(--hud-red)]" /> 申请友链
+              <AppIcon name="link" class="text-[var(--hud-red)]" /> 申请友链
             </h3>
 
             <div class="mb-4 bg-[var(--hud-panel-2)] p-4 text-xs leading-relaxed text-[var(--hud-sub)]">

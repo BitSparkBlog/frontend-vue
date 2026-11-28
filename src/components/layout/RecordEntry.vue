@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import FaIcon from '../common/FaIcon.vue';
-
 const route = useRoute();
 /*
  * 首页不放闪念入口：首屏右侧已经有主题过渡和浮动球，
@@ -19,7 +17,7 @@ const label = '闪念';
     class="record-entry"
     :title="label"
   >
-    <FaIcon name="bolt" class="text-base" />
+    <AppIcon name="bolt" class="text-base" />
     <span class="record-entry__text">{{ label }}</span>
   </RouterLink>
 </template>

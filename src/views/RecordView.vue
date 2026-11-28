@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { recordList, webConfig } from '@/mock';
 import { getRelativeTimeLabel, dayFormat } from '@/utils/dayFormat';
-import FaIcon from '@/components/common/FaIcon.vue';
 import DotsLoader from '@/components/common/DotsLoader.vue';
 
 /** 无限滚动 */
@@ -140,7 +139,7 @@ function imageGridClass(count: number) {
                     <p class="text-sm font-semibold text-[var(--hud-white)]">{{ webConfig.name }}</p>
                     <p class="text-[11px] text-[var(--hud-sub)]">
                       {{ getRelativeTimeLabel(record.createTime) }}
-                      <span v-if="record.location" class="ml-2"><FaIcon name="location-dot" /> {{ record.location }}</span>
+                      <span v-if="record.location" class="ml-2"><AppIcon name="location-dot" /> {{ record.location }}</span>
                     </p>
                   </div>
                   <span class="mood-sticker">{{ record.mood }}</span>
@@ -174,7 +173,7 @@ function imageGridClass(count: number) {
                     :class="{ 'like-btn--active': isLiked(record.id) }"
                     @click.stop="toggleLike(record.id, $event)"
                   >
-                    <FaIcon :name="isLiked(record.id) ? 'heart' : 'heart'" :type="isLiked(record.id) ? 'solid' : 'regular'" />
+                    <AppIcon :name="isLiked(record.id) ? 'heart' : 'heart'" :type="isLiked(record.id) ? 'solid' : 'regular'" />
                     {{ (record.likeCount ?? 0) + (isLiked(record.id) ? 1 : 0) }}
                     <span
                       v-for="p in particles"
@@ -185,7 +184,7 @@ function imageGridClass(count: number) {
                   </button>
 
                   <button class="hover:text-[var(--hud-red)]" @click="toggleComment(record.id)">
-                    <FaIcon name="comment-dots" /> {{ record.comments?.length ?? 0 }}
+                    <AppIcon name="comment-dots" /> {{ record.comments?.length ?? 0 }}
                   </button>
 
                   <span class="ml-auto">双击卡片点赞 ❤️</span>

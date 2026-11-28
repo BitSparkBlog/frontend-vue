@@ -11,8 +11,6 @@ import {
   getCalendarData,
   mapMarkers,
 } from '@/mock';
-import FaIcon from '@/components/common/FaIcon.vue';
-
 /* ---------------- 日历热力图 ---------------- */
 const calendarData = getCalendarData();
 const CELL = 11;
@@ -97,7 +95,7 @@ const preview = ref<string>('');
                 :title="s.name"
                 class="social-btn"
               >
-                <FaIcon :name="s.icon" :type="['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'].includes(s.icon) ? 'brand' : 'solid'" />
+                <AppIcon :name="s.icon" :type="['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'].includes(s.icon) ? 'brand' : 'solid'" />
               </a>
             </div>
           </div>
@@ -115,7 +113,7 @@ const preview = ref<string>('');
       <div class="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <!-- 关于我 -->
         <section class="my-panel lg:col-span-2" v-reveal>
-          <h2 class="my-panel__title"><FaIcon name="circle-user" class="text-[var(--hud-red)]" /> 关于我</h2>
+          <h2 class="my-panel__title"><AppIcon name="circle-user" class="text-[var(--hud-red)]" /> 关于我</h2>
           <div class="space-y-3 text-sm leading-relaxed text-[var(--hud-text)]">
             <p v-for="(p, i) in myInfoTwo.paragraphs" :key="i">{{ p }}</p>
           </div>
@@ -123,7 +121,7 @@ const preview = ref<string>('');
 
         <!-- 性格 -->
         <section class="my-panel" v-reveal="{ delay: 80 }">
-          <h2 class="my-panel__title"><FaIcon name="brain" class="text-[var(--hud-red)]" /> 性格特征</h2>
+          <h2 class="my-panel__title"><AppIcon name="brain" class="text-[var(--hud-red)]" /> 性格特征</h2>
 
           <div class="mb-4 flex items-center gap-4">
             <img :src="mbti.image" alt="MBTI" class="h-20 w-20 object-cover" />
@@ -150,7 +148,7 @@ const preview = ref<string>('');
 
       <!-- 目标 -->
       <section class="my-panel mt-6" v-reveal>
-        <h2 class="my-panel__title"><FaIcon name="bullseye" class="text-[var(--hud-red)]" /> 我的目标</h2>
+        <h2 class="my-panel__title"><AppIcon name="bullseye" class="text-[var(--hud-red)]" /> 我的目标</h2>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div v-for="goal in goalList" :key="goal.id" class="goal-card">
             <div class="flex items-center justify-between">
@@ -168,7 +166,7 @@ const preview = ref<string>('');
       <!-- 日历 -->
       <section class="my-panel mt-6" v-reveal>
         <h2 class="my-panel__title">
-          <FaIcon name="calendar-check" class="text-[var(--hud-red)]" /> 写作日历
+          <AppIcon name="calendar-check" class="text-[var(--hud-red)]" /> 写作日历
           <span class="ml-2 text-xs font-normal text-[var(--hud-sub)]">过去一年共 {{ totalContributions }} 次记录</span>
         </h2>
 
@@ -207,10 +205,10 @@ const preview = ref<string>('');
 
       <!-- 技术栈 -->
       <section class="my-panel mt-6" v-reveal>
-        <h2 class="my-panel__title"><FaIcon name="layer-group" class="text-[var(--hud-red)]" /> 技术栈</h2>
+        <h2 class="my-panel__title"><AppIcon name="layer-group" class="text-[var(--hud-red)]" /> 技术栈</h2>
         <div class="tech-cloud">
           <div v-for="t in technologyList" :key="t.name" class="tech-item" :title="t.name">
-            <FaIcon :name="t.icon" :type="['wind', 'database', 'server'].includes(t.icon) ? 'solid' : 'brand'" />
+            <AppIcon :name="t.icon" :type="['wind', 'database', 'server'].includes(t.icon) ? 'solid' : 'brand'" />
             <span>{{ t.name }}</span>
           </div>
         </div>
@@ -218,7 +216,7 @@ const preview = ref<string>('');
 
       <!-- 项目 -->
       <section class="my-panel mt-6" v-reveal>
-        <h2 class="my-panel__title"><FaIcon name="diagram-project" class="text-[var(--hud-red)]" /> 项目作品</h2>
+        <h2 class="my-panel__title"><AppIcon name="diagram-project" class="text-[var(--hud-red)]" /> 项目作品</h2>
 
         <div class="mb-5 flex flex-wrap gap-2">
           <button
@@ -251,7 +249,7 @@ const preview = ref<string>('');
       <!-- 位置 -->
       <section class="my-panel mt-6" v-reveal>
         <h2 class="my-panel__title">
-          <FaIcon name="location-dot" class="text-[var(--hud-red)]" /> 位置
+          <AppIcon name="location-dot" class="text-[var(--hud-red)]" /> 位置
           <span class="ml-2 text-xs font-normal text-[var(--hud-sub)]">抽象示意图</span>
         </h2>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

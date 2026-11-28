@@ -4,8 +4,6 @@ import { footprintList } from '@/mock';
 import { dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
-
 /* ---------------- 抽象星图（按经纬度归一化到画布，非地图） ---------------- */
 const BOUNDS = { minLon: 73, maxLon: 135, minLat: 18, maxLat: 54 };
 const nodes = computed(() =>
@@ -34,7 +32,7 @@ const previewSrc = ref('');
         <!-- 抽象位置星图（示意，非地理地图） -->
         <section class="board">
           <p class="board__hint">
-            <FaIcon name="circle-info" /> 位置分布示意图（抽象展示，非地理地图）
+            <AppIcon name="circle-info" /> 位置分布示意图（抽象展示，非地理地图）
           </p>
 
           <svg class="board__svg" viewBox="0 0 100 60" preserveAspectRatio="none">
@@ -74,7 +72,7 @@ const previewSrc = ref('');
         </section>
 
         <!-- 足迹卡片 -->
-        <h2 class="section-title mt-4"><FaIcon name="map-location-dot" class="text-[var(--hud-red)]" /> 旅行记录</h2>
+        <h2 class="section-title mt-4"><AppIcon name="map-location-dot" class="text-[var(--hud-red)]" /> 旅行记录</h2>
         <MasonryGrid :cols="{ xs: 1, sm: 2, md: 3 }" :gap="18">
           <button
             v-for="item in footprintList"
@@ -89,7 +87,7 @@ const previewSrc = ref('');
             </div>
             <div class="p-4 text-left">
               <p class="fp-card__title">{{ item.title }}</p>
-              <p class="fp-card__addr"><FaIcon name="location-dot" /> {{ item.address }}</p>
+              <p class="fp-card__addr"><AppIcon name="location-dot" /> {{ item.address }}</p>
               <p class="fp-card__desc">{{ item.description }}</p>
             </div>
           </button>
@@ -105,12 +103,12 @@ const previewSrc = ref('');
             <div class="relative">
               <img :src="active.cover" :alt="active.title" class="h-56 w-full object-cover md:h-72" />
               <button class="absolute right-4 top-4 flex h-8 w-8 items-center justify-center bg-black/45 text-white" @click="active = null">
-                <FaIcon name="xmark" />
+                <AppIcon name="xmark" />
               </button>
               <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-5">
                 <h3 class="text-xl font-bold text-white">{{ active.title }}</h3>
                 <p class="mt-1 text-xs text-white/75">
-                  <FaIcon name="location-dot" /> {{ active.address }} · {{ dayFormat(active.createTime) }}
+                  <AppIcon name="location-dot" /> {{ active.address }} · {{ dayFormat(active.createTime) }}
                 </p>
               </div>
             </div>

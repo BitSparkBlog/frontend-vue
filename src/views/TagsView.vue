@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { tagList, tagColors } from '@/mock';
-import { articleList } from '@/mock';
+import { tagList, articleList } from '@/mock';
 import { getArticlesByTag } from '@/mock';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import Show from '@/components/common/Show.vue';
-import FaIcon from '@/components/common/FaIcon.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
-
 /** 标签墙数据（含文章数） */
 const tags = computed(() =>
   tagList.map((t) => ({ ...t, count: getArticlesByTag(t.id).length || t.articleCount || 0 }))
@@ -22,109 +19,193 @@ function loadMore() {
   loaded.value = Math.min(loaded.value + PAGE, tags.value.length);
 }
 
-/** 背景飘动标签 */
-const bgTags = tagList.slice(0, 14);
 const totalArticles = articleList.length;
-
-function colorOf(index: number) {
-  return tagColors[index % tagColors.length];
-}
+const pad = (n: number) => String(n).padStart(2, '0');
 </script>
 
 <template>
-  <div class="relative">
-    <!-- 飘动背景标签 -->
-    <div class="pointer-events-none fixed inset-0 overflow-hidden opacity-[0.06]">
-      <span
-        v-for="(t, i) in bgTags"
-        :key="t.id"
-        class="absolute text-6xl"
-        :style="{
-          left: `${(i * 17) % 85}%`,
-          top: `${(i * 23) % 80}%`,
-          animation: `floatTag ${8 + (i % 5) * 2}s ease-in-out infinite`,
-          animationDelay: `${i * 0.4}s`,
-        }"
-      >
-        {{ t.name }}
-      </span>
-    </div>
-
+  <div>
     <PageHeroHeader title="标签墙" subtitle="所有标签一览，点击查看相关文章">
       <template #extra>
-        <p class="text-xs text-[var(--hud-sub)]">
-          共 {{ tags.length }} 个标签 · {{ totalArticles }} 篇文章
+        <p class="tags-hero__count">
+          <span class="tags-hero__id">// TAGS_WALL</span>
+          {{ tags.length }} TAGS / {{ totalArticles }} ARTICLES
         </p>
       </template>
     </PageHeroHeader>
 
     <div class="container-page">
       <div class="page-content page-content--narrow">
-        <div class="flex flex-wrap justify-center gap-3">
-          <RouterLink
-            v-for="(tag, index) in visibleTags"
-            :key="tag.id"
-            :to="`/tag/${tag.id}`"
-            v-reveal="{ delay: (index % 12) * 30 }"
-            class="tag-chip"
-            :style="{ '--c': tag.color || colorOf(index) }"
-          >
-            <FaIcon name="hashtag" size="11px" />
-            <span>{{ tag.name }}</span>
-            <span class="tag-chip__count">{{ tag.count }}</span>
-          </RouterLink>
-        </div>
+        <section v-if="tags.length" class="tags-wall hud-frame">
+          <header class="tags-wall__head">
+            <span class="tags-wall__square" aria-hidden="true" />
+            <h2 class="tags-wall__title">标签索引</h2>
+            <span class="tags-wall__en">// TAGS</span>
+            <span class="tags-wall__count">[ {{ pad(tags.length) }} ]</span>
+          </header>
 
-        <div v-if="hasMore" class="mt-8 flex justify-center">
-          <LoadMore @click="loadMore" />
-        </div>
+          <div class="tags-wall__grid">
+            <RouterLink
+              v-for="(tag, index) in visibleTags"
+              :key="tag.id"
+              :to="`/tag/${tag.id}`"
+              v-reveal="{ delay: (index % 12) * 30 }"
+              class="tag-chip"
+            >
+              <span class="tag-chip__no">{{ pad(index + 1) }}</span>
+              <span class="tag-chip__name">{{ tag.name }}</span>
+              <span class="tag-chip__count">[ {{ tag.count }} ]</span>
+              <AppIcon name="arrow-up-right" :size="10" class="tag-chip__arrow" />
+            </RouterLink>
+          </div>
 
-        <Show v-if="!tags.length" text="暂无标签" />
+          <div v-if="hasMore" class="tags-wall__more">
+            <LoadMore @click="loadMore" />
+          </div>
+        </section>
+
+        <Show v-else text="暂无标签" />
       </div>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
-.tag-chip {
+.tags-hero__count {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 0;
-  font-size: 14px;
-  color: var(--c);
-  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
-  background-color: color-mix(in srgb, var(--c) 9%, transparent);
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  gap: 10px;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--hud-sub);
+}
 
-  &:hover {
-    color: #fff;
-    background-color: var(--c);
-    border-color: var(--c);
-    transform: translateY(-4px) scale(1.04);
-    box-shadow: 0 12px 22px -10px color-mix(in srgb, var(--c) 80%, transparent);
+.tags-hero__id {
+  color: var(--hud-red);
+}
+
+.tags-wall {
+  margin-top: 1.5rem;
+  padding: 16px 18px;
+  border: 1px solid var(--hud-line-2);
+  background-color: var(--hud-panel);
+  font-family: var(--hud-font);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  &__square {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    background: var(--hud-red);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--hud-white);
+  }
+
+  &__en {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--hud-sub);
   }
 
   &__count {
-    padding: 1px 7px;
-    border-radius: 0;
+    margin-left: auto;
+    font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 11px;
-    background-color: color-mix(in srgb, var(--c) 18%, transparent);
+    letter-spacing: 0.1em;
+    color: var(--hud-red);
+    font-variant-numeric: tabular-nums;
   }
 
-  &:hover &__count {
-    background-color: rgb(255 255 255 / 28%);
+  &__grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__more {
+    display: flex;
+    justify-content: center;
+    margin-top: 24px;
   }
 }
 
-@keyframes floatTag {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-2deg);
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border: 1px solid var(--hud-line-2);
+  font-size: 13px;
+  line-height: 1;
+  color: var(--hud-text);
+  background-color: var(--hud-panel);
+  transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+
+  &__no {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--hud-red);
+    font-variant-numeric: tabular-nums;
   }
-  50% {
-    transform: translateY(-16px) rotate(2deg);
+
+  &__name {
+    white-space: nowrap;
+    color: var(--hud-text);
+  }
+
+  &__count {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-sub);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__arrow {
+    color: var(--hud-sub);
+    transition: color 0.2s, translate 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    border-color: var(--hud-red);
+    color: var(--hud-white);
+    background-color: rgb(230 57 70 / 6%);
+
+    .tag-chip__name {
+      color: var(--hud-white);
+    }
+
+    .tag-chip__count {
+      color: var(--hud-red);
+    }
+
+    .tag-chip__arrow {
+      color: var(--hud-red);
+      translate: 2px -2px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-chip__arrow {
+    transition: none;
   }
 }
 </style>
