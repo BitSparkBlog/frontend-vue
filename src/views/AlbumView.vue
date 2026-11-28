@@ -21,7 +21,6 @@ const hasMore = computed(() => loaded.value < photos.value.length);
 function openAlbum(id: number) {
   activeAlbumId.value = id;
   loaded.value = 12;
-  window.scrollTo({ top: 240, behavior: 'smooth' });
 }
 function backToGallery() {
   activeAlbumId.value = null;
