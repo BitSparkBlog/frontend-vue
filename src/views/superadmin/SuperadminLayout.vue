@@ -451,25 +451,23 @@ $side-width: 232px;
   &__icon {
     position: relative;
     display: inline-flex;
-    width: 30px;
+    width: 24px;
     height: 30px;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--hud-line-2);
     color: var(--hud-sub);
-    transition: border-color 0.15s ease, color 0.15s ease;
+    transition: color 0.15s ease;
 
     &:hover,
     &:focus-visible {
       outline: none;
-      border-color: var(--hud-red);
       color: var(--hud-red);
     }
 
     i {
       position: absolute;
-      top: -6px;
-      right: -6px;
+      top: -2px;
+      right: -8px;
       display: inline-flex;
       min-width: 14px;
       height: 14px;
