@@ -1,0 +1,265 @@
+/* ---------- 字体 ---------- */
+/*
+ * 全站统一 PingFang Regular（woff2 / 1.1MB）。
+ *
+ * 此前挂着霞鹜文楷 19.3MB + ZCOOL 快乐体 1.5MB 两个 ttf，
+ * 中文字体是同步阻塞首屏排版的资源，手机上光下载就要十几秒，
+ * 而且两套手写体只用在标题和便签上，视觉收益远小于代价。
+ * 现在只保留一个 woff2，字体请求从 3 个降到 1 个，体积降到 1/18。
+ *
+ * 只声明 400：PingFang Regular 没有配套粗体文件，
+ * 保留 normal 语义后，font-bold / font-black 会由浏览器按权重合成加粗，
+ * 层级仍然存在；若声明成 100 900 反而会让粗体全部退化成 regular。
+ */
+@font-face {
+  font-family: 'PingFang';
+  src: url('@/assets/font/PingFangRegular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* 全站字体：苹方（PingFang），见 index.scss 的 @font-face */
+  --font-base: 'PingFang', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Firefox 没有 ::-webkit-scrollbar，thin 是它能给的最窄滚动条 */
+  scrollbar-width: thin;
+  scrollbar-color: #e63946 transparent;
+}
+
+html.dark {
+  --w-e-textarea-color: #fff;
+}
+
+body {
+  /* HUD 规范 §1：浅色模式浅底深字，深色模式在 .dark 下覆盖 */
+  background-color: var(--color-background);
+  /* 网页背景点阵粒子：22px 网格、2px 圆点，颜色走 --hud-dot（深浅各一套） */
+  background-image: radial-gradient(circle, var(--hud-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+  font-family: var(--font-base);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.6;
+  color: var(--color-foreground);
+}
+
+#app {
+  min-height: 100vh;
+}
+
+/* 滚动条：3px 极细轨道；不能再给 thumb 加 2px 透明边框，否则 3px 里只剩 -1px 看不见 */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  /* 硬边纯色，不用渐变 */
+  background: #e63946;
+  border-radius: 0;
+}
+
+/* 文字阴影 */
+.custom_text_shadow {
+  text-shadow: 0 0.1875rem 0.3125rem #1c1f21;
+}
+
+/* 头像动画效果 */
+.avatar-animation {
+  animation: 5s linear infinite miniShape;
+}
+
+@keyframes miniShape {
+  0%,
+  100% {
+    border-radius: 42% 58% 70% 30%/45% 45% 55% 55%;
+    transform: translate3d(0, 0, 0) rotateZ(0.01deg);
+  }
+
+  34% {
+    border-radius: 70% 30% 46% 54%/30% 29% 71% 70%;
+    transform: translate3d(0, 5px, 0) rotateZ(0.01deg);
+  }
+
+  50% {
+    transform: translate3d(0, 0, 0) rotateZ(0.01deg);
+  }
+
+  67% {
+    border-radius: 100% 60% 60% 100%/100% 100% 60% 60%;
+    transform: translate3d(0, -3px, 0) rotateZ(0.01deg);
+  }
+}
+
+/* 文本标记样式 */
+.text_markSty {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 50%;
+    height: 10px;
+    background-color: rgb(230 57 70 / 50%);
+  }
+}
+
+/* 文字阴影效果 */
+.text_shadow {
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* 隐藏滚动条 */
+.hide_sliding::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* 留言墙卡片淡入动画 */
+@keyframes fade-in-up-opacity {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in-up-transform {
+  from {
+    transform: translateY(20px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation:
+    fade-in-up-opacity 0.6s ease-out forwards,
+    fade-in-up-transform 0.6s ease-out;
+}
+
+/* 头像区域：入场 + 轻微浮动 + 光晕旋转 */
+@keyframes avatar-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes avatar-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes tilt {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+.animate-avatar-in {
+  animation: avatar-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-avatar-float {
+  animation: avatar-float 3s ease-in-out infinite;
+}
+
+.animate-tilt {
+  animation: tilt 5s ease-in-out infinite;
+}
+
+/* 瀑布流布局（masonry 共用） */
+.masonry-grid {
+  display: flex;
+  width: auto;
+}
+
+.masonry-grid_column {
+  padding-left: 10px;
+  background-clip: padding-box;
+}
+
+/* 通用淡入 */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.6s ease-out both;
+}
+
+/* 滚动显现指令 */
+.reveal-init {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 通用文本省略 */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

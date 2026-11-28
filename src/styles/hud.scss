@@ -1,0 +1,1071 @@
+/* ==========================================================================
+ * HUD 设计系统 — 流浪地球 · 终端硬工业风
+ * 来源：UI设计规范.md（全局规范） + 板块标题样式规范.html（16 款标题）
+ *
+ * 主红沿用 Hero 亮红 #e63946（与 UI设计规范.md §1 的 #d92027 不同，
+ * 按用户确认以 Hero 为准），全站统一映射到 --hud-red，换色只改这一处。
+ * Hero（.slide / .page-hero）子树豁免硬边规则，保持原有视觉不动。
+ * ========================================================================== */
+
+:root {
+  /* §1 基础色彩 —— 浅色模式 */
+  --hud-bg: #e8e8e8;
+  --hud-panel: #ffffff;
+  --hud-text: #26282d;
+  --hud-sub: #6b7280;
+  --hud-red: #e63946;
+  --hud-line: #dcdce1;
+  /* 网格底线（分类卡片）：浅色 #e2e5ea，深色 #2a2f3a */
+  --hud-grid: #f4f6f9;
+  /* 网页背景点阵粒子：比底色略深，隐约可见的质感底纹 */
+  --hud-dot: #d8d8d8;
+  --hud-white: #1a1d24;
+  --hud-link: #1d4ed8;
+  --hud-link-hover: #1e40af;
+  --hud-code-bg: #f4f4f6;
+  --hud-inline-code: #eeeef1;
+  /* 语法高亮：单一红强调 + 中性色阶，不用 highlight.js 的彩虹主题 */
+  --hud-code-key: #e63946;
+  --hud-code-strong: #1a1d24;
+  --hud-code-sub: #6b7280;
+  --hud-code-muted: #9aa0aa;
+
+  /* 标题演示页里的次级面板/线，并入规范色阶 */
+  --hud-panel-2: #f8f8fa;
+  --hud-line-2: #dcdce1;
+  /* Hero 底部滚动信息条：浅色用面板浅底 + 常规次级文字 */
+  --hud-ticker-bg: #f8f8fa;
+  --hud-ticker-line: #dcdce1;
+  --hud-ticker-text: #6b7280;
+  /* Hero 粒子与打字文字：浅色图上黑粒子 + 深色字 */
+  --hud-starry-color: #000000;
+  --hud-typed-color: #1a1d24;
+  --hud-hero-shadow: 0 1px 4px rgb(255 255 255 / 80%);
+
+  /* §2 字体栈：沿用苹方（PingFang） */
+  --hud-font: 'PingFang', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+  /* §3 间距系统 */
+  --hud-space-1: 8px;
+  --hud-space-2: 16px;
+  --hud-space-3: 24px;
+  --hud-space-4: 32px;
+  --hud-space-5: 48px;
+}
+
+/* 深色模式：沿用 HUD 深色底，主色仍是 Hero 亮红 */
+.dark {
+  --hud-bg: #0c0c0e;
+  --hud-panel: #131417;
+  --hud-text: #e8e8e8;
+  --hud-sub: #888a90;
+  --hud-line: #26282d;
+  --hud-grid: #1c1f2654;
+  --hud-dot: #1a1a1c;
+  --hud-white: #fff;
+  --hud-link: #72a9ff;
+  --hud-link-hover: #94c0ff;
+  --hud-code-bg: #070709;
+  --hud-inline-code: #1c1d22;
+  --hud-code-key: #ff5964;
+  --hud-code-strong: #f0f2f5;
+  --hud-code-sub: #9ca4b0;
+  --hud-code-muted: #6b7280;
+  --hud-panel-2: #1e222b;
+  --hud-line-2: #2a2f3a;
+  /* 深色保持终端横带原样 */
+  --hud-ticker-bg: #1a1c1f;
+  --hud-ticker-line: #26282d;
+  --hud-ticker-text: #b8bcc4;
+  /* 深色星空保持淡白粒子 + 白字 */
+  --hud-starry-color: #ffffff;
+  --hud-typed-color: #fff;
+  --hud-hero-shadow: 0 3px 5px #1c1f21;
+}
+
+/* 硬边：Tailwind 容器类圆角归零；保留 rounded-full（头像/状态点）与 Hero */
+:where([class*='rounded']):not([class*='rounded-full']):not(.slide *):not(.page-hero *) {
+  border-radius: 0 !important;
+}
+
+/* 链接色 */
+a:not([class*='btn']):not(.slide *):not(.page-hero *) {
+  color: var(--hud-link);
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: var(--hud-link-hover);
+  }
+}
+
+/* ==========================================================================
+ * 4 套基础板块标题（UI设计规范.md §4）
+ * 统一交互：只提亮文字与红色装饰，禁止缩放/发光/阴影
+ * ========================================================================== */
+
+%hud-title-base {
+  margin: var(--hud-space-4) 0 var(--hud-space-2);
+  font-family: var(--hud-font);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  color: var(--hud-white);
+  transition: color 0.2s ease, filter 0.2s ease;
+
+  &:hover {
+    filter: brightness(1.12);
+  }
+
+  @media (max-width: 767px) {
+    margin: var(--hud-space-3) 0 var(--hud-space-2);
+  }
+}
+
+/* ① 终端方括号：[ 标题文本 ] */
+.title-terminal {
+  @extend %hud-title-base;
+
+  font-size: 20px;
+
+  &::before,
+  &::after {
+    color: var(--hud-red);
+    font-weight: 400;
+  }
+
+  &::before {
+    content: '[ ';
+  }
+
+  &::after {
+    content: ' ]';
+  }
+
+  @media (max-width: 767px) {
+    font-size: 17px;
+  }
+}
+
+/* ② HUD 四角框：仅四角短红线 */
+.title-hud-corner {
+  @extend %hud-title-base;
+
+  position: relative;
+  display: inline-block;
+  padding: 14px 24px;
+  border: 1px solid transparent;
+  font-size: 24px;
+  text-align: center;
+
+  &::before,
+  &::after,
+  > .corner::before,
+  > .corner::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--hud-red);
+    border-style: solid;
+  }
+
+  &::before {
+    top: -1px;
+    left: -1px;
+    border-width: 2px 0 0 2px;
+  }
+
+  &::after {
+    top: -1px;
+    right: -1px;
+    border-width: 2px 2px 0 0;
+  }
+
+  > .corner::before {
+    bottom: -1px;
+    left: -1px;
+    border-width: 0 0 2px 2px;
+  }
+
+  > .corner::after {
+    bottom: -1px;
+    right: -1px;
+    border-width: 0 2px 2px 0;
+  }
+
+  @media (max-width: 767px) {
+    padding: 10px 16px;
+    font-size: 19px;
+  }
+}
+
+/* ③ 标尺刻度：基线 + 红色短刻度 */
+.title-ruler {
+  @extend %hud-title-base;
+
+  position: relative;
+  padding-bottom: 12px;
+  font-size: 18px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background:
+      repeating-linear-gradient(90deg, var(--hud-red) 0 1px, transparent 1px 16px),
+      var(--hud-line);
+  }
+
+  @media (max-width: 767px) {
+    font-size: 16px;
+  }
+}
+
+/* ④ 斜切色块标签 */
+.title-slant-tag {
+  @extend %hud-title-base;
+
+  display: inline-block;
+  padding: 8px 24px 8px 16px;
+  background: var(--hud-red);
+  color: var(--hud-white);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 100%, 12px 100%);
+  font-size: 18px;
+
+  @media (max-width: 767px) {
+    font-size: 16px;
+  }
+}
+
+/* ==========================================================================
+ * 16 款扩展标题（板块标题样式规范.html）
+ * 命名 hud-01 ~ hud-16，与演示页编号一一对应
+ * ========================================================================== */
+
+/* 01 终端方括号 + 红色英文副标 + 渐隐横线 */
+.hud-01 {
+  font-family: var(--hud-font);
+
+  .main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--hud-white);
+
+    &::before {
+      content: '[';
+      color: var(--hud-red);
+    }
+
+    &::after {
+      content: ']';
+      color: var(--hud-red);
+    }
+  }
+
+  .sub {
+    margin-top: 8px;
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--hud-red);
+  }
+
+  .rule {
+    margin-top: 10px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--hud-red), transparent 70%);
+  }
+}
+
+/* 02 编号大字排版 */
+.hud-02 {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+
+  .num {
+    font-family: var(--hud-font);
+    font-size: 40px;
+    font-weight: 900;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--hud-red);
+  }
+
+  .txt {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--hud-white);
+  }
+
+  .en {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--hud-sub);
+  }
+}
+
+/* 03 代码方括号 */
+.hud-03 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border: 1px solid var(--hud-line-2);
+  font-family: var(--hud-font);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--hud-text);
+
+  &::before {
+    content: '</>';
+    font-size: 14px;
+    color: var(--hud-red);
+  }
+}
+
+/* 04 刻度网格背景 */
+.hud-04 {
+  padding: 14px 22px;
+  border-left: 3px solid var(--hud-red);
+  background-image:
+    linear-gradient(var(--hud-line-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hud-line-2) 1px, transparent 1px);
+  background-size: 14px 14px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--hud-white);
+
+  .en {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    font-weight: 400;
+    color: var(--hud-sub);
+  }
+}
+
+/* 05 编号 + 终端括号 */
+.hud-05 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  .num {
+    font-family: var(--hud-font);
+    font-size: 30px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--hud-red);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .main {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--hud-white);
+
+    &::before {
+      content: '[';
+      color: var(--hud-red);
+    }
+
+    &::after {
+      content: ']';
+      color: var(--hud-red);
+    }
+  }
+
+  .rule {
+    width: 180px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--hud-red), transparent);
+  }
+}
+
+/* 06 方括号 + 网格底 */
+.hud-06 {
+  padding: 16px 22px;
+  border-left: 3px solid var(--hud-red);
+  background-image:
+    linear-gradient(var(--hud-line-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hud-line-2) 1px, transparent 1px);
+  background-size: 14px 14px;
+
+  .main {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--hud-white);
+
+    &::before {
+      content: '[';
+      margin-right: 6px;
+      color: var(--hud-red);
+    }
+
+    &::after {
+      content: ']';
+      margin-left: 6px;
+      color: var(--hud-red);
+    }
+  }
+
+  .en {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--hud-sub);
+  }
+}
+
+/* 07 顶部刻度标尺 */
+.hud-07 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .scale {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 14px;
+
+    i {
+      display: block;
+      width: 1px;
+      height: 6px;
+      background: var(--hud-line-2);
+
+      &.h {
+        height: 14px;
+        background: var(--hud-red);
+      }
+    }
+  }
+
+  .main {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--hud-white);
+
+    em {
+      margin-left: 10px;
+      font-size: 12px;
+      font-style: normal;
+      letter-spacing: 0.25em;
+      color: var(--hud-red);
+    }
+  }
+}
+
+/* 08 大编号叠底水印 */
+.hud-08 {
+  position: relative;
+  padding-left: 8px;
+
+  .ghost {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    z-index: 0;
+    transform: translateY(-50%);
+    font-family: var(--hud-font);
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 1;
+    color: rgb(230 57 70 / 14%);
+  }
+
+  .body {
+    position: relative;
+    z-index: 1;
+    padding-left: 56px;
+  }
+
+  .main {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--hud-white);
+  }
+
+  .en {
+    margin-top: 4px;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--hud-sub);
+  }
+}
+
+/* 09 代码注释风 */
+.hud-09 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--hud-font);
+
+  .slash {
+    font-size: 20px;
+    color: var(--hud-red);
+  }
+
+  .main {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--hud-white);
+  }
+
+  .dash {
+    flex: 1;
+    border-top: 1px dashed var(--hud-line-2);
+  }
+
+  .en {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--hud-sub);
+  }
+}
+
+/* 10 状态条（首页「最新文章」已内联同款，这里供其他页复用） */
+.hud-10 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border: 1px solid var(--hud-line-2);
+
+  .block {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    background: var(--hud-red);
+  }
+
+  .main {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--hud-white);
+  }
+
+  .state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-family: var(--hud-font);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--hud-sub);
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2ec26b;
+  }
+}
+
+/* 11 HUD 四角框 */
+.hud-11 {
+  position: relative;
+  display: inline-block;
+  padding: 18px 26px;
+  border: 1px solid transparent;
+
+  &::before,
+  &::after,
+  > .corner::before,
+  > .corner::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--hud-red);
+    border-style: solid;
+  }
+
+  &::before {
+    top: -1px;
+    left: -1px;
+    border-width: 2px 0 0 2px;
+  }
+
+  &::after {
+    top: -1px;
+    right: -1px;
+    border-width: 2px 2px 0 0;
+  }
+
+  > .corner::before {
+    bottom: -1px;
+    left: -1px;
+    border-width: 0 0 2px 2px;
+  }
+
+  > .corner::after {
+    bottom: -1px;
+    right: -1px;
+    border-width: 0 2px 2px 0;
+  }
+
+  .main {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--hud-white);
+  }
+
+  .en {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--hud-red);
+  }
+}
+
+/* 12 扫描线 + 命令前缀 */
+.hud-12 {
+  width: 100%;
+  padding: 16px 22px;
+  border-left: 3px solid var(--hud-red);
+  background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / 3%) 0 1px, transparent 1px 4px);
+
+  .main {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--hud-white);
+
+    &::before {
+      content: '>_';
+      margin-right: 10px;
+      font-family: var(--hud-font);
+      color: var(--hud-red);
+    }
+  }
+
+  .en {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--hud-sub);
+  }
+}
+
+/* 13 编号列表行 */
+.hud-13 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hud-line-2);
+
+  .num {
+    font-family: var(--hud-font);
+    font-size: 14px;
+    color: var(--hud-red);
+  }
+
+  .main {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--hud-white);
+  }
+
+  .en {
+    margin-left: auto;
+    font-family: var(--hud-font);
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--hud-sub);
+  }
+}
+
+/* 14 命令行 + 光标 */
+.hud-14 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--hud-font);
+
+  .prompt {
+    font-size: 20px;
+    color: var(--hud-red);
+  }
+
+  .main {
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    color: var(--hud-white);
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 10px;
+    height: 20px;
+    background: var(--hud-white);
+    animation: hudBlink 1s steps(1) infinite;
+  }
+}
+
+@keyframes hudBlink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* 15 红色斜杠分隔 */
+.hud-15 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+
+  .main {
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--hud-white);
+  }
+
+  .sep {
+    font-size: 20px;
+    color: var(--hud-red);
+  }
+
+  .en {
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--hud-sub);
+  }
+}
+
+/* 16 穿线编号四角框 */
+.hud-16 {
+  position: relative;
+  width: 100%;
+  padding: 20px 24px;
+  border: 1px solid var(--hud-line-2);
+
+  .num {
+    position: absolute;
+    top: -10px;
+    right: 16px;
+    padding: 0 8px;
+    background: var(--hud-panel-2);
+    font-family: var(--hud-font);
+    font-size: 13px;
+    color: var(--hud-red);
+  }
+
+  .main {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--hud-white);
+
+    &::before {
+      content: '#';
+      margin-right: 8px;
+      color: var(--hud-red);
+    }
+  }
+
+  .en {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--hud-sub);
+  }
+}
+
+/* ==========================================================================
+ * 既有视图板块标题对齐规范
+ * 各视图沿用旧的 section-title / my-panel__title / data-panel__title 类名，
+ * 这里补上终端方括号 + 苹方 + 主题字色，保持原语义标签不变（scoped 只给值，这里给装饰）
+ * ========================================================================== */
+/* 不用 :where()（0 特异性）：各页 scoped 同名类会反向覆盖字色/边框 */
+.section-title,
+.my-panel__title,
+.data-panel__title {
+  font-family: var(--hud-font);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  color: var(--hud-white) !important;
+  border-bottom: 1px solid var(--hud-line) !important;
+  padding-bottom: 8px;
+
+  &::before {
+    content: '[ ';
+    color: var(--hud-red);
+  }
+
+  &::after {
+    content: ' ]';
+    color: var(--hud-red);
+  }
+
+  /* 原模板里的图标排在方括号之后，改为主色 */
+  > svg {
+    color: var(--hud-red);
+  }
+
+  @media (max-width: 767px) {
+    font-size: 16px;
+  }
+}
+
+/* ==========================================================================
+ * section-tag —— 首页「最新文章」HUD 状态条，提升为全站可复用板块标签
+ * 1px 硬边 + 红方块 + 状态点 + 英文副标；无圆角、无阴影、无发光。
+ * ========================================================================== */
+.section-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  background: var(--hud-panel);
+  font-family: var(--hud-font);
+
+  &__square {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    background: var(--hud-red);
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    color: var(--hud-white);
+    white-space: nowrap;
+  }
+
+  &__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    line-height: 1;
+    color: var(--hud-sub);
+    white-space: nowrap;
+  }
+
+  &__dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2ec26b;
+  }
+
+  &__count {
+    font-size: 12px;
+    color: var(--hud-sub);
+    white-space: nowrap;
+  }
+}
+
+/* ==========================================================================
+ * hud-frame —— 侧边栏版块统一装饰（四角角标 + 网格底）
+ * 参考分类卡片：14px 细网格 + 四角 10px 红色 L 角标。
+ * 网格走元素 background-image（叠在 bg-surface 之上），角标走 ::before，
+ * 不占用 .panel__header::after 的标题细线。角标 pointer-events:none 不挡交互。
+ * ========================================================================== */
+.hud-frame {
+  position: relative;
+  background-image:
+    linear-gradient(to right, var(--hud-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hud-grid) 1px, transparent 1px);
+  background-position: 0 0;
+  background-size: 14px 14px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    inset: 4px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--hud-red), var(--hud-red)) top left / 10px 2px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) top left / 2px 10px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) top right / 10px 2px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) top right / 2px 10px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) bottom left / 10px 2px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) bottom left / 2px 10px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) bottom right / 10px 2px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) bottom right / 2px 10px no-repeat;
+  }
+}
+
+/* 移动端：标题字号整体收敛一档 */
+@media (max-width: 767px) {
+  .hud-01 .main,
+  .hud-02 .txt,
+  .hud-04,
+  .hud-06 .main,
+  .hud-07 .main,
+  .hud-08 .main,
+  .hud-11 .main,
+  .hud-12 .main,
+  .hud-13 .main,
+  .hud-15 .main,
+  .hud-16 .main {
+    font-size: 16px;
+  }
+}
+
+/* ==========================================================================
+ * 页面卡片 / 筛选器：统一 HUD 硬边语言
+ * 各视图 scoped 里写着圆角 + 阴影 + hover 位移，单页改不全；
+ * 这里按类名一次性归零，并保留各自的彩色语义（标签色、进度色等不动）。
+ * ========================================================================== */
+.album-card,
+.brand-card,
+.data-panel,
+.echo-card,
+.eq-card,
+.fish-card,
+.fp-card,
+.friend-card,
+.loc-card,
+.metric-card,
+.my-panel,
+.photo-item,
+.proj-card,
+.tier-card,
+.tag-chip,
+.eq-chip,
+.source-chip,
+.wall-tab,
+.proj-chip {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+
+  &:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ==========================================================================
+ * 代码块语法高亮：HUD 单一强调色（红）+ 中性色阶
+ * 替换 highlight.js 自带 GitHub Dark 主题（固定暗底 + 蓝紫绿橙彩虹 token），
+ * 全部走 --hud-code-* token，深浅主题自动适配。
+ * ========================================================================== */
+.md-body .code-block code.hljs {
+  color: var(--hud-text);
+  background: transparent;
+
+  /* 关键字 / 类型 / 内建：唯一强调色 */
+  .hljs-keyword,
+  .hljs-doctag,
+  .hljs-type,
+  .hljs-literal,
+  .hljs-built_in,
+  .hljs-symbol,
+  .hljs-section,
+  .hljs-selector-tag,
+  .hljs-template-tag,
+  .hljs-template-variable,
+  .hljs-meta .hljs-keyword,
+  .hljs-variable.language_ {
+    color: var(--hud-code-key);
+  }
+
+  /* 标识符 / 字符串 / 数值：强前景 */
+  .hljs-title,
+  .hljs-title.class_,
+  .hljs-title.class_.inherited__,
+  .hljs-title.function_,
+  .hljs-name,
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-number,
+  .hljs-selector-class,
+  .hljs-selector-id {
+    color: var(--hud-code-strong);
+  }
+
+  /* 属性 / 参数 / 变量 / 标记：次级前景 */
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-params,
+  .hljs-property,
+  .hljs-variable,
+  .hljs-operator,
+  .hljs-punctuation,
+  .hljs-tag,
+  .hljs-meta,
+  .hljs-selector-attr,
+  .hljs-selector-pseudo {
+    color: var(--hud-code-sub);
+  }
+
+  /* 注释 / 引用 / 修饰：最弱前景 */
+  .hljs-comment,
+  .hljs-code,
+  .hljs-formula,
+  .hljs-quote,
+  .hljs-subst,
+  .hljs-bullet {
+    color: var(--hud-code-muted);
+  }
+
+  /* 终端风不做斜体；强调取加粗 */
+  .hljs-emphasis {
+    font-style: normal;
+    color: var(--hud-code-strong);
+  }
+
+  .hljs-strong {
+    font-weight: 700;
+    color: var(--hud-code-strong);
+  }
+
+  /* 增删行保留语义但不引入绿色/粉色底 */
+  .hljs-addition,
+  .hljs-deletion {
+    color: var(--hud-code-strong);
+    background: transparent;
+  }
+}

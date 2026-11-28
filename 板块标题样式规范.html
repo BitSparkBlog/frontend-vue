@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>板块标题样式合辑 · 终端 / 编号 / 方括号 / 网格</title>
+<style>
+  :root{
+    --bg:#0f1115;--panel:#171a21;--panel-2:#1e222b;--line:#2a2f3a;
+    --text:#e8ecf3;--text-sub:#9aa3b2;--red:#e63946;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    padding:40px 24px 80px;
+  }
+  .page-head{max-width:1100px;margin:0 auto 36px;}
+  .page-head h1{font-size:26px;font-weight:800;letter-spacing:.02em;}
+  .page-head p{color:var(--text-sub);margin-top:8px;font-size:14px;}
+  .tags{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;}
+  .tags span{font-size:12px;color:var(--red);border:1px solid var(--line);padding:4px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;}
+  .grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:24px;}
+  .card{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;}
+  .card-meta{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);}
+  .card-meta .idx{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--red);font-size:13px;}
+  .card-meta .name{font-size:15px;font-weight:600;}
+  .copy-btn{background:transparent;border:1px solid var(--line);color:var(--text-sub);font-size:12px;padding:5px 12px;cursor:pointer;font-family:inherit;transition:.15s;}
+  .copy-btn:hover{border-color:var(--red);color:var(--red);}
+  .preview{padding:34px 24px;display:flex;align-items:center;justify-content:center;min-height:130px;background:var(--panel-2);}
+  .prompt{padding:16px 18px;border-top:1px solid var(--line);}
+  .prompt .label{font-size:11px;color:var(--text-sub);letter-spacing:.15em;margin-bottom:6px;text-transform:uppercase;}
+  .prompt .text{font-size:13px;line-height:1.7;color:#c6cdd9;}
+
+  /* 01 终端方括号（基准·第一批5） */
+  .t-terminal{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;}
+  .t-terminal .main{font-size:22px;font-weight:700;color:#fff;letter-spacing:.08em;display:flex;align-items:center;gap:10px;}
+  .t-terminal .main::before{content:"[";color:var(--red);}
+  .t-terminal .main::after{content:"]";color:var(--red);}
+  .t-terminal .sub{margin-top:8px;font-size:11px;color:var(--red);letter-spacing:.35em;text-transform:uppercase;}
+  .t-terminal .rule{margin-top:10px;height:1px;background:linear-gradient(90deg,var(--red),transparent 70%);}
+
+  /* 02 编号大字排版（基准·第一批7） */
+  .t-number{display:flex;align-items:baseline;gap:18px;}
+  .t-number .num{font-size:40px;font-weight:900;color:transparent;-webkit-text-stroke:1px var(--red);line-height:1;font-family:ui-monospace,Menlo,Consolas,monospace;}
+  .t-number .txt{font-size:22px;font-weight:700;color:#f2f4f8;}
+  .t-number .en{display:block;font-size:11px;color:var(--text-sub);letter-spacing:.3em;margin-top:4px;text-transform:uppercase;}
+
+  /* 03 代码方括号（基准·第一批9） */
+  .t-bracket{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:600;color:#e8ecf3;border:1px solid var(--line);padding:10px 18px;display:flex;align-items:center;gap:10px;}
+  .t-bracket::before{content:"</>";color:var(--red);font-size:14px;}
+
+  /* 04 刻度网格背景（基准·第一批12） */
+  .t-grid{padding:14px 22px;font-size:22px;font-weight:700;color:#f2f4f8;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:14px 14px;border-left:3px solid var(--red);}
+  .t-grid .en{display:block;font-size:11px;color:var(--text-sub);letter-spacing:.3em;margin-top:4px;text-transform:uppercase;font-weight:400;}
+
+  /* 05 编号 + 终端括号 */
+  .a05{display:flex;align-items:center;gap:16px;}
+  .a05 .num{font-size:30px;font-weight:900;color:var(--red);font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1;}
+  .a05 .body{display:flex;flex-direction:column;gap:6px;}
+  .a05 .main{font-size:21px;font-weight:700;color:#fff;letter-spacing:.06em;}
+  .a05 .main::before{content:"[";color:var(--red);}
+  .a05 .main::after{content:"]";color:var(--red);}
+  .a05 .rule{height:1px;width:180px;background:linear-gradient(90deg,var(--red),transparent);}
+
+  /* 06 方括号 + 网格底 */
+  .a06{padding:16px 22px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:14px 14px;border-left:3px solid var(--red);}
+  .a06 .main{font-size:20px;font-weight:700;color:#fff;letter-spacing:.05em;}
+  .a06 .main::before{content:"[";color:var(--red);margin-right:6px;}
+  .a06 .main::after{content:"]";color:var(--red);margin-left:6px;}
+  .a06 .en{margin-top:6px;font-size:11px;color:var(--text-sub);letter-spacing:.3em;text-transform:uppercase;}
+
+  /* 07 顶部刻度标尺 */
+  .a07{display:flex;flex-direction:column;gap:12px;}
+  .a07 .scale{display:flex;gap:6px;align-items:flex-end;height:14px;}
+  .a07 .scale i{width:1px;background:var(--line);display:block;}
+  .a07 .scale i.h{height:14px;background:var(--red);}
+  .a07 .main{font-size:22px;font-weight:700;color:#fff;letter-spacing:.06em;}
+  .a07 .main em{font-style:normal;color:var(--red);margin-left:10px;font-size:12px;letter-spacing:.25em;}
+
+  /* 08 大编号叠底水印 */
+  .a08{position:relative;padding-left:8px;}
+  .a08 .ghost{position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:64px;font-weight:900;color:rgba(230,57,70,.14);font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1;z-index:0;}
+  .a08 .body{position:relative;z-index:1;padding-left:56px;}
+  .a08 .main{font-size:22px;font-weight:700;color:#fff;}
+  .a08 .en{margin-top:4px;font-size:11px;color:var(--text-sub);letter-spacing:.3em;text-transform:uppercase;}
+
+  /* 09 代码注释风 */
+  .a09{display:flex;align-items:center;gap:12px;font-family:ui-monospace,Menlo,Consolas,monospace;}
+  .a09 .slash{color:var(--red);font-size:20px;}
+  .a09 .main{font-size:20px;font-weight:600;color:#fff;letter-spacing:.05em;}
+  .a09 .dash{flex:1;border-top:1px dashed var(--line);}
+  .a09 .en{font-size:11px;color:var(--text-sub);letter-spacing:.25em;text-transform:uppercase;}
+
+  /* 10 状态条 */
+  .a10{display:flex;align-items:center;gap:14px;border:1px solid var(--line);padding:12px 18px;}
+  .a10 .block{width:12px;height:12px;background:var(--red);}
+  .a10 .main{font-size:19px;font-weight:700;color:#fff;letter-spacing:.05em;}
+  .a10 .state{margin-left:auto;display:flex;align-items:center;gap:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--text-sub);letter-spacing:.2em;}
+  .a10 .dot{width:7px;height:7px;background:#2ec26b;border-radius:50%;}
+
+  /* 11 HUD 四角括号 */
+  .a11{position:relative;padding:18px 26px;border:1px solid transparent;}
+  .a11::before,.a11::after,.a11 .c::before,.a11 .c::after{content:"";position:absolute;width:14px;height:14px;border-color:var(--red);border-style:solid;}
+  .a11::before{top:-1px;left:-1px;border-width:2px 0 0 2px;}
+  .a11::after{top:-1px;right:-1px;border-width:2px 2px 0 0;}
+  .a11 .c::before{bottom:-1px;left:-1px;border-width:0 0 2px 2px;}
+  .a11 .c::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;}
+  .a11 .main{font-size:21px;font-weight:700;color:#fff;letter-spacing:.08em;}
+  .a11 .en{margin-top:6px;font-size:11px;color:var(--red);letter-spacing:.3em;text-transform:uppercase;}
+
+  /* 12 扫描线 + 命令前缀 */
+  .a12{padding:16px 22px;width:100%;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 4px);border-left:3px solid var(--red);}
+  .a12 .main{font-size:21px;font-weight:700;color:#fff;}
+  .a12 .main::before{content:">_";color:var(--red);margin-right:10px;font-family:ui-monospace,Menlo,Consolas,monospace;}
+  .a12 .en{margin-top:6px;font-size:11px;color:var(--text-sub);letter-spacing:.3em;text-transform:uppercase;}
+
+  /* 13 编号列表行 */
+  .a13{display:flex;align-items:center;gap:14px;width:100%;border-bottom:1px solid var(--line);padding-bottom:12px;}
+  .a13 .num{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--red);font-size:14px;}
+  .a13 .main{font-size:20px;font-weight:700;color:#fff;}
+  .a13 .en{margin-left:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--text-sub);letter-spacing:.25em;text-transform:uppercase;}
+
+  /* 14 终端命令行 + 光标 */
+  .a14{font-family:ui-monospace,Menlo,Consolas,monospace;display:flex;align-items:center;gap:10px;}
+  .a14 .prompt{color:var(--red);font-size:20px;}
+  .a14 .main{font-size:20px;color:#fff;letter-spacing:.04em;}
+  .a14 .cursor{width:10px;height:20px;background:#fff;display:inline-block;animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+
+  /* 15 红色斜杠分隔 */
+  .a15{display:flex;align-items:baseline;gap:14px;}
+  .a15 .main{font-size:23px;font-weight:800;color:#fff;letter-spacing:.04em;}
+  .a15 .sep{color:var(--red);font-size:20px;}
+  .a15 .en{font-size:12px;color:var(--text-sub);letter-spacing:.3em;text-transform:uppercase;}
+
+  /* 16 穿线编号四角框 */
+  .a16{position:relative;border:1px solid var(--line);padding:20px 24px;width:100%;}
+  .a16 .num{position:absolute;top:-10px;right:16px;background:var(--panel-2);padding:0 8px;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--red);font-size:13px;}
+  .a16 .main{font-size:21px;font-weight:700;color:#fff;letter-spacing:.06em;}
+  .a16 .main::before{content:"#";color:var(--red);margin-right:8px;}
+  .a16 .en{margin-top:6px;font-size:11px;color:var(--text-sub);letter-spacing:.3em;text-transform:uppercase;}
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <h1>板块标题样式合辑</h1>
+  <p>第一批基准 4 款 + 第二批 12 款，共 16 款，统一重新编号；延续终端 / 编号 / 方括号 / 网格刻度的红白黑硬工业风。</p>
+  <div class="tags"><span>TERMINAL</span><span>NUMBERED</span><span>BRACKET</span><span>GRID HUD</span></div>
+</header>
+
+<div class="grid">
+
+  <!-- 01 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">01</span><span class="name">终端方括号</span><button class="copy-btn" data-p="等宽字体，主标题被红色方括号包裹，下方红色英文副标大写字距加宽，底部一条红色渐隐横线，黑白红科幻终端风。">复制</button></div>
+    <div class="preview">
+      <div class="t-terminal">
+        <div class="main">任务系统</div>
+        <div class="sub">MISSION CONTROL</div>
+        <div class="rule"></div>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">等宽字体，主标题被红色方括号包裹，下方红色英文副标大写字距加宽，底部一条红色渐隐横线，黑白红科幻终端风。</div></div>
+  </section>
+
+  <!-- 02 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">02</span><span class="name">编号大字排版</span><button class="copy-btn" data-p="左侧超大描边空心数字，右侧主标题加英文副标，基线对齐，数字红色 1px 描边透明填充，杂志式编号章节标题。">复制</button></div>
+    <div class="preview">
+      <div class="t-number">
+        <span class="num">01</span>
+        <span><span class="txt">产品架构</span><span class="en">Architecture</span></span>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">左侧超大描边空心数字，右侧主标题加英文副标，基线对齐，数字红色 1px 描边透明填充，杂志式编号章节标题。</div></div>
+  </section>
+
+  <!-- 03 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">03</span><span class="name">代码方括号</span><button class="copy-btn" data-p="等宽字体标题置于细线边框内，左侧红色 &lt;/&gt; 代码符号，矩形硬边，开发者社区、技术文档板块标题。">复制</button></div>
+    <div class="preview"><h2 class="t-bracket">接口与模块</h2></div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">等宽字体标题置于细线边框内，左侧红色 &lt;/&gt; 代码符号，矩形硬边，开发者社区、技术文档板块标题。</div></div>
+  </section>
+
+  <!-- 04 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">04</span><span class="name">刻度网格背景</span><button class="copy-btn" data-p="标题带细网格刻度背景，左侧 3px 红色竖条，内含英文小副标，仪表盘、控制台、数据大屏式板块标题。">复制</button></div>
+    <div class="preview"><h2 class="t-grid">实时监控<span class="en">Realtime Monitor</span></h2></div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">标题带细网格刻度背景，左侧 3px 红色竖条，内含英文小副标，仪表盘、控制台、数据大屏式板块标题。</div></div>
+  </section>
+
+  <!-- 05 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">05</span><span class="name">编号 + 终端括号组合</span><button class="copy-btn" data-p="左侧红色等宽编号，右侧主标题被红色方括号包裹，标题下接一条红色渐隐短横线，编号与标题垂直对齐，终端章节标题。">复制</button></div>
+    <div class="preview">
+      <div class="a05">
+        <span class="num">01</span>
+        <div class="body"><div class="main">核心模块</div><div class="rule"></div></div>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">左侧红色等宽编号，右侧主标题被红色方括号包裹，标题下接一条红色渐隐短横线，编号与标题垂直对齐，终端章节标题。</div></div>
+  </section>
+
+  <!-- 06 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">06</span><span class="name">方括号 + 网格底</span><button class="copy-btn" data-p="标题铺细网格刻度背景，左侧 3px 红色竖条，主标题被红色方括号包裹，下方小号英文大写副标，控制台面板标题。">复制</button></div>
+    <div class="preview">
+      <div class="a06">
+        <div class="main">数据采集</div>
+        <div class="en">Data Pipeline</div>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">标题铺细网格刻度背景，左侧 3px 红色竖条，主标题被红色方括号包裹，下方小号英文大写副标，控制台面板标题。</div></div>
+  </section>
+
+  <!-- 07 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">07</span><span class="name">顶部刻度标尺</span><button class="copy-btn" data-p="标题上方一排竖向刻度短线，其中一根为红色高亮，主标题右侧跟红色英文小标签，测量标尺式 HUD 标题。">复制</button></div>
+    <div class="preview">
+      <div class="a07">
+        <div class="scale">
+          <i style="height:6px"></i><i class="h"></i><i style="height:6px"></i><i style="height:10px"></i><i style="height:6px"></i><i class="h"></i><i style="height:6px"></i><i style="height:10px"></i><i style="height:6px"></i><i style="height:6px"></i><i style="height:10px"></i><i style="height:6px"></i>
+        </div>
+        <div class="main">性能指标<em>METRICS</em></div>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">标题上方一排竖向刻度短线，其中一根为红色高亮，主标题右侧跟红色英文小标签，测量标尺式 HUD 标题。</div></div>
+  </section>
+
+  <!-- 08 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">08</span><span class="name">大编号叠底水印</span><button class="copy-btn" data-p="标题左侧叠一个超大半透明红色编号作为背景水印，前景主标题加英文副标，编号与标题错开层级，杂志式大编号章节页。">复制</button></div>
+    <div class="preview">
+      <div class="a08">
+        <span class="ghost">02</span>
+        <div class="body">
+          <div class="main">系统架构</div>
+          <div class="en">System Architecture</div>
+        </div>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">标题左侧叠一个超大半透明红色编号作为背景水印，前景主标题加英文副标，编号与标题错开层级，杂志式大编号章节页。</div></div>
+  </section>
+
+  <!-- 09 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">09</span><span class="name">代码注释风</span><button class="copy-btn" data-p="等宽字体，标题前加红色 // 注释符号，右侧一条虚线延伸，末尾跟英文大写标识，源码注释式板块标题。">复制</button></div>
+    <div class="preview">
+      <div class="a09">
+        <span class="slash">//</span>
+        <span class="main">接口定义</span>
+        <span class="dash"></span>
+        <span class="en">API</span>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">等宽字体，标题前加红色 // 注释符号，右侧一条虚线延伸，末尾跟英文大写标识，源码注释式板块标题。</div></div>
+  </section>
+
+  <!-- 10 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">10</span><span class="name">状态条标题</span><button class="copy-btn" data-p="标题置于细线横条内，左侧红色实心方块，标题居左，右侧带绿色状态点和 ONLINE 等宽标识，运行状态面板标题。">复制</button></div>
+    <div class="preview">
+      <div class="a10">
+        <span class="block"></span>
+        <span class="main">服务集群</span>
+        <span class="state"><span class="dot"></span>ONLINE</span>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">标题置于细线横条内，左侧红色实心方块，标题居左，右侧带绿色状态点和 ONLINE 等宽标识，运行状态面板标题。</div></div>
+  </section>
+
+  <!-- 11 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">11</span><span class="name">HUD 四角框</span><button class="copy-btn" data-p="标题四周只保留四个 L 形红色角括线，形成瞄准框，主标题白色，下方红色英文副标大写，科幻取景框式标题。">复制</button></div>
+    <div class="preview">
+      <div class="a11"><span class="c"></span>
+        <div class="main">任务面板</div>
+        <div class="en">Mission Panel</div>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">标题四周只保留四个 L 形红色角括线，形成瞄准框，主标题白色，下方红色英文副标大写，科幻取景框式标题。</div></div>
+  </section>
+
+  <!-- 12 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">12</span><span class="name">扫描线 + 命令前缀</span><button class="copy-btn" data-p="标题背景铺细密横向扫描线，左侧 3px 红竖条，标题前加红色 &gt;_ 命令前缀，下方英文副标，终端扫描屏标题。">复制</button></div>
+    <div class="preview">
+      <div class="a12">
+        <div class="main">实时日志</div>
+        <div class="en">Runtime Logs</div>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">标题背景铺细密横向扫描线，左侧 3px 红竖条，标题前加红色 &gt;_ 命令前缀，下方英文副标，终端扫描屏标题。</div></div>
+  </section>
+
+  <!-- 13 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">13</span><span class="name">编号列表行</span><button class="copy-btn" data-p="整行标题：左侧红色等宽编号，中间主标题，右侧英文大写标识，底部一条细线收口，目录清单式章节标题。">复制</button></div>
+    <div class="preview">
+      <div class="a13">
+        <span class="num">03</span>
+        <span class="main">部署流程</span>
+        <span class="en">Deploy</span>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">整行标题：左侧红色等宽编号，中间主标题，右侧英文大写标识，底部一条细线收口，目录清单式章节标题。</div></div>
+  </section>
+
+  <!-- 14 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">14</span><span class="name">命令行 + 光标</span><button class="copy-btn" data-p="等宽命令行样式，红色 $ 前缀，标题白色，末尾跟一块白色闪烁光标，命令行输入式标题。">复制</button></div>
+    <div class="preview">
+      <div class="a14">
+        <span class="prompt">$</span>
+        <span class="main">init --start</span>
+        <span class="cursor"></span>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">等宽命令行样式，红色 $ 前缀，标题白色，末尾跟一块白色闪烁光标，命令行输入式标题。</div></div>
+  </section>
+
+  <!-- 15 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">15</span><span class="name">红色斜杠分隔</span><button class="copy-btn" data-p="中文主标题与英文副标之间用红色斜杠分隔，基线对齐，英文小号大写加宽字距，紧凑双语言标题。">复制</button></div>
+    <div class="preview">
+      <div class="a15">
+        <span class="main">安全审计</span>
+        <span class="sep">/</span>
+        <span class="en">Security Audit</span>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">中文主标题与英文副标之间用红色斜杠分隔，基线对齐，英文小号大写加宽字距，紧凑双语言标题。</div></div>
+  </section>
+
+  <!-- 16 -->
+  <section class="card">
+    <div class="card-meta"><span class="idx">16</span><span class="name">穿线编号四角框</span><button class="copy-btn" data-p="标题在细线框内，右上角压一个红色编号标签盖在线框上，标题前加红色 # 井号，下方英文副标，带索引编号的面板标题。">复制</button></div>
+    <div class="preview">
+      <div class="a16">
+        <span class="num">NO.04</span>
+        <div class="main">权限控制</div>
+        <div class="en">Access Control</div>
+      </div>
+    </div>
+    <div class="prompt"><div class="label">Prompt</div><div class="text">标题在细线框内，右上角压一个红色编号标签盖在线框上，标题前加红色 # 井号，下方英文副标，带索引编号的面板标题。</div></div>
+  </section>
+
+</div>
+
+<script>
+  document.querySelectorAll('.copy-btn').forEach(btn=>{
+    btn.addEventListener('click',async()=>{
+      const text=btn.dataset.p;
+      try{
+        await navigator.clipboard.writeText(text);
+      }catch(e){
+        const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+        document.execCommand('copy');document.body.removeChild(ta);
+      }
+      const old=btn.textContent;btn.textContent='已复制';setTimeout(()=>btn.textContent=old,1200);
+    });
+  });
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->

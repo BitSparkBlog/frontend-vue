@@ -1,0 +1,259 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { getArticleById, getAdjacentArticle } from '@/mock';
+import { extractArticleHeadings } from '@/utils/markdown';
+import Slide from '@/components/home/Slide.vue';
+import FaIcon from '@/components/common/FaIcon.vue';
+import Empty from '@/components/common/Show.vue';
+import MD from '@/components/article/MD.vue';
+import ArticleSummary from '@/components/article/ArticleSummary.vue';
+import ArticleActionBar from '@/components/article/ArticleActionBar.vue';
+import ArticleTag from '@/components/article/ArticleTag.vue';
+import ArticleCopyright from '@/components/article/ArticleCopyright.vue';
+import ArticleUpAndDown from '@/components/article/ArticleUpAndDown.vue';
+import ArticleRandom from '@/components/article/ArticleRandom.vue';
+import ArticleComment from '@/components/article/ArticleComment.vue';
+import ArticleTOC from '@/components/article/ArticleTOC.vue';
+import ReadingProgress from '@/components/article/ReadingProgress.vue';
+import LikeButton from '@/components/article/LikeButton.vue';
+
+const route = useRoute();
+const articleId = computed(() => Number(route.params.id));
+const article = computed(() => getArticleById(articleId.value));
+const adjacent = computed(() => getAdjacentArticle(articleId.value));
+const headings = computed(() => extractArticleHeadings(article.value?.content ?? ''));
+
+/* 点赞 / 分享计数：Hero 与底部操作栏共享同一份数据 */
+const likeCount = ref(article.value?.likeCount ?? 0);
+const shareCount = ref(article.value?.shareCount ?? 0);
+
+function onLike() {
+  likeCount.value += 1;
+}
+
+function onShare() {
+  shareCount.value += 1;
+}
+
+/** YYYY-MM-DD HH:mm，与源站 dayjs 格式一致 */
+function formatDateTime(value: string | number) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+</script>
+
+<template>
+  <div v-if="article" class="article-page">
+    <ReadingProgress />
+
+    <!-- Hero -->
+    <div id="article-hero">
+      <Slide :image="article.cover" :starry="true">
+        <div class="hero-inner">
+          <p class="hero-eyebrow">// ARTICLE_FILE · NO.{{ String(article.id).padStart(4, '0') }}</p>
+
+          <h1 class="hero-title">
+            <span class="hero-title__bracket">[</span>
+            {{ article.title }}
+            <span class="hero-title__bracket">]</span>
+          </h1>
+
+          <div class="hero-meta">
+            <span v-if="article.cateList?.[0]" class="hero-meta__cate">
+              {{ article.cateList[0].name }}
+            </span>
+
+            <span class="hero-meta__item">
+              <FaIcon name="fire" class="hero-meta__icon" />
+              <span>{{ article.readCount }}</span>
+            </span>
+
+            <span class="hero-meta__item">
+              <FaIcon name="comment-dots" class="hero-meta__icon" />
+              <span>{{ article.commentCount }}</span>
+            </span>
+
+            <span class="hero-meta__like">
+              <LikeButton variant="hero" :count="likeCount" @like="onLike" />
+            </span>
+
+            <span class="hero-meta__item">
+              <FaIcon name="clock" class="hero-meta__icon" />
+              <span>{{ formatDateTime(article.createTime) }}</span>
+            </span>
+          </div>
+        </div>
+      </Slide>
+    </div>
+
+    <!-- 正文 -->
+    <div class="article-body">
+      <ArticleTOC :headings="headings">
+        <ArticleSummary :abstract="article.abstract" />
+
+        <MD :content="article.content" />
+
+        <ArticleActionBar
+          :article-id="article.id"
+          :title="article.title"
+          :description="article.abstract"
+          :cover="article.cover"
+          :create-time="article.createTime"
+          :view="article.readCount"
+          :like-count="likeCount"
+          :share-count="shareCount"
+          :comment-count="article.commentCount"
+          @like="onLike"
+          @share="onShare"
+        />
+
+        <div class="article-tail">
+          <ArticleTag :tags="article.tagList ?? []" />
+          <ArticleCopyright />
+          <ArticleRandom />
+          <ArticleUpAndDown :prev="adjacent.prev" :next="adjacent.next" />
+          <ArticleComment :article-id="article.id" />
+        </div>
+      </ArticleTOC>
+    </div>
+  </div>
+
+  <!-- 文章不存在 -->
+  <div v-else class="px-4 pt-[120px]">
+    <Empty text="文章不存在或已被删除" height="60vh" />
+    <div class="flex justify-center">
+      <RouterLink to="/" class="bg-[var(--hud-red)] px-5 py-2 text-sm text-white">返回首页</RouterLink>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+/* ---------------- Hero ---------------- */
+.hero-inner {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: 88%;
+  translate: -50% -50%;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+
+  @media (min-width: 640px) {
+    top: 50%;
+    width: 76%;
+  }
+  @media (min-width: 1024px) {
+    width: 66%;
+  }
+  @media (min-width: 1280px) {
+    width: 58%;
+  }
+}
+
+.hero-eyebrow {
+  margin: 0 0 1rem;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  color: rgb(255 255 255 / 72%);
+}
+
+.hero-title {
+  margin-bottom: 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.03em;
+  text-wrap: balance;
+  text-shadow: var(--hud-hero-shadow);
+
+  &__bracket {
+    color: var(--hud-red);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-weight: 400;
+  }
+
+  @media (min-width: 640px) {
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+  }
+  @media (min-width: 1024px) {
+    font-size: 1.875rem;
+  }
+  @media (min-width: 1280px) {
+    font-size: 2.125rem;
+  }
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  font-size: 0.75rem;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  color: rgb(255 255 255 / 88%);
+
+  @media (min-width: 640px) {
+    gap: 6px 28px;
+    font-size: 0.8125rem;
+  }
+}
+
+.hero-meta__cate {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--hud-red);
+  color: #fff;
+}
+
+.hero-meta__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* HUD 读数图标：统一主题红，无圆底 */
+.hero-meta__icon {
+  font-size: 0.85rem;
+  color: var(--hud-red);
+}
+
+.hero-meta__like {
+  display: inline-flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+/* ---------------- 正文 ---------------- */
+.article-body {
+  position: relative;
+  width: 100%;
+  padding: 10px;
+
+  @media (min-width: 1280px) {
+    width: 50%;
+  }
+}
+
+.article-tail {
+  width: 100%;
+}
+
+.article-page__meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2rem 0 3rem;
+  font-size: 0.75rem;
+  color: var(--hud-sub);
+}
+</style>

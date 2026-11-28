@@ -1,0 +1,174 @@
+import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } from 'vue-router';
+import { usePageLoader } from '@/composables/usePageLoader';
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    name: 'home',
+    component: () => import('@/views/HomeView.vue'),
+    meta: { title: '首页' },
+  },
+  {
+    path: '/article/:id',
+    name: 'article',
+    component: () => import('@/views/ArticleView.vue'),
+    meta: { title: '文章详情' },
+  },
+  {
+    path: '/cate/:id',
+    name: 'cate',
+    component: () => import('@/views/CateView.vue'),
+    meta: { title: '分类' },
+  },
+  {
+    path: '/tags',
+    name: 'tags',
+    component: () => import('@/views/TagsView.vue'),
+    meta: { title: '标签' },
+  },
+  {
+    path: '/tag/:id',
+    name: 'tag',
+    component: () => import('@/views/TagView.vue'),
+    meta: { title: '标签详情' },
+  },
+  {
+    path: '/data',
+    name: 'data',
+    component: () => import('@/views/DataView.vue'),
+    meta: { title: '数据统计' },
+  },
+  {
+    path: '/album',
+    name: 'album',
+    component: () => import('@/views/AlbumView.vue'),
+    meta: { title: '相册' },
+  },
+  {
+    path: '/wall',
+    name: 'wall',
+    component: () => import('@/views/WallView.vue'),
+    meta: { title: '留言墙' },
+  },
+  {
+    path: '/record',
+    name: 'record',
+    component: () => import('@/views/RecordView.vue'),
+    meta: { title: '闪念' },
+  },
+  {
+    path: '/friend',
+    name: 'friend',
+    component: () => import('@/views/FriendView.vue'),
+    meta: { title: '友链' },
+  },
+  {
+    path: '/sponsors',
+    name: 'sponsors',
+    component: () => import('@/views/SponsorsView.vue'),
+    meta: { title: '赞助' },
+  },
+  {
+    path: '/footprint',
+    name: 'footprint',
+    component: () => import('@/views/FootprintView.vue'),
+    meta: { title: '足迹' },
+  },
+  {
+    path: '/milestone',
+    name: 'milestone',
+    component: () => import('@/views/MilestoneView.vue'),
+    meta: { title: '里程碑' },
+  },
+  {
+    path: '/fishpond',
+    name: 'fishpond',
+    component: () => import('@/views/FishpondView.vue'),
+    meta: { title: '鱼塘' },
+  },
+  {
+    path: '/echoes',
+    name: 'echoes',
+    component: () => import('@/views/EchoesView.vue'),
+    meta: { title: '回声' },
+  },
+  {
+    path: '/resume',
+    name: 'resume',
+    component: () => import('@/views/ResumeView.vue'),
+    meta: { title: '简历' },
+  },
+  {
+    path: '/equipment',
+    name: 'equipment',
+    component: () => import('@/views/EquipmentView.vue'),
+    meta: { title: '装备' },
+  },
+  {
+    path: '/my',
+    name: 'my',
+    component: () => import('@/views/MyView.vue'),
+    meta: { title: '关于我' },
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/views/NotFoundView.vue'),
+    meta: { title: '页面不存在' },
+  },
+];
+
+/** 刷新前记下滚动位置：浏览器原生恢复发生在 Vue 渲染之前，长页面会被截断到很浅的位置 */
+const SCROLL_KEY = 'bitspark:scroll-y';
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior(_to, from, savedPosition) {
+    // 刷新 / 首次进入属于初始导航：此时页面刚挂载、内容高度才稳定，
+    // 用刚才记下的位置恢复，而不是让 vue-router 把页面拉回顶部。
+    if (from === START_LOCATION) {
+      const y = sessionStorage.getItem(SCROLL_KEY);
+      sessionStorage.removeItem(SCROLL_KEY);
+      if (!y) return false;
+      const top = Number(y);
+      // 等两帧让图片/字体布局稳定，instant 覆盖全局 smooth，避免看到「滑上去」
+      return new Promise((resolve) => {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => resolve({ top, left: 0, behavior: 'instant' }))
+        );
+      });
+    }
+    if (savedPosition) return savedPosition;
+    // instant 覆盖全局 html{scroll-behavior:smooth}，避免切页时看到「滑上去」的动画
+    return { top: 0, left: 0, behavior: 'instant' };
+  },
+});
+
+// vue-router 在 createRouter 时强制关掉了浏览器原生滚动恢复，这里恢复它
+if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    sessionStorage.setItem(SCROLL_KEY, String(window.scrollY));
+  });
+}
+
+/* 路由切换：全屏加载页。首次导航交给 App.vue 的首屏动画，这里只处理后续跳转 */
+const loader = usePageLoader();
+router.beforeEach((_to, from) => {
+  if (from === START_LOCATION) return;
+  loader.start('routing…');
+});
+router.afterEach((_to, from) => {
+  if (from === START_LOCATION) return;
+  loader.done('ready.');
+});
+router.onError(() => loader.done('failed.'));
+
+router.afterEach((to) => {
+  const title = (to.meta.title as string) || 'BitSpark';
+  document.title = `${title} · BitSpark`;
+});
+
+export default router;

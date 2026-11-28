@@ -1,0 +1,61 @@
+<script setup lang="ts">
+import { technologyList } from '@/mock';
+import Panel from '../common/Panel.vue';
+import FaIcon from '../common/FaIcon.vue';
+
+/* 一行 7 个，取 14 个正好排成 7×2，不会剩一个孤零零挂在末行 */
+const items = technologyList.slice(0, 14);
+</script>
+
+<template>
+  <Panel title="技术栈" en="TECH STACK" :padding="false">
+    <div class="study-cloud">
+      <div v-for="item in items" :key="item.name" class="study-icon" :title="item.name">
+        <FaIcon :name="item.icon" :type="item.icon === 'wind' || item.icon === 'database' || item.icon === 'server' ? 'solid' : 'brand'" />
+      </div>
+    </div>
+  </Panel>
+</template>
+
+<style scoped lang="scss">
+.study-cloud {
+  /* 7 列定宽网格：14 个图标正好 7×2 */
+  display: grid;
+  grid-template-columns: repeat(7, 32px);
+  justify-content: center;
+  gap: 14px 10px;
+  align-content: center;
+  padding: 16px 14px;
+}
+
+.study-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  font-size: 14px;
+  color: var(--hud-red);
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+
+  /* 只有 hover 时变色 + 放大，平时完全静止 */
+  &:hover {
+    border-color: var(--hud-red);
+    color: #fff;
+    background-color: var(--hud-red);
+    transform: scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-icon {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+</style>

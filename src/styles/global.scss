@@ -1,0 +1,148 @@
+$color-primary: #e63946;
+$color-border: #26282d;
+$color-black-a: #0c0c0e;
+$color-black-b: #131417;
+$shadow-focus: none;
+
+// 右侧边栏面板公共布局：HUD 硬边，1px 细线 + 纯深色底，无圆角无阴影
+.panel {
+  border-radius: 0;
+  background: var(--color-surface);
+  box-shadow: none;
+
+  &__header {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 0 16px;
+    /* 固定整数高度：标题 22 + gap 6 + 英文 10 + padding 14/28 = 80px。
+       高度一旦是小数，1px 的 ::after 会落在半像素上被抗锯齿成两行，个别面板看着更粗。 */
+    box-sizing: border-box;
+    height: 80px;
+    padding: 14px 0 28px;
+    transition: none;
+
+    /* 标题下的渐变细线：绝对定位贴底，脱离 flex 流，各面板粗细一致 */
+    &::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgb(230 57 70 / 38%) 16%,
+        rgb(230 57 70 / 46%) 50%,
+        rgb(230 57 70 / 38%) 84%,
+        transparent
+      );
+    }
+
+    > img {
+      width: 30px;
+      height: 1.25rem;
+    }
+  }
+
+  /* 标题行：括号 + 中文，插槽内容绝对定位在右侧，不挤占居中 */
+  &__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  /* 中文标题：[ 热门文章 ]，方括号用主色，字距拉开 */
+  &__title {
+    flex: 1 1 auto;
+    font-family: 'PingFang', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    /* 22px 整数行高，避免 1.35 倍产生 21.6px 小数高度 */
+    line-height: 22px;
+    color: var(--hud-white);
+    text-align: center;
+    letter-spacing: 0.18em;
+    text-indent: 0.18em;
+  }
+
+  &__brk {
+    margin: 0 9px;
+    font-size: 18px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: $color-primary;
+  }
+
+  /* 英文副标题：MISSION CONTROL 那种全大写、宽字距的主色小字 */
+  &__en {
+    width: 100%;
+    font-family: 'PingFang', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    /* 10px/10px 整数，避免 9.5px 小数参与 header 高度计算 */
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 10px;
+    color: $color-primary;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.32em;
+    /* 末字后面也会多出一个字距，用缩进抵回来才是真居中 */
+    text-indent: 0.32em;
+    opacity: 0.9;
+  }
+}
+
+.form-control {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid $color-border;
+  border-radius: 0;
+  outline: none;
+  background-color: var(--color-surface);
+  color: var(--color-foreground);
+  font-family: 'PingFang', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: $color-primary !important;
+  }
+
+  &:focus {
+    border: 1px solid $color-primary;
+    outline: 1px solid $color-primary;
+    outline-offset: -1px;
+  }
+}
+
+/*
+ * 关于主题切换时的全局降级样式，这里只做「点对点」的冻结。
+ *
+ * 曾经照搬源站写法，切换期间给 <html> 挂 .theme-switching 并声明
+ * `#app * { transition: none !important; animation-play-state: paused !important }`，
+ * 结果这条规则在加上和移除时各要重新匹配一遍整棵子树（首页有 800 个星点），
+ * 单次 class 变更就会阻塞主线程 130~190ms，手机端肉眼可见地一顿。
+ *
+ * 但完全不降级也不行：主题切换那 1 秒里，全屏 canvas 要逐帧混合合成，
+ * 首页同时还有 800 个 preserve-3d 星点的旋转在跑。
+ * 桌面 GPU 无所谓，手机上两者抢同一块填充率，canvas 必然掉帧。
+ *
+ * 所以这里只冻结「代价最高的一个」，选择器只有一级祖先 + 一个类，
+ * 匹配成本可以忽略，不会重演通配符那次的阻塞。
+ *   - .starry__stars：内部 800 个 3D 星点，无法被缓存为单张纹理
+ * 冻结后它变成静态层，合成器可以整层缓存，把 GPU 全让给 canvas。
+ * 底部信息条是纯 transform 动画，走合成层，无需冻结。
+ *
+ * html.perf-lite 是 ?perf=1 诊断面板的对比开关，复用同一套规则。
+ */
+html.is-theme-transitioning,
+html.perf-lite {
+  .starry__stars {
+    animation-play-state: paused !important;
+  }
+}

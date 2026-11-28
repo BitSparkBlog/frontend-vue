@@ -1,0 +1,346 @@
+/* ------------------------------------------------------------------
+ * 通用响应结构（对齐源站 src/types/app/response）
+ * ------------------------------------------------------------------ */
+export interface Paginate<T> {
+  records: T[];
+  total: number;
+  size: number;
+  current: number;
+  pages: number;
+}
+
+export interface FilterData {
+  key: string;
+  value: string | number;
+  label?: string;
+}
+
+/* ------------------------------------------------------------------
+ * 文章
+ * ------------------------------------------------------------------ */
+export interface ArticleConfig {
+  type?: string;
+  status?: string;
+  cover?: string;
+  top?: boolean;
+  [key: string]: unknown;
+}
+
+export interface Article {
+  id: number;
+  title: string;
+  abstract?: string;
+  content?: string;
+  cover?: string;
+  createTime: string;
+  updateTime?: string;
+  cateList?: Cate[];
+  tagList?: Tag[];
+  config?: ArticleConfig;
+  readCount?: number;
+  likeCount?: number;
+  shareCount?: number;
+  commentCount?: number;
+  isEncrypt?: boolean;
+  password?: string;
+}
+
+export interface Cate {
+  id: number;
+  name: string;
+  url?: string;
+  icon?: string;
+  description?: string;
+  articleCount?: number;
+  order?: number;
+  children?: Cate[];
+}
+
+export interface Tag {
+  id: number;
+  name: string;
+  color?: string;
+  articleCount?: number;
+}
+
+/* ------------------------------------------------------------------
+ * 评论
+ * ------------------------------------------------------------------ */
+export interface Comment {
+  id: number;
+  content: string;
+  createTime: string;
+  avatar?: string;
+  nickname: string;
+  email?: string;
+  site?: string;
+  address?: string;
+  browser?: string;
+  system?: string;
+  articleId?: number;
+  parentId?: number | null;
+  likeCount?: number;
+  children?: Comment[];
+}
+
+/* ------------------------------------------------------------------
+ * 相册
+ * ------------------------------------------------------------------ */
+export interface Album {
+  id: number;
+  name: string;
+  cover?: string;
+  description?: string;
+  createTime?: string;
+  photoCount?: number;
+  photos?: Photo[];
+}
+
+export interface Photo {
+  id: number;
+  url: string;
+  title?: string;
+  description?: string;
+  width?: number;
+  height?: number;
+}
+
+/* ------------------------------------------------------------------
+ * 留言墙
+ * ------------------------------------------------------------------ */
+export interface Wall {
+  id: number;
+  content: string;
+  name: string;
+  avatar?: string;
+  color?: number;
+  createTime: string;
+  site?: string;
+  address?: string;
+}
+
+/* ------------------------------------------------------------------
+ * 闪念 / 说说
+ * ------------------------------------------------------------------ */
+export interface RecordItem {
+  id: number;
+  content: string;
+  createTime: string;
+  images?: string[];
+  mood?: string;
+  location?: string;
+  likeCount?: number;
+  commentCount?: number;
+  comments?: RecordComment[];
+}
+
+export interface RecordComment {
+  id: number;
+  nickname: string;
+  avatar?: string;
+  content: string;
+  createTime: string;
+}
+
+/* ------------------------------------------------------------------
+ * 友链
+ * ------------------------------------------------------------------ */
+export interface Web {
+  id: number;
+  name: string;
+  url: string;
+  avatar?: string;
+  description?: string;
+  email?: string;
+}
+
+/* ------------------------------------------------------------------
+ * 赞助
+ * ------------------------------------------------------------------ */
+export interface SponsorTier {
+  id: number;
+  name: string;
+  price: string;
+  amount: number;
+  color: string;
+  icon: string;
+  desc: string;
+  rights: string[];
+  hot?: boolean;
+}
+
+export interface SponsorRecord {
+  id: number;
+  name: string;
+  avatar?: string;
+  amount: number;
+  tier: string;
+  time: string;
+  message?: string;
+}
+
+export interface BrandPartner {
+  id: number;
+  name: string;
+  logo: string;
+  url?: string;
+}
+
+/* ------------------------------------------------------------------
+ * 足迹
+ * ------------------------------------------------------------------ */
+export interface Footprint {
+  id: number;
+  title: string;
+  description?: string;
+  address: string;
+  longitude: number;
+  latitude: number;
+  cover?: string;
+  images?: string[];
+  createTime: string;
+}
+
+/* ------------------------------------------------------------------
+ * 里程碑
+ * ------------------------------------------------------------------ */
+export interface Milestone {
+  id: number;
+  title: string;
+  date: string;
+  description?: string;
+  tag?: string;
+  icon?: string;
+  color?: string;
+  images?: string[];
+}
+
+/* ------------------------------------------------------------------
+ * 装备
+ * ------------------------------------------------------------------ */
+export interface Equipment {
+  id: number;
+  name: string;
+  description?: string;
+  price: number;
+  cover?: string;
+  color?: string;
+  category?: string;
+  buyTime?: string;
+}
+
+/* ------------------------------------------------------------------
+ * 鱼塘（RSS 聚合）
+ * ------------------------------------------------------------------ */
+export interface Rss {
+  id: number;
+  title: string;
+  link: string;
+  author?: string;
+  avatar?: string;
+  cover?: string;
+  description?: string;
+  createTime: string;
+  source?: string;
+}
+
+/* ------------------------------------------------------------------
+ * 回声（评论聚合）
+ * ------------------------------------------------------------------ */
+export interface Echo {
+  id: number;
+  nickname: string;
+  avatar?: string;
+  content: string;
+  articleTitle?: string;
+  articleId?: number;
+  createTime: string;
+  tone?: number;
+}
+
+/* ------------------------------------------------------------------
+ * 简历
+ * ------------------------------------------------------------------ */
+export interface Resume {
+  personalInfo: {
+    name: string;
+    title: string;
+    age: string;
+    location: string;
+    avatar: string;
+    contact: { phone: string; email: string; github: string };
+  };
+  advantages: string[];
+  links: { github?: string; csdn?: string; blog?: string };
+  skills: string[];
+  workExperience: {
+    company: string;
+    position: string;
+    period: string;
+    responsibilities: string[];
+  }[];
+  projects: {
+    name: string;
+    role: string;
+    period: string;
+    description?: string[];
+    techStack?: string | { frontend?: string; backend?: string; deployment?: string };
+    highlights?: string[];
+    challenges?: string[];
+    achievements?: string[];
+    repositories?: { name?: string; url?: string }[];
+  }[];
+  education: {
+    school: string;
+    major: string;
+    degree: string;
+    period: string;
+    achievements: string[];
+  };
+}
+
+/* ------------------------------------------------------------------
+ * 站长信息 / 站点配置
+ * ------------------------------------------------------------------ */
+/** 备案条目：icp = 工信部备案，police = 公安联网备案 */
+export interface BeianItem {
+  type: 'icp' | 'police';
+  /** 备案号文本，如「豫ICP备2025137014号」 */
+  label: string;
+  /** 点击跳转的官方查询地址 */
+  url: string;
+  /** 悬停提示 */
+  title?: string;
+}
+
+export interface WebConfig {
+  name: string;
+  title: string;
+  subtitle: string;
+  logo: string;
+  logoDark: string;
+  avatar: string;
+  /** 职业身份标签，如「全栈开发者」 */
+  role: string;
+  /** 所在地，如「河南 · 中国」 */
+  location: string;
+  /** 联系邮箱 */
+  email: string;
+  /** 站长简介，卡片内两行截断 */
+  bio: string;
+  footer: string;
+  /** 备案信息（工信部备案 / 公安备案） */
+  beian: BeianItem[];
+  powered: string;
+  social: { name: string; url: string; icon: string }[];
+}
+
+export interface Statis {
+  articleCount: number;
+  commentCount: number;
+  cateCount: number;
+  friendCount: number;
+  tagCount: number;
+  totalWords: number;
+  runDays: number;
+}

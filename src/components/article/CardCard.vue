@@ -1,0 +1,113 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { Article } from '@/types';
+import { dayFormat } from '@/utils/dayFormat';
+import FaIcon from '@/components/common/FaIcon.vue';
+
+const props = defineProps<{ article: Article }>();
+
+const fullDate = computed(() => dayFormat(props.article.createTime));
+/** 参考图底部第一项是红色分类名 */
+const category = computed(() => props.article.cateList?.[0]?.name ?? '未分类');
+</script>
+
+<template>
+  <!--
+    长条文字卡（参考图）：标题 / 摘要 / 分类+时间+浏览量。
+    整卡是链接（meta 里没有其它链接，不会嵌套 <a>），四角都可点。
+  -->
+  <RouterLink :to="`/article/${article.id}`" class="post-card">
+    <h3 class="post-card__title">{{ article.title }}</h3>
+
+    <p class="post-card__desc">{{ article.abstract }}</p>
+
+    <div class="post-card__meta">
+      <span class="post-card__cate">{{ category }}</span>
+      <span class="post-card__stat">
+        <FaIcon name="clock" size="11px" />
+        {{ fullDate }}
+      </span>
+      <span class="post-card__stat">
+        <FaIcon name="eye" size="11px" />
+        {{ article.readCount }}
+      </span>
+    </div>
+  </RouterLink>
+</template>
+
+<style scoped lang="scss">
+.post-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 118px;
+  padding: 22px 40px;
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  background-color: var(--hud-panel);
+  font-family: var(--hud-font);
+  /* HUD 规范：hover 只提亮边框与标题，禁止缩放/阴影 */
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--hud-red);
+    background-color: var(--hud-panel-2);
+
+    .post-card__title {
+      color: var(--hud-red);
+    }
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--hud-white);
+    transition: color 0.2s ease;
+  }
+
+  &__desc {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--hud-sub);
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    margin-top: auto;
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  &__cate {
+    color: var(--hud-red);
+    font-weight: 600;
+  }
+
+  &__stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--hud-sub);
+  }
+}
+
+@media (max-width: 640px) {
+  .post-card {
+    gap: 8px;
+    padding: 18px 20px;
+
+    &__title {
+      font-size: 15px;
+    }
+  }
+}
+</style>

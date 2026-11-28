@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="BitSpark · Vue3 + Vite 构建（静态虚拟数据）" />
+    <title>BitSpark</title>
+    <style>
+      /* 预置主题变量，避免首屏闪烁 */
+      :root {
+        --color-primary: #e63946;
+        --color-foreground: #26282d;
+        --color-surface: #ffffff;
+        --color-background: #e8e8e8;
+        --color-border: #dcdce1;
+        /* 次要文字灰：默认 gray-400 白底仅 2.54:1，提到 4.97:1 达标 */
+        --color-gray-400: #667085;
+        /* 网页背景点阵粒子颜色 */
+        --hud-dot: #d8d8d8;
+      }
+      html.dark {
+        --color-foreground: #e8e8e8;
+        --color-surface: #131417;
+        --color-background: #0c0c0e;
+        --color-border: #26282d;
+        --color-gray-400: #9ca3af;
+        --hud-dot: #1a1a1c;
+      }
+      body {
+        margin: 0;
+        background-color: var(--color-background);
+        background-image: radial-gradient(circle, var(--hud-dot) 1px, transparent 1px);
+        background-size: 22px 22px;
+      }
+      #app:empty::after {
+        content: '';
+        display: block;
+        height: 100vh;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('config_storage');
+          var isDark = false;
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var state = parsed && parsed.state ? parsed.state : parsed;
+            if (state && typeof state.isDark === 'boolean') isDark = state.isDark;
+          }
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

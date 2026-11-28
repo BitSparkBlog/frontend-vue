@@ -1,0 +1,26 @@
+import { createApp } from 'vue';
+import { createPinia } from 'pinia';
+import App from './App.vue';
+import router from './router';
+import { revealDirective } from './directives/reveal';
+import { useConfigStore } from './stores/config';
+
+import 'remixicon/fonts/remixicon.css';
+import '@fortawesome/fontawesome-free/css/all.min.css';
+import './styles/tailwind.css';
+import './styles/global.scss';
+import './styles/index.scss';
+// HUD 设计系统最后加载：规范 token 与硬边规则优先于旧主题样式
+import './styles/hud.scss';
+
+const app = createApp(App);
+
+app.use(createPinia());
+app.use(router);
+app.directive('reveal', revealDirective);
+
+// 应用持久化的主题
+const config = useConfigStore();
+config.applyTheme();
+
+app.mount('#app');

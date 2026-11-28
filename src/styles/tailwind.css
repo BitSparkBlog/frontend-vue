@@ -1,0 +1,117 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* 全站字体：苹方（PingFang），见 index.scss 的 @font-face */
+  --font-sans: 'PingFang', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+  /* HUD 规范 §1：黑白红主色；浅色模式为浅底深字，深色模式在 .dark 下覆盖 */
+  --color-primary: #e63946;
+  --color-foreground: #26282d;
+  --color-surface: #ffffff;
+  --color-background: #e8e8e8;
+  --color-black-a: #e8e8e8;
+  --color-black-b: #ffffff;
+  --color-border: #dcdce1;
+
+  /*
+   * 覆盖 Tailwind 默认 gray-400（#9ca3af 白底仅 2.54:1，不达 WCAG AA 4.5）。
+   * 站内 60+ 处次要文字用 text-gray-400，浅色底统一提到 #667085（白底 4.97 / 灰底 4.53 达标）。
+   * 深色下 gray-400 在下方 .dark 块恢复原值，深底对比度本就充足，不受影响。
+   */
+  --color-gray-400: #667085;
+
+  /* HUD 规范 §7：无圆角 */
+  --radius-control: 0px;
+  --radius-inner: 0px;
+  --radius-card: 0px;
+  --radius-panel: 0px;
+  --radius-box: 0px;
+
+  /* HUD 规范：禁止柔和阴影，面板靠 1px 硬线区分 */
+  --shadow-panel: none;
+
+  --breakpoint-xs: 400px;
+
+  --default-transition-duration: 300ms;
+}
+
+/* 深色模式：HUD 深色底 */
+.dark {
+  --color-foreground: #e8e8e8;
+  --color-surface: #131417;
+  --color-background: #0c0c0e;
+  --color-black-a: #0c0c0e;
+  --color-black-b: #131417;
+  --color-border: #26282d;
+  --shadow-panel: none;
+  /* 深底上 gray-400 保持原亮度（7.25:1），不用浅色那档加深值 */
+  --color-gray-400: #9ca3af;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
+}
+
+/* HUD 规范 §3：版心 900px，水平留白由版心自己管 */
+.container-page {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+/*
+ * 移动端：版心不再留边，卡片、轮播、封面直接铺到屏幕边缘。
+ *
+ * 之前每页各写一个 px-4，撑出的 16px 灰底会把白色卡片框成一条「相框」，
+ * 屏幕只有 390px 时这部分灰色占了近 8% 的横向空间，页面看着不饱满。
+ * 内边距改由内容块自己承担（卡片自带 padding），版心只管对齐。
+ */
+@media (max-width: 767px) {
+  .container-page {
+    max-width: none;
+    padding: 10px;
+  }
+}
+
+/* 白名单：顶栏和页脚必须保留留白，否则 logo 和备案文字会顶到屏幕边 */
+.container-page--padded {
+  padding-inline: 1rem;
+}
+
+/*
+ * 二级页统一纵向节奏。
+ *
+ * 之前每个页面各自写 py-8 / py-10 / mt-8，Hero 结束后到首屏内容
+ * 的距离在 88~120px 之间跳，页面之间切换会明显感到「一松一紧」。
+ * 这里把上留白收进一个流式值，下留白统一到 48~64px，
+ * 让每页只有一种呼吸节奏。
+ */
+.page-content {
+  width: 100%;
+  margin-inline: auto;
+  padding-top: clamp(1.5rem, 2.4vw, 2rem);
+  padding-bottom: clamp(3rem, 5vw, 4rem);
+}
+
+/* 与 Hero 负重叠的页面（如数据统计），顶部留白交给重叠量 */
+.page-content--flush {
+  padding-top: 0;
+}
+
+.page-content--wide,
+.page-content--narrow {
+  max-width: 900px;
+}
+
+.page-content--read {
+  max-width: 768px;
+}
