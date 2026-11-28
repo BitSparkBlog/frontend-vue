@@ -110,34 +110,8 @@ const preview = ref<string>('');
         </div>
       </section>
 
-      <div class="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <!-- 性格：左侧 -->
-        <section class="my-panel" v-reveal>
-          <h2 class="my-panel__title"><AppIcon name="brain" class="text-[var(--hud-red)]" /> 性格特征</h2>
-
-          <div class="mb-4 flex items-center gap-4">
-            <img :src="mbti.image" alt="MBTI" class="h-20 w-20 object-cover" />
-            <div>
-              <p class="text-xl font-bold text-[var(--hud-red)]">{{ mbti.type }}</p>
-              <p class="text-xs font-medium text-[var(--hud-text)]">{{ mbti.title }}</p>
-              <p class="mt-1 text-[11px] leading-relaxed text-[var(--hud-sub)]">{{ mbti.desc }}</p>
-            </div>
-          </div>
-
-          <div class="space-y-3">
-            <div v-for="c in characterList" :key="c.name">
-              <div class="mb-1 flex items-center justify-between text-[12px]">
-                <span class="text-[var(--hud-sub)]">{{ c.name }}</span>
-                <span class="font-semibold" :style="{ color: c.color }">{{ c.value }}%</span>
-              </div>
-              <div class="h-1.5 overflow-hidden bg-[var(--hud-line)]">
-                <div class="h-full transition-all duration-700" :style="{ width: `${c.value}%`, backgroundColor: c.color }" />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 右侧：关于我 + 写作日历 -->
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <!-- 左侧：关于我 + 写作日历（两列宽） -->
         <div class="flex flex-col gap-6 lg:col-span-2">
           <!-- 关于我 -->
           <section class="my-panel" v-reveal>
@@ -187,6 +161,32 @@ const preview = ref<string>('');
             <p class="mt-2 text-right text-[11px] text-[var(--hud-sub)]">月份刻度：{{ MONTH_LABELS.join(' / ') }}</p>
           </section>
         </div>
+
+        <!-- 性格：右侧（拉伸至与左侧两块等高） -->
+        <section class="my-panel character-panel" v-reveal>
+          <h2 class="my-panel__title"><AppIcon name="brain" class="text-[var(--hud-red)]" /> 性格特征</h2>
+
+          <div class="mb-4 flex items-center gap-4">
+            <img :src="mbti.image" alt="MBTI" class="h-20 w-20 object-cover" />
+            <div>
+              <p class="text-xl font-bold text-[var(--hud-red)]">{{ mbti.type }}</p>
+              <p class="text-xs font-medium text-[var(--hud-text)]">{{ mbti.title }}</p>
+              <p class="mt-1 text-[11px] leading-relaxed text-[var(--hud-sub)]">{{ mbti.desc }}</p>
+            </div>
+          </div>
+
+          <div class="character-bars">
+            <div v-for="c in characterList" :key="c.name">
+              <div class="mb-1 flex items-center justify-between text-[12px]">
+                <span class="text-[var(--hud-sub)]">{{ c.name }}</span>
+                <span class="font-semibold" :style="{ color: c.color }">{{ c.value }}%</span>
+              </div>
+              <div class="h-1.5 overflow-hidden bg-[var(--hud-line)]">
+                <div class="h-full transition-all duration-700" :style="{ width: `${c.value}%`, backgroundColor: c.color }" />
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- 目标 -->
@@ -459,6 +459,12 @@ const preview = ref<string>('');
   border: 1px solid var(--hud-line);
   background-color: var(--hud-panel);
 
+  /* 性格面板在 lg 下拉伸至与左侧「关于我+写作日历」整列等高 */
+  &.character-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
   &__title {
     display: flex;
     align-items: center;
@@ -470,6 +476,15 @@ const preview = ref<string>('');
     font-weight: 700;
     color: var(--hud-white);
   }
+}
+
+/* 性格条：桌面端占满性格面板剩余高度，纵向均匀分布，与左侧两卡上下齐平 */
+.character-bars {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .goal-card {
