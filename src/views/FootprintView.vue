@@ -94,7 +94,7 @@ function buildOption() {
           period: 3,
           trailLength: 0.28,
           symbol: 'circle',
-          symbolSize: 6,
+          symbolSize: 2,
           color: RED,
         },
         lineStyle: { color: RED, width: 1, opacity: 0, curveness: 0.22 },
