@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import RouteProgress from './components/layout/RouteProgress.vue';
 import TheHeader from './components/layout/TheHeader.vue';
 import TheFooter from './components/layout/TheFooter.vue';
@@ -12,6 +12,9 @@ import PageLoader from './components/common/PageLoader.vue';
 import { usePageLoader } from './composables/usePageLoader';
 
 const router = useRouter();
+const route = useRoute();
+/** superadmin 是独立全屏后台，绕过前台 header/footer/悬浮件 */
+const standalone = computed(() => Boolean(route.meta.standalone));
 const { visible, progress, status, title, start, done } = usePageLoader();
 
 /* 首屏：挂载即点亮，路由就绪后收尾 */
@@ -32,21 +35,23 @@ onMounted(() => {
       />
     </Transition>
     <RouteProgress />
-    <TheHeader />
+    <TheHeader v-if="!standalone" />
 
-    <main class="min-h-[calc(100vh-300px)] flex-1">
-      <RouterView v-slot="{ Component, route }">
+    <main :class="standalone ? 'flex-1' : 'min-h-[calc(100vh-300px)] flex-1'">
+      <RouterView v-slot="{ Component, route: current }">
         <Transition name="page" mode="out-in">
-          <component :is="Component" :key="route.path" />
+          <component :is="Component" :key="current.path" />
         </Transition>
       </RouterView>
     </main>
 
-    <TheFooter />
-    <FloatingBlock />
+    <template v-if="!standalone">
+      <TheFooter />
+      <FloatingBlock />
+      <SearchModal />
+      <PerfHud />
+    </template>
     <ThemeTransition />
-    <SearchModal />
-    <PerfHud />
   </div>
 </template>
 
@@ -70,5 +75,11 @@ onMounted(() => {
 .page-leave-to {
   opacity: 0;
   transform: translateY(-6px);
+}
+
+/* 后台是全屏定高布局，进场位移会撑出滚动条，仅保留淡入 */
+:deep(.admin-shell.page-enter-from),
+:deep(.admin-shell.page-leave-to) {
+  transform: none;
 }
 </style>

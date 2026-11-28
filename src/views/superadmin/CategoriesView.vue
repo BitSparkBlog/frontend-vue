@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue';
+import AppIcon from '@/components/common/AppIcon.vue';
+import AdminPanel from '@/components/admin/AdminPanel.vue';
+import AdminModal from '@/components/admin/AdminModal.vue';
+import { useAdminToast } from '@/composables/useAdminToast';
+import { adminCategories, type AdminCategory } from '@/mock/admin';
+
+const { show } = useAdminToast();
+const rows = ref<AdminCategory[]>([...adminCategories]);
+const keyword = ref('');
+const filtered = computed(() => rows.value.filter((r) => !keyword.value || r.name.includes(keyword.value)));
+
+const dialogOpen = ref(false);
+const editingId = ref<number | null>(null);
+const form = reactive({ name: '', slug: '', desc: '', status: 'active' as 'active' | 'hidden' });
+
+function openCreate() {
+  editingId.value = null;
+  Object.assign(form, { name: '', slug: '', desc: '', status: 'active' });
+  dialogOpen.value = true;
+}
+
+function openEdit(row: AdminCategory) {
+  editingId.value = row.id;
+  Object.assign(form, { name: row.name, slug: row.slug, desc: row.desc, status: row.status });
+  dialogOpen.value = true;
+}
+
+function save() {
+  if (!form.name.trim()) return show('分类名称不能为空');
+  const payload = {
+    name: form.name.trim(),
+    slug: form.slug.trim() || form.name.trim().toLowerCase(),
+    desc: form.desc.trim(),
+    status: form.status,
+  };
+  if (editingId.value !== null) {
+    const target = rows.value.find((r) => r.id === editingId.value);
+    if (target) Object.assign(target, payload);
+    show('分类已更新');
+  } else {
+    rows.value.push({ id: Date.now(), count: 0, ...payload });
+    show('分类已创建');
+  }
+  dialogOpen.value = false;
+}
+
+function toggle(row: AdminCategory) {
+  row.status = row.status === 'active' ? 'hidden' : 'active';
+  show(row.status === 'active' ? '分类已启用' : '分类已隐藏');
+}
+
+function remove(row: AdminCategory) {
+  rows.value = rows.value.filter((r) => r.id !== row.id);
+  show('分类已删除');
+}
+</script>
+
+<template>
+  <div class="admin-page">
+    <header class="admin-page__head">
+      <div>
+        <p class="admin-page__eyebrow">// CONTENT_MODULE [ CATEGORIES ]</p>
+        <h1 class="admin-page__title">分类管理</h1>
+        <p class="admin-page__desc">维护文章分类、别名与展示状态</p>
+      </div>
+      <div class="admin-page__stat">
+        <span>[ {{ rows.length }} ] CATEGORIES</span>
+        <span>[ {{ rows.filter((r) => r.status === 'active').length }} ] ACTIVE</span>
+      </div>
+    </header>
+
+    <AdminPanel title="分类列表" en="CATEGORY_INDEX" :count="filtered.length">
+      <template #actions>
+        <button class="admin-btn admin-btn--sm admin-btn--primary" @click="openCreate">
+          <AppIcon name="ri-add-line" :size="13" /> 新建分类
+        </button>
+      </template>
+
+      <div class="admin-toolbar">
+        <div class="admin-toolbar__search">
+          <AppIcon name="ri-search-line" :size="14" />
+          <input v-model="keyword" class="admin-input" placeholder="搜索分类名称…" />
+        </div>
+      </div>
+
+      <AdminTable
+        :rows="filtered"
+        :columns="[
+          { key: 'no', label: 'NO', width: '52px' },
+          { key: 'name', label: '分类名称', width: '140px' },
+          { key: 'slug', label: '别名 / SLUG', width: '130px' },
+          { key: 'desc', label: '描述' },
+          { key: 'count', label: '文章数', width: '90px' },
+          { key: 'status', label: '状态', width: '88px' },
+          { key: 'actions', label: '操作', width: '110px' },
+        ]"
+      >
+        <template #cell-no="{ row }">
+          <span class="admin-num">{{ String(rows.indexOf(row as AdminCategory) + 1).padStart(2, '0') }}</span>
+        </template>
+        <template #cell-name="{ row }">
+          <span class="admin-truncate" style="font-weight: 600">{{ (row as AdminCategory).name }}</span>
+        </template>
+        <template #cell-slug="{ row }">
+          <span class="admin-mono">/{{ (row as AdminCategory).slug }}</span>
+        </template>
+        <template #cell-desc="{ row }">
+          <span class="admin-mono">{{ (row as AdminCategory).desc || '—' }}</span>
+        </template>
+        <template #cell-count="{ row }">
+          <span class="admin-num">{{ (row as AdminCategory).count }}</span>
+        </template>
+        <template #cell-status="{ row }">
+          <span class="admin-badge" :class="(row as AdminCategory).status === 'active' ? 'admin-badge--ok' : 'admin-badge--off'">
+            {{ (row as AdminCategory).status === 'active' ? '启用' : '隐藏' }}
+          </span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="row-actions">
+            <button class="admin-btn admin-btn--sm admin-btn--icon" title="编辑" @click.stop="openEdit(row as AdminCategory)">
+              <AppIcon name="ri-pencil-line" :size="13" />
+            </button>
+            <button class="admin-btn admin-btn--sm admin-btn--icon" title="切换状态" @click.stop="toggle(row as AdminCategory)">
+              <AppIcon name="ri-toggle-line" :size="13" />
+            </button>
+            <button class="admin-btn admin-btn--sm admin-btn--icon admin-btn--danger" title="删除" @click.stop="remove(row as AdminCategory)">
+              <AppIcon name="ri-delete-bin-line" :size="13" />
+            </button>
+          </div>
+        </template>
+      </AdminTable>
+    </AdminPanel>
+
+    <AdminModal v-model="dialogOpen" :title="editingId ? '编辑分类' : '新建分类'" en="CATEGORY_EDITOR">
+      <div class="admin-form-grid">
+        <label class="admin-field">
+          <span class="admin-field__label">NAME / 分类名称 *</span>
+          <input v-model="form.name" class="admin-input" placeholder="分类名称" />
+        </label>
+        <label class="admin-field">
+          <span class="admin-field__label">SLUG / 别名</span>
+          <input v-model="form.slug" class="admin-input" placeholder="留空自动生成" />
+        </label>
+        <label class="admin-field admin-form-grid--full">
+          <span class="admin-field__label">DESC / 描述</span>
+          <input v-model="form.desc" class="admin-input" placeholder="一句话描述" />
+        </label>
+        <label class="admin-field">
+          <span class="admin-field__label">STATUS / 状态</span>
+          <select v-model="form.status" class="admin-select">
+            <option value="active">启用</option>
+            <option value="hidden">隐藏</option>
+          </select>
+        </label>
+      </div>
+      <template #footer>
+        <button class="admin-btn" @click="dialogOpen = false">取消</button>
+        <button class="admin-btn admin-btn--primary" @click="save">[ 保存 ]</button>
+      </template>
+    </AdminModal>
+  </div>
+</template>
+
+<style scoped lang="scss">
+@import '@/styles/admin-page';
+
+.row-actions {
+  display: flex;
+  gap: 4px;
+}
+</style>

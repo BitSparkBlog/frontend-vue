@@ -1,0 +1,218 @@
+<script setup lang="ts">
+import { reactive } from 'vue';
+import AppIcon from '@/components/common/AppIcon.vue';
+import AdminPanel from '@/components/admin/AdminPanel.vue';
+import { useAdminToast } from '@/composables/useAdminToast';
+import { adminSettings } from '@/mock/admin';
+import type { AdminSettingGroup } from '@/mock/admin';
+
+const { show } = useAdminToast();
+const groups = reactive<AdminSettingGroup[]>(JSON.parse(JSON.stringify(adminSettings)));
+
+function save() {
+  show('配置已保存（本地模拟）');
+}
+
+function reset() {
+  const fresh: AdminSettingGroup[] = JSON.parse(JSON.stringify(adminSettings));
+  groups.splice(0, groups.length, ...fresh);
+  show('已恢复默认配置');
+}
+</script>
+
+<template>
+  <div class="admin-page">
+    <header class="admin-page__head">
+      <div>
+        <p class="admin-page__eyebrow">// SITE_MODULE [ CONFIGURATION ]</p>
+        <h1 class="admin-page__title">系统设置</h1>
+        <p class="admin-page__desc">站点基础信息、展示逻辑与互动策略</p>
+      </div>
+      <div class="admin-page__stat">
+        <span>[ {{ groups.length }} ] GROUPS</span>
+        <span>[ {{ groups.reduce((s, g) => s + g.items.length, 0) }} ] FIELDS</span>
+      </div>
+    </header>
+
+    <div class="settings-grid">
+      <AdminPanel
+        v-for="(group, gi) in groups"
+        :key="group.key"
+        :title="group.label"
+        :en="group.en"
+        :code="`[ ${String(gi + 1).padStart(2, '0')} ]`"
+      >
+        <div class="settings-fields">
+          <label v-for="item in group.items" :key="item.key" class="settings-field">
+            <span class="settings-field__label">
+              {{ item.label }}
+              <i>// {{ item.key }}</i>
+            </span>
+
+            <input
+              v-if="item.type === 'switch'"
+              v-model="item.value"
+              type="checkbox"
+              class="settings-switch"
+            />
+            <input
+              v-else-if="item.type === 'number'"
+              v-model.number="item.value"
+              type="number"
+              class="admin-input"
+            />
+            <textarea
+              v-else-if="item.type === 'textarea'"
+              v-model="item.value as string"
+              class="admin-textarea"
+            />
+            <input
+              v-else
+              v-model="item.value as string"
+              type="text"
+              class="admin-input"
+            />
+
+            <span v-if="item.hint" class="settings-field__hint">{{ item.hint }}</span>
+          </label>
+        </div>
+      </AdminPanel>
+    </div>
+
+    <footer class="settings-save">
+      <span class="settings-save__note">// CHANGES ARE LOCAL ONLY UNTIL API IS CONNECTED</span>
+      <button class="admin-btn" @click="reset">恢复默认</button>
+      <button class="admin-btn admin-btn--primary" @click="save">
+        <AppIcon name="ri-check-line" :size="13" /> [ 保存配置 ]
+      </button>
+    </footer>
+  </div>
+</template>
+
+<style scoped lang="scss">
+@import '@/styles/admin-page';
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.settings-fields {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--hud-text);
+
+    i {
+      font-family: 'SFMono-Regular', Consolas, monospace;
+      font-size: 9px;
+      font-style: normal;
+      font-weight: 400;
+      color: var(--hud-sub);
+    }
+  }
+
+  &__hint {
+    font-size: 10px;
+    color: var(--hud-sub);
+  }
+}
+
+.settings-switch {
+  appearance: none;
+  position: relative;
+  width: 38px;
+  height: 20px;
+  border: 1px solid var(--hud-line-2);
+  background: var(--hud-panel-2);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 12px;
+    height: 12px;
+    background: var(--hud-sub);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+
+  &:checked {
+    border-color: var(--hud-red);
+    background: var(--hud-red);
+
+    &::after {
+      transform: translateX(18px);
+      background: #fff;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hud-red);
+    outline-offset: 2px;
+  }
+}
+
+.settings-save {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--hud-line-2);
+  background: var(--hud-panel);
+
+  &__note {
+    margin-right: auto;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-sub);
+  }
+}
+
+@media (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .settings-save {
+    flex-wrap: wrap;
+
+    &__note {
+      width: 100%;
+      margin-bottom: 4px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-switch,
+  .settings-switch::after {
+    transition: none;
+  }
+}
+</style>

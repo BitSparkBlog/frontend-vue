@@ -110,6 +110,68 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/MyView.vue'),
     meta: { title: '关于我' },
   },
+  /* ---------------- superadmin 独立后台 ---------------- */
+  {
+    path: '/superadmin',
+    component: () => import('@/views/superadmin/SuperadminLayout.vue'),
+    meta: { title: '管理控制台', standalone: true },
+    children: [
+      {
+        path: '',
+        name: 'superadmin-dashboard',
+        component: () => import('@/views/superadmin/DashboardView.vue'),
+        meta: { title: '控制台' },
+      },
+      {
+        path: 'articles',
+        name: 'superadmin-articles',
+        component: () => import('@/views/superadmin/ArticlesView.vue'),
+        meta: { title: '文章管理' },
+      },
+      {
+        path: 'categories',
+        name: 'superadmin-categories',
+        component: () => import('@/views/superadmin/CategoriesView.vue'),
+        meta: { title: '分类管理' },
+      },
+      {
+        path: 'tags',
+        name: 'superadmin-tags',
+        component: () => import('@/views/superadmin/TagsView.vue'),
+        meta: { title: '标签管理' },
+      },
+      {
+        path: 'comments',
+        name: 'superadmin-comments',
+        component: () => import('@/views/superadmin/CommentsView.vue'),
+        meta: { title: '评论管理' },
+      },
+      {
+        path: 'messages',
+        name: 'superadmin-messages',
+        component: () => import('@/views/superadmin/MessagesView.vue'),
+        meta: { title: '留言管理' },
+      },
+      {
+        path: 'albums',
+        name: 'superadmin-albums',
+        component: () => import('@/views/superadmin/AlbumsView.vue'),
+        meta: { title: '相册管理' },
+      },
+      {
+        path: 'links',
+        name: 'superadmin-links',
+        component: () => import('@/views/superadmin/LinksView.vue'),
+        meta: { title: '友链管理' },
+      },
+      {
+        path: 'settings',
+        name: 'superadmin-settings',
+        component: () => import('@/views/superadmin/SettingsView.vue'),
+        meta: { title: '系统设置' },
+      },
+    ],
+  },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

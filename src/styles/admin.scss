@@ -1,0 +1,257 @@
+/* ==========================================================================
+ * superadmin 后台通用原子类
+ * 延续全站 HUD 规范：1px 硬边、无圆角阴影、方括号读数、等宽标签。
+ * 仅作用于 .admin-shell 作用域内，避免污染前台。
+ * ========================================================================== */
+
+.admin-shell {
+  /* ---------- 按钮 ---------- */
+  .admin-btn {
+    display: inline-flex;
+    min-height: 30px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 12px;
+    border: 1px solid var(--hud-line-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    color: var(--hud-text);
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+
+    &:hover:not(:disabled),
+    &:focus-visible:not(:disabled) {
+      outline: none;
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    &--primary {
+      border-color: var(--hud-red);
+      color: #fff;
+      background: var(--hud-red);
+
+      &:hover:not(:disabled),
+      &:focus-visible:not(:disabled) {
+        color: var(--hud-red);
+        background: transparent;
+      }
+    }
+
+    &--danger {
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+
+      &:hover:not(:disabled),
+      &:focus-visible:not(:disabled) {
+        color: #fff;
+        background: var(--hud-red);
+      }
+    }
+
+    &--sm {
+      min-height: 24px;
+      padding: 0 8px;
+      font-size: 10px;
+    }
+
+    &--icon {
+      width: 30px;
+      min-height: 30px;
+      padding: 0;
+    }
+  }
+
+  /* ---------- 表单 ---------- */
+  .admin-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &__label {
+      font-family: 'SFMono-Regular', Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--hud-sub);
+    }
+
+    &__hint {
+      font-size: 10px;
+      color: var(--hud-sub);
+    }
+  }
+
+  .admin-input,
+  .admin-select,
+  .admin-textarea {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--hud-line-2);
+    border-radius: 0;
+    background: transparent;
+    color: var(--hud-text);
+    font-family: var(--hud-font);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.15s ease;
+
+    &::placeholder {
+      color: var(--hud-sub);
+      opacity: 0.7;
+    }
+
+    &:focus {
+      border-color: var(--hud-red);
+    }
+  }
+
+  .admin-textarea {
+    min-height: 80px;
+    resize: vertical;
+    line-height: 1.6;
+  }
+
+  .admin-select {
+    appearance: none;
+    padding-right: 26px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--hud-sub) 50%),
+      linear-gradient(135deg, var(--hud-sub) 50%, transparent 50%);
+    background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+
+    option {
+      background: var(--hud-panel);
+      color: var(--hud-text);
+    }
+  }
+
+  .admin-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+
+    &--full {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ---------- 状态徽章 ---------- */
+  .admin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border: 1px solid var(--hud-line-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    color: var(--hud-sub);
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 5px;
+      height: 5px;
+      background: currentColor;
+    }
+
+    &--ok {
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+
+    &--warn {
+      border-color: var(--hud-sub);
+      color: var(--hud-text);
+    }
+
+    &--off {
+      opacity: 0.6;
+    }
+  }
+
+  /* ---------- 工具栏 ---------- */
+  .admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--hud-line);
+
+    &__search {
+      position: relative;
+      flex: 1 1 200px;
+      max-width: 280px;
+
+      .admin-input {
+        padding-left: 30px;
+      }
+
+      > i,
+      > svg {
+        position: absolute;
+        top: 50%;
+        left: 9px;
+        transform: translateY(-50%);
+        color: var(--hud-sub);
+        pointer-events: none;
+      }
+    }
+
+    &__right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+  }
+
+  /* ---------- 通用读数 ---------- */
+  .admin-mono {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    color: var(--hud-sub);
+  }
+
+  .admin-num {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--hud-red);
+  }
+
+  .admin-truncate {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-clamp-2 {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-shell .admin-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-shell .admin-toolbar__right {
+    width: 100%;
+    margin-left: 0;
+  }
+}

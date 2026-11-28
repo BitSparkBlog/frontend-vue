@@ -1,0 +1,589 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import AppIcon from '@/components/common/AppIcon.vue';
+import { useConfigStore } from '@/stores/config';
+import { useAdminToast } from '@/composables/useAdminToast';
+
+const { message: toastMessage, visible: toastVisible } = useAdminToast();
+
+const route = useRoute();
+const config = useConfigStore();
+const drawerOpen = ref(false);
+
+interface NavItem {
+  path: string;
+  label: string;
+  en: string;
+  icon: string;
+}
+interface NavGroup {
+  label: string;
+  en: string;
+  items: NavItem[];
+}
+
+const PREFIX = '/superadmin';
+const navGroups: NavGroup[] = [
+  {
+    label: '概览',
+    en: 'OVERVIEW',
+    items: [{ path: PREFIX, label: '控制台', en: 'DASHBOARD', icon: 'ri-dashboard-line' }],
+  },
+  {
+    label: '内容管理',
+    en: 'CONTENT',
+    items: [
+      { path: `${PREFIX}/articles`, label: '文章管理', en: 'ARTICLES', icon: 'ri-file-list-3-line' },
+      { path: `${PREFIX}/categories`, label: '分类管理', en: 'CATEGORIES', icon: 'ri-folder-line' },
+      { path: `${PREFIX}/tags`, label: '标签管理', en: 'TAGS', icon: 'ri-price-tag-3-line' },
+    ],
+  },
+  {
+    label: '互动管理',
+    en: 'ENGAGEMENT',
+    items: [
+      { path: `${PREFIX}/comments`, label: '评论管理', en: 'COMMENTS', icon: 'ri-chat-3-line' },
+      { path: `${PREFIX}/messages`, label: '留言管理', en: 'MESSAGES', icon: 'ri-message-3-line' },
+    ],
+  },
+  {
+    label: '站点管理',
+    en: 'SITE',
+    items: [
+      { path: `${PREFIX}/albums`, label: '相册管理', en: 'ALBUMS', icon: 'ri-image-2-line' },
+      { path: `${PREFIX}/links`, label: '友链管理', en: 'LINKS', icon: 'ri-link' },
+      { path: `${PREFIX}/settings`, label: '系统设置', en: 'SETTINGS', icon: 'ri-settings-3-line' },
+    ],
+  },
+];
+
+const currentTitle = computed(() => (route.meta.title as string) ?? '控制台');
+const pendingCount = computed(() => 3);
+
+watch(
+  () => route.fullPath,
+  () => {
+    drawerOpen.value = false;
+  }
+);
+</script>
+
+<template>
+  <div class="admin-shell">
+    <!-- 移动端遮罩 -->
+    <div v-if="drawerOpen" class="admin-shell__scrim" @click="drawerOpen = false" />
+
+    <!-- 左侧导航 -->
+    <aside class="admin-side" :class="{ 'is-open': drawerOpen }">
+      <div class="admin-side__brand">
+        <div class="admin-side__logo">BS<span>//</span>ADMIN</div>
+        <div class="admin-side__sub">SUPERUSER CONTROL CENTER</div>
+        <button class="admin-side__close" aria-label="关闭菜单" @click="drawerOpen = false">
+          <AppIcon name="ri-close-line" :size="14" />
+        </button>
+      </div>
+
+      <nav class="admin-side__nav" aria-label="后台导航">
+        <div v-for="(group, gi) in navGroups" :key="group.en" class="admin-side__group">
+          <div class="admin-side__group-head">
+            <span class="admin-side__group-no">[ {{ String(gi + 1).padStart(2, '0') }} ]</span>
+            <span>{{ group.label }}</span>
+            <span class="admin-side__group-en">// {{ group.en }}</span>
+          </div>
+          <RouterLink
+            v-for="(item, ii) in group.items"
+            :key="item.path"
+            :to="item.path"
+            class="admin-side__link"
+            :class="{ 'is-active': route.path === item.path }"
+          >
+            <span class="admin-side__idx">{{ String(ii + 1).padStart(2, '0') }}</span>
+            <AppIcon :name="item.icon" :size="15" />
+            <span class="admin-side__label">{{ item.label }}</span>
+            <span class="admin-side__en">{{ item.en }}</span>
+            <span v-if="item.en === 'COMMENTS' && pendingCount" class="admin-side__dot">{{ pendingCount }}</span>
+          </RouterLink>
+        </div>
+      </nav>
+
+      <div class="admin-side__foot">
+        <div class="admin-side__status">
+          <span class="admin-side__pulse" />
+          SYSTEM ONLINE
+          <span class="admin-side__version">v2.6.0</span>
+        </div>
+        <RouterLink to="/" class="admin-side__back">
+          <AppIcon name="ri-arrow-left-s-line" :size="13" />
+          返回前台
+        </RouterLink>
+      </div>
+    </aside>
+
+    <!-- 主区 -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <button class="admin-topbar__menu" aria-label="打开菜单" @click="drawerOpen = true">
+          <AppIcon name="ri-menu-line" :size="18" />
+        </button>
+        <div class="admin-topbar__crumb">
+          <span class="admin-topbar__root">SUPERADMIN</span>
+          <AppIcon name="ri-arrow-right-s-line" :size="12" />
+          <span class="admin-topbar__current">{{ currentTitle }}</span>
+          <span class="admin-topbar__code">// {{ route.name }}</span>
+        </div>
+        <div class="admin-topbar__right">
+          <RouterLink to="/" class="admin-topbar__icon" title="查看站点">
+            <AppIcon name="ri-arrow-right-up-line" :size="16" />
+          </RouterLink>
+          <button class="admin-topbar__icon admin-topbar__bell" title="待处理事项">
+            <AppIcon name="ri-notification-3-line" :size="16" />
+            <i v-if="pendingCount">{{ pendingCount }}</i>
+          </button>
+          <button
+            class="admin-topbar__icon"
+            :title="config.isDark ? '切换浅色' : '切换深色'"
+            @click="config.toggleDark()"
+          >
+            <AppIcon :name="config.isDark ? 'ri-sun-line' : 'ri-moon-line'" :size="16" />
+          </button>
+          <div class="admin-topbar__user">
+            <span class="admin-topbar__avatar">S</span>
+            <span class="admin-topbar__name">Sam</span>
+            <span class="admin-topbar__role">[ ROOT ]</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <RouterView v-slot="{ Component, route: current }">
+          <Transition name="admin-page" mode="out-in">
+            <component :is="Component" :key="current.path" />
+          </Transition>
+        </RouterView>
+      </main>
+    </div>
+
+    <!-- 全局操作反馈 -->
+    <Transition name="admin-toast">
+      <div v-if="toastVisible" class="admin-toast" role="status">
+        <span>[ OK ]</span> {{ toastMessage }}
+      </div>
+    </Transition>
+  </div>
+</template>
+
+<style scoped lang="scss">
+$side-width: 232px;
+
+.admin-shell {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--hud-bg);
+  color: var(--hud-text);
+  font-family: var(--hud-font);
+
+  &__scrim {
+    position: fixed;
+    z-index: 70;
+    inset: 0;
+    background: rgb(0 0 0 / 55%);
+  }
+}
+
+.admin-side {
+  position: relative;
+  z-index: 80;
+  display: flex;
+  width: $side-width;
+  flex: none;
+  flex-direction: column;
+  border-right: 1px solid var(--hud-line-2);
+  background: var(--hud-panel);
+
+  &__brand {
+    position: relative;
+    padding: 18px 16px 16px;
+    border-bottom: 1px solid var(--hud-line-2);
+  }
+
+  &__logo {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--hud-white);
+
+    span {
+      margin: 0 6px;
+      color: var(--hud-red);
+    }
+  }
+
+  &__sub {
+    margin-top: 5px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+
+  &__close {
+    position: absolute;
+    top: 12px;
+    right: 10px;
+    display: none;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hud-red);
+    color: var(--hud-red);
+  }
+
+  &__nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+
+  &__group {
+    margin-bottom: 10px;
+  }
+
+  &__group-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--hud-text);
+  }
+
+  &__group-no {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-red);
+  }
+
+  &__group-en {
+    margin-left: auto;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-weight: 400;
+    color: var(--hud-sub);
+  }
+
+  &__link {
+    position: relative;
+    display: flex;
+    min-height: 34px;
+    align-items: center;
+    gap: 9px;
+    padding: 0 14px 0 16px;
+    border-left: 2px solid transparent;
+    color: var(--hud-sub);
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      color: var(--hud-text);
+      background: var(--hud-panel-2);
+    }
+
+    &.is-active {
+      border-left-color: var(--hud-red);
+      color: var(--hud-red);
+      background: var(--hud-panel-2);
+      font-weight: 700;
+    }
+  }
+
+  &__idx {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    opacity: 0.7;
+  }
+
+  &__label {
+    font-size: 12.5px;
+  }
+
+  &__en {
+    margin-left: auto;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 8px;
+    letter-spacing: 0.04em;
+    opacity: 0.55;
+  }
+
+  &__dot {
+    display: inline-flex;
+    min-width: 16px;
+    height: 16px;
+    align-items: center;
+    justify-content: center;
+    background: var(--hud-red);
+    color: #fff;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+  }
+
+  &__foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--hud-line-2);
+  }
+
+  &__status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    color: var(--hud-sub);
+  }
+
+  &__pulse {
+    width: 6px;
+    height: 6px;
+    background: var(--hud-red);
+  }
+
+  &__version {
+    margin-left: auto;
+  }
+
+  &__back {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 11px;
+    font-size: 11px;
+    color: var(--hud-sub);
+
+    &:hover {
+      color: var(--hud-red);
+    }
+  }
+}
+
+.admin-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.admin-topbar {
+  display: flex;
+  height: 52px;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--hud-line-2);
+  background: var(--hud-panel);
+
+  &__menu {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--hud-text);
+  }
+
+  &__crumb {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  &__root {
+    color: var(--hud-sub);
+  }
+
+  &__current {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--hud-white);
+  }
+
+  &__code {
+    color: var(--hud-red);
+  }
+
+  &__right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  &__icon {
+    position: relative;
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hud-line-2);
+    color: var(--hud-sub);
+    transition: border-color 0.15s ease, color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+
+    i {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      display: inline-flex;
+      min-width: 14px;
+      height: 14px;
+      align-items: center;
+      justify-content: center;
+      background: var(--hud-red);
+      color: #fff;
+      font-family: 'SFMono-Regular', Consolas, monospace;
+      font-size: 8px;
+      font-style: normal;
+    }
+  }
+
+  &__user {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: 8px;
+    padding-left: 12px;
+    border-left: 1px solid var(--hud-line);
+  }
+
+  &__avatar {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    background: var(--hud-red);
+    color: #fff;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  &__name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--hud-white);
+  }
+
+  &__role {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-red);
+  }
+}
+
+.admin-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px;
+}
+
+.admin-page-enter-active,
+.admin-page-leave-active {
+  transition: opacity 0.18s ease;
+}
+.admin-page-enter-from,
+.admin-page-leave-to {
+  opacity: 0;
+}
+
+.admin-toast {
+  position: fixed;
+  z-index: 700;
+  right: 24px;
+  bottom: 24px;
+  padding: 10px 14px;
+  border: 1px solid var(--hud-red);
+  background: var(--hud-panel);
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  color: var(--hud-text);
+
+  span {
+    margin-right: 6px;
+    font-weight: 700;
+    color: var(--hud-red);
+  }
+}
+
+.admin-toast-enter-active,
+.admin-toast-leave-active {
+  transition: opacity 0.18s ease;
+}
+.admin-toast-enter-from,
+.admin-toast-leave-to {
+  opacity: 0;
+}
+
+@media (max-width: 900px) {
+  .admin-side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+
+    &.is-open {
+      transform: translateX(0);
+    }
+  }
+
+  .admin-side__close {
+    display: flex;
+  }
+
+  .admin-topbar__menu {
+    display: flex;
+  }
+
+  .admin-content {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-topbar {
+    padding: 0 12px;
+
+    &__code,
+    &__name,
+    &__role,
+    &__user {
+      display: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-side,
+  .admin-page-enter-active,
+  .admin-page-leave-active {
+    transition: none;
+  }
+}
+</style>

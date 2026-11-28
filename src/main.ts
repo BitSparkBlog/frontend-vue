@@ -12,6 +12,8 @@ import './styles/global.scss';
 import './styles/index.scss';
 // HUD 设计系统最后加载：规范 token 与硬边规则优先于旧主题样式
 import './styles/hud.scss';
+// superadmin 后台通用原子类（限定 .admin-shell 作用域）
+import './styles/admin.scss';
 
 const app = createApp(App);
 
