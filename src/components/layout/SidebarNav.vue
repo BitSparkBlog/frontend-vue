@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useRoute } from 'vue-router';
 import { useConfigStore } from '@/stores/config';
 import { cateList, webConfig } from '@/mock';
 import { requestThemeTransition } from '@/utils/themeTransition';
@@ -46,8 +47,15 @@ const navGroups = [
 ];
 
 const drawerEl = ref<HTMLElement | null>(null);
+const scrollEl = ref<HTMLElement | null>(null);
 const closeBtn = ref<HTMLButtonElement | null>(null);
+const route = useRoute();
 let opener: HTMLElement | null = null;
+
+/* 当前路由精确匹配导航项，无对应项（如文章详情）则不高亮 */
+function isActive(path: string) {
+  return route.path === path;
+}
 
 function close() {
   sidebarOpen.value = false;
@@ -78,6 +86,8 @@ watch(sidebarOpen, async (open) => {
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', onKeydown);
     await nextTick();
+    /* 把当前页面对应的选中菜单滚到可视区 */
+    scrollEl.value?.querySelector('.nav-link.is-active')?.scrollIntoView({ block: 'nearest' });
     closeBtn.value?.focus();
   } else {
     document.body.style.overflow = '';
@@ -147,7 +157,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="nav-drawer__scroll">
+        <div ref="scrollEl" class="nav-drawer__scroll">
           <!-- 导航分组：// 编号 HUD 小标题 + 带编号的菜单项 -->
           <section v-for="(group, gi) in navGroups" :key="group.title" class="nav-group">
             <p class="nav-group__label">
@@ -160,6 +170,7 @@ onBeforeUnmount(() => {
               :key="item.path"
               :to="item.path"
               class="nav-link"
+              :class="{ 'is-active': isActive(item.path) }"
               @click="close"
             >
               <span class="nav-link__num">{{ num(gi * 10 + ii + 1) }}</span>
@@ -180,6 +191,7 @@ onBeforeUnmount(() => {
               :key="cate.id"
               :to="`/cate/${cate.id}`"
               class="nav-link"
+              :class="{ 'is-active': isActive(`/cate/${cate.id}`) }"
               @click="close"
             >
               <span class="nav-link__num">{{ num(90 + ci + 1) }}</span>
@@ -438,6 +450,22 @@ onBeforeUnmount(() => {
 
   &:active {
     background-color: rgb(230 57 70 / 18%);
+  }
+
+  /* 当前页面对应的菜单：左侧红条常驻，区别于 hover 的临时态 */
+  &.is-active {
+    border-left-color: var(--hud-red);
+    background-color: rgb(230 57 70 / 10%);
+    color: var(--hud-red) !important;
+
+    .nav-link__num,
+    .nav-link__icon {
+      color: var(--hud-red);
+    }
+
+    .nav-link__text {
+      font-weight: 700;
+    }
   }
 
   &__num {
