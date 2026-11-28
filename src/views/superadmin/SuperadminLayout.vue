@@ -351,7 +351,6 @@ $side-width: 232px;
       border-left-color: var(--hud-red);
       color: var(--hud-red);
       background: var(--hud-panel-2);
-      font-weight: 700;
     }
   }
 
