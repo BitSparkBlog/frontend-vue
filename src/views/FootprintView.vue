@@ -91,10 +91,10 @@ function buildOption() {
         zlevel: 1,
         effect: {
           show: !reduceMotion,
-          period: 5,
+          period: 3,
           trailLength: 0.28,
           symbol: 'circle',
-          symbolSize: 9,
+          symbolSize: 6,
           color: RED,
         },
         lineStyle: { color: RED, width: 1, opacity: 0, curveness: 0.22 },
