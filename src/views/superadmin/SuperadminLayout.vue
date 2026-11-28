@@ -118,13 +118,12 @@ watch(
             <span class="admin-side__group-en">// {{ group.en }}</span>
           </div>
           <RouterLink
-            v-for="(item, ii) in group.items"
+            v-for="item in group.items"
             :key="item.path"
             :to="item.path"
             class="admin-side__link"
             :class="{ 'is-active': route.path === item.path }"
           >
-            <span class="admin-side__idx">{{ String(ii + 1).padStart(2, '0') }}</span>
             <AppIcon :name="item.icon" :size="15" />
             <span class="admin-side__label">{{ item.label }}</span>
             <span class="admin-side__en">{{ item.en }}</span>
@@ -329,12 +328,6 @@ $side-width: 232px;
       background: var(--hud-panel-2);
       font-weight: 700;
     }
-  }
-
-  &__idx {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
-    opacity: 0.7;
   }
 
   &__label {
