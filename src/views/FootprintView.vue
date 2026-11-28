@@ -1,30 +1,137 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import * as echarts from 'echarts/core';
+import { ScatterChart } from 'echarts/charts';
+import { GeoComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+import chinaJson from '@/assets/json/china.json';
 import { footprintList } from '@/mock';
 import { dayFormat } from '@/utils/dayFormat';
+import { useConfigStore } from '@/stores/config';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
 
+echarts.use([ScatterChart, GeoComponent, TooltipComponent, CanvasRenderer]);
+echarts.registerMap('china', chinaJson as never);
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/* ---------------- 坐标示意（按经纬度归一化，非地理地图） ---------------- */
-const BOUNDS = { minLon: 73, maxLon: 135, minLat: 18, maxLat: 54 };
-const nodes = computed(() =>
+/* ---------------- 详情 ---------------- */
+const active = ref<typeof footprintList[number] | null>(null);
+const previewSrc = ref('');
+
+/* ---------------- 中国地图：ECharts + 本地 GeoJSON（纯前端可视化，无地图服务/key） ---------------- */
+const { isDark } = storeToRefs(useConfigStore());
+const mapRef = ref<HTMLElement | null>(null);
+let mapChart: echarts.ECharts | null = null;
+
+const markers = computed(() =>
   footprintList.map((f, i) => ({
     id: f.id,
     no: pad(i + 1),
     title: f.title,
     address: f.address,
-    x: ((f.longitude - BOUNDS.minLon) / (BOUNDS.maxLon - BOUNDS.minLon)) * 100,
-    y: 100 - ((f.latitude - BOUNDS.minLat) / (BOUNDS.maxLat - BOUNDS.minLat)) * 100,
+    date: dayFormat(f.createTime, 'YYYY.MM'),
+    value: [f.longitude, f.latitude],
   }))
 );
 
-const hoverId = ref<number | null>(null);
+function buildOption() {
+  const dark = isDark.value;
+  const RED = dark ? '#ff5964' : '#e63946';
+  const PANEL = dark ? '#131417' : '#ffffff';
+  const LINE = dark ? '#2a2d33' : '#dcdce1';
+  const TEXT = dark ? '#e8e8e8' : '#26282d';
+  const AREA = dark ? '#1a1c20' : '#f3f4f6';
+  const AREA_HOVER = dark ? 'rgba(230,57,70,0.18)' : 'rgba(230,57,70,0.10)';
 
-/* ---------------- 详情 ---------------- */
-const active = ref<typeof footprintList[number] | null>(null);
-const previewSrc = ref('');
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: PANEL,
+      borderColor: LINE,
+      borderWidth: 1,
+      padding: [8, 10],
+      textStyle: { color: TEXT, fontFamily: 'monospace', fontSize: 11 },
+      formatter: (p: { seriesType?: string; data?: { no?: string; title?: string; address?: string; date?: string }; name?: string }) =>
+        p.seriesType === 'scatter' && p.data
+          ? `<b>[ ${p.data.no} ] ${p.data.title}</b><br/>${p.data.date} · ${p.data.address}`
+          : String(p.name ?? ''),
+    },
+    geo: {
+      map: 'china',
+      roam: true,
+      zoom: 1.1,
+      scaleLimit: { min: 1, max: 6 },
+      itemStyle: { areaColor: AREA, borderColor: LINE, borderWidth: 1 },
+      emphasis: {
+        itemStyle: { areaColor: AREA_HOVER, borderColor: RED, borderWidth: 1 },
+        label: { show: false },
+      },
+      select: { disabled: true },
+      label: { show: false },
+    },
+    series: [
+      {
+        type: 'scatter',
+        coordinateSystem: 'geo',
+        symbol: 'rect',
+        symbolSize: 10,
+        itemStyle: { color: RED, borderColor: PANEL, borderWidth: 1 },
+        label: {
+          show: true,
+          position: 'right',
+          distance: 5,
+          formatter: (p: { data?: { no?: string; title?: string } }) => `[${p.data?.no}] ${p.data?.title}`,
+          color: TEXT,
+          fontFamily: 'monospace',
+          fontSize: 10,
+        },
+        labelLayout: { hideOverlap: true },
+        emphasis: {
+          scale: false,
+          itemStyle: { color: PANEL, borderColor: RED, borderWidth: 2 },
+          label: { color: RED, fontWeight: 'bold' },
+        },
+        data: markers.value,
+        zlevel: 1,
+      },
+    ],
+  };
+}
+
+function renderMap() {
+  mapChart?.setOption(buildOption(), true);
+}
+
+function initMap() {
+  if (!mapRef.value) return;
+  mapChart = echarts.init(mapRef.value);
+  mapChart.on('click', (params) => {
+    if (params.seriesType !== 'scatter' || !params.data) return;
+    const id = (params.data as { id: number }).id;
+    active.value = footprintList.find((f) => f.id === id) ?? null;
+  });
+  renderMap();
+}
+
+function onMapResize() {
+  mapChart?.resize();
+}
+
+onMounted(() => {
+  initMap();
+  window.addEventListener('resize', onMapResize, { passive: true });
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onMapResize);
+  mapChart?.dispose();
+  mapChart = null;
+});
+watch(isDark, renderMap);
 </script>
 
 <template>
@@ -40,50 +147,14 @@ const previewSrc = ref('');
 
     <div class="container-page">
       <div class="page-content page-content--wide">
-        <!-- 坐标示意图：HUD 雷达板，非地理地图 -->
+        <!-- 中国地图：ECharts + 本地 GeoJSON -->
         <section class="board hud-frame">
           <header class="board__bar">
             <span class="board__id">// TRACK_GRID</span>
-            <span class="board__count">[ {{ pad(nodes.length) }} NODES ]</span>
+            <span class="board__count">[ {{ pad(footprintList.length) }} SITES / CN ]</span>
           </header>
 
-          <div class="board__canvas">
-            <span class="board__axis board__axis--top">{{ BOUNDS.minLon }}°E — {{ BOUNDS.maxLon }}°E</span>
-            <span class="board__axis board__axis--left">{{ BOUNDS.maxLat }}°N — {{ BOUNDS.minLat }}°N</span>
-            <span class="board__note">坐标示意图 · 非地理地图</span>
-
-            <svg class="board__svg" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
-              <line
-                v-for="(n, i) in nodes"
-                :key="'l' + n.id"
-                :x1="n.x"
-                :y1="n.y * 0.6"
-                :x2="nodes[(i + 1) % nodes.length].x"
-                :y2="nodes[(i + 1) % nodes.length].y * 0.6"
-                stroke="var(--hud-red)"
-                stroke-width="0.16"
-                stroke-dasharray="1 1"
-                opacity="0.35"
-              />
-            </svg>
-
-            <button
-              v-for="n in nodes"
-              :key="n.id"
-              class="board__node"
-              :class="{ 'is-hover': hoverId === n.id }"
-              :style="{ left: `${n.x}%`, top: `${n.y * 0.6 + 12}%` }"
-              :aria-label="n.address"
-              @mouseenter="hoverId = n.id"
-              @mouseleave="hoverId = null"
-              @focus="hoverId = n.id"
-              @blur="hoverId = null"
-              @click="active = footprintList.find((f) => f.id === n.id) ?? null"
-            >
-              <span class="board__dot" />
-              <span class="board__label"><span class="board__no">[ {{ n.no }} ]</span> {{ n.address }}</span>
-            </button>
-          </div>
+          <div ref="mapRef" class="board__canvas" role="img" aria-label="中国足迹地图，点击坐标点查看详情" />
         </section>
 
         <!-- 旅行记录 -->
@@ -195,7 +266,7 @@ const previewSrc = ref('');
   }
 }
 
-/* 坐标示意板 */
+/* 地图板 */
 .board {
   border: 1px solid var(--hud-line);
   background-color: var(--hud-panel);
@@ -221,92 +292,11 @@ const previewSrc = ref('');
   }
 
   &__canvas {
-    position: relative;
-    height: 340px;
+    width: 100%;
+    height: 460px;
 
     @media (max-width: 767px) {
-      height: 280px;
-    }
-  }
-
-  &__svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  &__axis {
-    position: absolute;
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    color: var(--hud-sub);
-
-    &--top {
-      top: 8px;
-      left: 12px;
-    }
-
-    &--left {
-      top: 30px;
-      left: 12px;
-    }
-  }
-
-  &__note {
-    position: absolute;
-    right: 12px;
-    top: 8px;
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
-    letter-spacing: 0.06em;
-    color: var(--hud-sub);
-  }
-
-  &__node {
-    position: absolute;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    transform: translate(-50%, -50%);
-  }
-
-  &__dot {
-    width: 9px;
-    height: 9px;
-    border: 1px solid var(--hud-red);
-    background: var(--hud-panel);
-    transition: background-color 0.2s ease;
-  }
-
-  &__label {
-    padding: 2px 5px;
-    border: 1px solid transparent;
-    font-size: 10px;
-    white-space: nowrap;
-    color: var(--hud-sub);
-    transition: color 0.2s ease, border-color 0.2s ease;
-  }
-
-  &__no {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
-    color: var(--hud-red);
-  }
-
-  &__node.is-hover,
-  &__node:focus-visible {
-    outline: none;
-
-    .board__dot {
-      background: var(--hud-red);
-    }
-
-    .board__label {
-      border-color: var(--hud-line-2);
-      color: var(--hud-white);
+      height: 340px;
     }
   }
 }
@@ -606,18 +596,12 @@ const previewSrc = ref('');
 }
 
 @media (max-width: 767px) {
-  .board__note {
-    display: none;
-  }
-
   .detail-modal__gallery {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board__dot,
-  .board__label,
   .fp-card,
   .detail-modal__thumb,
   .detail-modal__close,
