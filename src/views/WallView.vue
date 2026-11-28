@@ -125,7 +125,7 @@ function submit() {
         </section>
 
         <!-- 留言卡片：统一 HUD 面板 + 左侧主题红竖条 + 终端编号 -->
-        <MasonryGrid class="wall-notes" :cols="{ xs: 1, sm: 2, md: 3, lg: 4 }" :gap="16">
+        <MasonryGrid class="wall-notes" :cols="{ xs: 1, sm: 2, md: 3, lg: 4 }" :gap="26">
           <div
             v-for="(item, index) in displayWalls"
             :key="item.id"
