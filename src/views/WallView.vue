@@ -250,24 +250,16 @@ function submit() {
   }
 }
 
-/* 留言网格：统一 gap，桌面与移动端间距一致；断点沿用原瀑布流的 1/2/3/4 列 */
+/* 留言网格：统一 26px 间距，桌面一行 2 个，仅超窄屏降为单列 */
 .wall-notes {
   display: grid;
-  grid-template-columns: repeat(1, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 26px;
   overflow-x: clip;
 
-  @media (min-width: 480px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @media (min-width: 768px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  @media (min-width: 1024px) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  @media (max-width: 479px) {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
   }
 }
 
