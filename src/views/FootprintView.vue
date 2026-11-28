@@ -84,7 +84,7 @@ function buildOption() {
       label: { show: false },
     },
     series: [
-      /* 飞点：从家沿弧线飞向各足迹点（静态线透明，方角点 + 尾迹） */
+      /* 飞点：从家沿弧线飞向各足迹点（静态线透明，圆点 + 尾迹） */
       {
         type: 'lines',
         coordinateSystem: 'geo',
@@ -93,7 +93,7 @@ function buildOption() {
           show: !reduceMotion,
           period: 5,
           trailLength: 0.28,
-          symbol: 'rect',
+          symbol: 'circle',
           symbolSize: 9,
           color: RED,
         },
