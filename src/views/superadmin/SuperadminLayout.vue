@@ -476,28 +476,42 @@ $side-width: 232px;
 
     i {
       position: absolute;
-      top: 0;
-      right: -3px;
+      top: -5px;
+      right: -7px;
       display: inline-flex;
-      min-width: 14px;
-      height: 14px;
+      min-width: 16px;
+      height: 16px;
       align-items: center;
       justify-content: center;
+      /* 面板色硬边描边环：红底角标与图标分离，不用阴影 */
+      border: 2px solid var(--hud-panel);
       background: var(--hud-red);
       color: #fff;
       font-family: 'SFMono-Regular', Consolas, monospace;
-      font-size: 8px;
+      font-size: 9px;
       font-style: normal;
     }
   }
 
   &__user {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
     margin-left: 4px;
     padding-left: 16px;
-    border-left: 1px solid var(--hud-line);
+
+    /* 20px 居中刻度线，替代撑满高度的 border-left */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 1px;
+      height: 20px;
+      background: var(--hud-line);
+      transform: translateY(-50%);
+    }
   }
 
   &__avatar {
@@ -524,6 +538,23 @@ $side-width: 232px;
     font-size: 9px;
     letter-spacing: 0.08em;
     color: var(--hud-red);
+  }
+
+  /* 会话操作与身份区之间的刻度线，形成「工具 | 身份 | 会话」三段节奏 */
+  &__logout {
+    position: relative;
+    margin-left: 4px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: -6px;
+      width: 1px;
+      height: 20px;
+      background: var(--hud-line);
+      transform: translateY(-50%);
+    }
   }
 }
 
