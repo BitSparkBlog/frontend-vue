@@ -405,12 +405,10 @@ function submit() {
   &:focus-visible {
     outline: none;
     border-color: var(--hud-red);
-    background-color: rgb(230 57 70 / 4%);
 
     .friend-card__arrow {
       border-color: var(--hud-red);
       color: #fff;
-      background: var(--hud-red);
     }
   }
 
