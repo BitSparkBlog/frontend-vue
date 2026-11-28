@@ -84,7 +84,7 @@ function buildOption() {
       label: { show: false },
     },
     series: [
-      /* 飞点：从家沿弧线飞向各足迹点（静态线透明，只留方角点） */
+      /* 飞点：从家沿弧线飞向各足迹点（静态线透明，方角点 + 尾迹） */
       {
         type: 'lines',
         coordinateSystem: 'geo',
@@ -92,9 +92,9 @@ function buildOption() {
         effect: {
           show: !reduceMotion,
           period: 5,
-          trailLength: 0,
+          trailLength: 0.28,
           symbol: 'rect',
-          symbolSize: 6,
+          symbolSize: 9,
           color: RED,
         },
         lineStyle: { color: RED, width: 1, opacity: 0, curveness: 0.22 },
@@ -130,7 +130,7 @@ function buildOption() {
         symbolSize: 10,
         itemStyle: { color: RED, borderColor: PANEL, borderWidth: 1 },
         label: {
-          show: true,
+          show: false,
           position: 'right',
           distance: 5,
           formatter: (p: { data?: { no?: string; title?: string } }) => `[${p.data?.no}] ${p.data?.title}`,
@@ -138,11 +138,10 @@ function buildOption() {
           fontFamily: 'monospace',
           fontSize: 10,
         },
-        labelLayout: { hideOverlap: true },
         emphasis: {
           scale: false,
           itemStyle: { color: PANEL, borderColor: RED, borderWidth: 2 },
-          label: { color: RED, fontWeight: 'bold' },
+          label: { show: true, color: RED, fontWeight: 'bold' },
         },
         data: markers.value,
         zlevel: 3,
