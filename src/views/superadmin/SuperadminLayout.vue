@@ -444,40 +444,32 @@ $side-width: 232px;
     position: relative;
     display: inline-flex;
     width: 28px;
-    height: 32px;
+    height: 28px;
     align-items: center;
     justify-content: center;
-    color: var(--hud-sub);
-    transition: color 0.18s ease;
+    /* 红底方框 + 白色图标水平垂直居中，与头像方块同一套 28px 尺寸 */
+    background: var(--hud-red);
+    color: #fff;
+    transition: opacity 0.18s ease;
 
     &:hover {
-      color: var(--hud-red);
+      opacity: 0.82;
     }
 
-    /* 焦点可见：用 HUD 红色刻度线替代被去掉的方框，键盘导航不丢失焦点 */
+    /* 保留键盘焦点可见：白色硬边外框，不用阴影 */
     &:focus-visible {
-      outline: none;
-      color: var(--hud-red);
-
-      &::after {
-        content: '';
-        position: absolute;
-        right: 6px;
-        bottom: 3px;
-        left: 6px;
-        height: 2px;
-        background: var(--hud-red);
-      }
+      outline: 1px solid var(--hud-white);
+      outline-offset: 2px;
     }
 
     &:active {
-      color: var(--hud-white);
+      opacity: 0.6;
     }
 
     i {
       position: absolute;
       top: -5px;
-      right: -7px;
+      right: -5px;
       display: inline-flex;
       min-width: 16px;
       height: 16px;
