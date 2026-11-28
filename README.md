@@ -20,10 +20,10 @@ BitSpark 是 Sam 的个人博客站点，用于记录前端工程化、交互设
 
 ## 项目来源
 
-本站基于开源项目 **ThriveX** 二次开发而来，在此感谢原作者的开源贡献。
+本站从开源项目 **ThriveX** 中汲取了不少灵感，在此感谢原作者的分享。
 
-- **原项目**：ThriveX
-- **原作者网址**：[https://liuyuyang.net/](https://liuyuyang.net/)
+- **灵感来源**：ThriveX
+- **作者网址**：[https://liuyuyang.net/](https://liuyuyang.net/)
 - **GitHub 地址**：[https://github.com/LiuYuYang01/ThriveX-Blog](https://github.com/LiuYuYang01/ThriveX-Blog)
 
 ## 技术栈
