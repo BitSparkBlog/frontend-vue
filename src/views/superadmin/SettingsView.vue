@@ -26,7 +26,6 @@ const groups = reactive<AdminSettingGroup[]>(JSON.parse(JSON.stringify(adminSett
 
 /* 个人资料：统一数据源 profile，保存后同步前台各展示位 */
 const profile = reactive<Profile>({ ...siteData.profile });
-const savingProfile = ref(false);
 const uploadingAvatar = ref(false);
 const tagsText = ref(profile.tags?.join('、') ?? '');
 
@@ -39,7 +38,7 @@ async function onAvatarChange(event: Event) {
   try {
     const result = await uploadAvatarRequest(file);
     profile.avatar = result.url;
-    show('头像已上传，保存资料后生效');
+    show('头像已上传，点击底部「保存配置」后生效');
   } catch (error) {
     show(error instanceof Error ? error.message : '头像上传失败');
   } finally {
@@ -48,38 +47,23 @@ async function onAvatarChange(event: Event) {
   }
 }
 
-function resetProfile() {
-  Object.assign(profile, siteData.profile);
-  tagsText.value = profile.tags?.join('、') ?? '';
-  show('个人资料已还原');
+async function persistProfile() {
+  const payload: Profile = {
+    ...profile,
+    tags: tagsText.value.split(/[、,，]/).map((s) => s.trim()).filter(Boolean),
+  };
+  const saved = await saveProfileRequest(payload);
+  applyProfile(saved);
+  Object.assign(profile, saved);
+  tagsText.value = saved.tags.join('、');
 }
 
-async function saveProfile() {
-  savingProfile.value = true;
-  try {
-    const payload: Profile = {
-      ...profile,
-      tags: tagsText.value.split(/[、,，]/).map((s) => s.trim()).filter(Boolean),
-    };
-    const saved = await saveProfileRequest(payload);
-    applyProfile(saved);
-    Object.assign(profile, saved);
-    tagsText.value = saved.tags.join('、');
-    show('个人资料已保存');
-  } catch (error) {
-    show(error instanceof Error ? error.message : '个人资料保存失败');
-  } finally {
-    savingProfile.value = false;
-  }
-}
-
-/* 品牌标识：上传后需点「保存品牌标识」才写入 web_config */
+/* 品牌标识：上传后由底部「保存配置」统一写入 web_config */
 const brand = reactive<BrandConfig>({
   logo: siteData.webConfig.logo ?? '',
   logoDark: siteData.webConfig.logoDark ?? '',
   favicon: siteData.webConfig.favicon ?? '',
 });
-const savingBrand = ref(false);
 const uploadingBrand = ref<BrandField | ''>('');
 
 const brandFields = [
@@ -115,7 +99,7 @@ async function onBrandChange(field: BrandField, event: Event) {
   try {
     const result = await uploadBrandRequest(field, file);
     brand[field] = result.url;
-    show('图片已上传，保存品牌标识后生效');
+    show('图片已上传，点击底部「保存配置」后生效');
   } catch (error) {
     show(error instanceof Error ? error.message : '图片上传失败');
   } finally {
@@ -124,25 +108,10 @@ async function onBrandChange(field: BrandField, event: Event) {
   }
 }
 
-function resetBrand() {
-  brand.logo = siteData.webConfig.logo ?? '';
-  brand.logoDark = siteData.webConfig.logoDark ?? '';
-  brand.favicon = siteData.webConfig.favicon ?? '';
-  show('品牌标识已还原');
-}
-
-async function saveBrand() {
-  savingBrand.value = true;
-  try {
-    const saved = await saveBrandRequest({ ...brand });
-    Object.assign(siteData.webConfig, saved);
-    Object.assign(brand, saved);
-    show('品牌标识已保存');
-  } catch (error) {
-    show(error instanceof Error ? error.message : '品牌标识保存失败');
-  } finally {
-    savingBrand.value = false;
-  }
+async function persistBrand() {
+  const saved = await saveBrandRequest({ ...brand });
+  Object.assign(siteData.webConfig, saved);
+  Object.assign(brand, saved);
 }
 
 /* 网站设置：站点信息 / SEO / 备案 / 页脚信息，统一写入 web_config */
@@ -186,12 +155,6 @@ function siteFromConfig(): SiteConfig {
 }
 
 const site = reactive<SiteConfig>(siteFromConfig());
-const savingSite = ref(false);
-
-function resetSite() {
-  Object.assign(site, siteFromConfig());
-  show('网站设置已还原');
-}
 
 function addTech() {
   site.technologyList.push({ name: '', icon: 'vuejs' });
@@ -209,72 +172,88 @@ function removeSocial(index: number) {
   site.social.splice(index, 1);
 }
 
-async function saveSite() {
-  savingSite.value = true;
-  try {
-    // 页脚 GitHub 输入框与社交列表同源：以页脚字段为准同步列表，避免两处写法冲突
-    const social = site.social.map((item) => ({ ...item }));
-    const githubItem = social.find((item) => item.name.toLowerCase() === 'github');
-    if (githubItem) {
-      githubItem.url = site.github;
-    } else if (site.github) {
-      social.unshift({ name: 'GitHub', url: site.github, icon: 'github' });
-    }
+async function persistSite() {
+  // 页脚 GitHub 输入框与社交列表同源：以页脚字段为准同步列表，避免两处写法冲突
+  const social = site.social.map((item) => ({ ...item }));
+  const githubItem = social.find((item) => item.name.toLowerCase() === 'github');
+  if (githubItem) {
+    githubItem.url = site.github;
+  } else if (site.github) {
+    social.unshift({ name: 'GitHub', url: site.github, icon: 'github' });
+  }
 
-    const { webConfig: latest, technologyList, ...fields } = await saveSiteRequest({ ...site, social });
-    Object.assign(siteData.webConfig, latest);
-    Object.assign(site, fields);
-    // 前台运行时间以 siteStartDate 为唯一数据源，保存后立即刷新
-    siteData.siteStartDate = fields.siteStartDate;
-    if (Array.isArray(technologyList) && Array.isArray(siteData.about.technologyList)) {
-      siteData.about.technologyList.splice(
-        0,
-        siteData.about.technologyList.length,
-        ...technologyList
-      );
-      site.technologyList = JSON.parse(JSON.stringify(technologyList));
-    }
-    show('网站设置与页脚信息已保存');
-  } catch (error) {
-    show(error instanceof Error ? error.message : '网站设置保存失败');
-  } finally {
-    savingSite.value = false;
+  const { webConfig: latest, technologyList, ...fields } = await saveSiteRequest({ ...site, social });
+  Object.assign(siteData.webConfig, latest);
+  Object.assign(site, fields);
+  // 前台运行时间以 siteStartDate 为唯一数据源，保存后立即刷新
+  siteData.siteStartDate = fields.siteStartDate;
+  if (Array.isArray(technologyList) && Array.isArray(siteData.about.technologyList)) {
+    siteData.about.technologyList.splice(
+      0,
+      siteData.about.technologyList.length,
+      ...technologyList
+    );
+    site.technologyList = JSON.parse(JSON.stringify(technologyList));
   }
 }
 
-const savingGroups = ref(false);
+async function persistGroups() {
+  const result = await saveSettingsRequest(JSON.parse(JSON.stringify(groups)));
+  groups.splice(0, groups.length, ...result.groups);
+  siteData.admin.adminSettings.splice(0, siteData.admin.adminSettings.length, ...result.groups);
+  Object.assign(siteData.webConfig, result.webConfig);
+  const display = result.groups.find((group) => group.key === 'display');
+  if (display) {
+    const values = Object.fromEntries(display.items.map((item) => [item.key, item.value]));
+    config.applySiteSettings({
+      dark: values.dark as boolean,
+      themeTransition: values.themeTransition as boolean,
+      fullImage: values.fullImage as boolean,
+      pageSize: values.pageSize as number,
+    });
+  }
+}
+
+/** 全页统一保存：各板块只编辑本地表单，由底部总保存栏一次写入 */
+const saving = ref(false);
 
 async function save() {
-  savingGroups.value = true;
+  if (saving.value) return;
+  saving.value = true;
+  const steps: { label: string; run: () => Promise<void> }[] = [
+    { label: '网站设置', run: persistSite },
+    { label: '个人资料', run: persistProfile },
+    { label: '品牌标识', run: persistBrand },
+    { label: '显示 / 互动', run: persistGroups },
+  ];
   try {
-    const result = await saveSettingsRequest(JSON.parse(JSON.stringify(groups)));
-    groups.splice(0, groups.length, ...result.groups);
-    siteData.admin.adminSettings.splice(0, siteData.admin.adminSettings.length, ...result.groups);
-    // 页脚三项写在 web_config 里，同步回单一数据源供前台读取
-    Object.assign(siteData.webConfig, result.webConfig);
-    // 显示设置立即生效
-    const display = result.groups.find((group) => group.key === 'display');
-    if (display) {
-      const values = Object.fromEntries(display.items.map((item) => [item.key, item.value]));
-      config.applySiteSettings({
-        dark: values.dark as boolean,
-        themeTransition: values.themeTransition as boolean,
-        fullImage: values.fullImage as boolean,
-        pageSize: values.pageSize as number,
-      });
+    for (const step of steps) {
+      try {
+        await step.run();
+      } catch (error) {
+        throw new Error(`${step.label}：${error instanceof Error ? error.message : '保存失败'}`);
+      }
     }
-    show('显示 / 互动配置已保存');
+    show('全部配置已保存');
   } catch (error) {
     show(error instanceof Error ? error.message : '配置保存失败');
   } finally {
-    savingGroups.value = false;
+    saving.value = false;
   }
 }
 
 function reset() {
+  Object.assign(site, siteFromConfig());
+  Object.assign(profile, siteData.profile);
+  tagsText.value = profile.tags?.join('、') ?? '';
+  Object.assign(brand, {
+    logo: siteData.webConfig.logo ?? '',
+    logoDark: siteData.webConfig.logoDark ?? '',
+    favicon: siteData.webConfig.favicon ?? '',
+  });
   const fresh: AdminSettingGroup[] = JSON.parse(JSON.stringify(adminSettings));
   groups.splice(0, groups.length, ...fresh);
-  show('已恢复默认配置');
+  show('全部配置已还原');
 }
 
 useSection('admin/settings');
@@ -295,7 +274,7 @@ useSection('admin/settings');
     </header>
 
     <AdminPanel title="网站设置" en="SITE" code="// BASIC & FOOTER">
-      <form class="settings-profile" @submit.prevent="saveSite">
+      <form class="settings-profile" @submit.prevent="save">
         <div class="admin-form-grid">
           <label class="admin-field">
             <span class="admin-field__label">TITLE / 站点标题</span>
@@ -427,18 +406,11 @@ useSection('admin/settings');
             <AppIcon name="plus" :size="12" /> [ 添加社交 ]
           </button>
         </section>
-
-        <div class="settings-profile__foot">
-          <button class="admin-btn" type="button" @click="resetSite">还原</button>
-          <button class="admin-btn admin-btn--primary" type="submit" :disabled="savingSite">
-            <AppIcon name="ri-save-line" :size="13" /> [ {{ savingSite ? '保存中' : '保存网站与页脚设置' }} ]
-          </button>
-        </div>
       </form>
     </AdminPanel>
 
     <AdminPanel title="个人资料设置" en="PROFILE" code="// UNIFIED SOURCE">
-      <form class="settings-profile" @submit.prevent="saveProfile">
+      <form class="settings-profile" @submit.prevent="save">
         <div class="admin-form-grid">
           <label class="admin-field">
             <span class="admin-field__label">NAME / 姓名</span>
@@ -511,18 +483,11 @@ useSection('admin/settings');
             <span class="admin-field__label">BIO / 简介</span>
             <textarea v-model="profile.bio" class="admin-textarea" />
           </label>
-        </div>
-        <div class="settings-profile__foot">
-          <button class="admin-btn" type="button" @click="resetProfile">还原</button>
-          <button class="admin-btn admin-btn--primary" type="submit" :disabled="savingProfile">
-            <AppIcon name="ri-save-line" :size="13" /> [ {{ savingProfile ? '保存中' : '保存资料' }} ]
-          </button>
-        </div>
-      </form>
+        </div>      </form>
     </AdminPanel>
 
     <AdminPanel title="品牌标识" en="BRANDING" code="// LOGO & FAVICON">
-      <form class="settings-profile" @submit.prevent="saveBrand">
+      <form class="settings-profile" @submit.prevent="save">
         <div class="admin-form-grid">
           <div v-for="field in brandFields" :key="field.key" class="admin-field admin-form-grid--full">
             <span class="admin-field__label">{{ field.label }}</span>
@@ -549,14 +514,7 @@ useSection('admin/settings');
             </div>
             <span class="admin-field__hint">{{ field.hint }}</span>
           </div>
-        </div>
-        <div class="settings-profile__foot">
-          <button class="admin-btn" type="button" @click="resetBrand">还原</button>
-          <button class="admin-btn admin-btn--primary" type="submit" :disabled="savingBrand">
-            <AppIcon name="ri-save-line" :size="13" /> [ {{ savingBrand ? '保存中…' : '保存品牌标识' }} ]
-          </button>
-        </div>
-      </form>
+        </div>      </form>
     </AdminPanel>
 
     <div class="settings-grid">
@@ -605,10 +563,10 @@ useSection('admin/settings');
     </div>
 
     <footer class="settings-save">
-      <span class="settings-save__note">// DISPLAY / INTERACTION · 写入数据库</span>
-      <button class="admin-btn" @click="reset">恢复默认</button>
-      <button class="admin-btn admin-btn--primary" :disabled="savingGroups" @click="save">
-        <AppIcon name="ri-check-line" :size="13" /> [ {{ savingGroups ? '保存中' : '保存配置' }} ]
+      <span class="settings-save__note">// SITE / PROFILE / BRAND / DISPLAY / INTERACTION · 写入数据库</span>
+      <button class="admin-btn" type="button" :disabled="saving" @click="reset">还原全部</button>
+      <button class="admin-btn admin-btn--primary" type="button" :disabled="saving" @click="save">
+        <AppIcon name="ri-check-line" :size="13" /> [ {{ saving ? '保存中' : '保存配置' }} ]
       </button>
     </footer>
   </div>
@@ -618,14 +576,7 @@ useSection('admin/settings');
 @use '@/styles/admin-page';
 
 .settings-profile {
-  padding: 16px 18px 0;
-
-  &__foot {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 14px 0 18px;
-  }
+  padding: 16px 18px 18px;
 }
 
 /* 建站时间：原生时间选择器，原生图标隐藏，改用 HUD 硬边红色触发按钮 */
