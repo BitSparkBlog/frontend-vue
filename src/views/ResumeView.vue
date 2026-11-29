@@ -1,34 +1,60 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
 import { computed } from 'vue';
-import { resumeData } from '@/data';
+import { siteData } from '@/stores/siteState';
+import type { Resume } from '@/types';
 import EmptyState from '@/components/common/EmptyState.vue';
-const {
-  personalInfo,
-  advantages,
-  links,
-  skills,
-  workExperience,
-  projects,
-  education,
-} = resumeData;
+
+/**
+ * 简历数据由 site/resume 在挂载后异步写入，必须在 computed 中实时读取，
+ * 不能在 setup 时从模块常量解构（那样拿到的是空快照，且字段为 undefined 会让渲染抛错）。
+ */
+const emptyPersonalInfo: Resume['personalInfo'] = {
+  name: '',
+  title: '',
+  age: '',
+  location: '',
+  avatar: '',
+  contact: { phone: '', email: '', github: '' },
+};
+const emptyEducation: Resume['education'] = { school: '', major: '', degree: '', period: '', achievements: [] };
+
+const resume = computed(() => siteData.resumeData);
+const personalInfo = computed<Resume['personalInfo']>(() => {
+  const info = resume.value?.personalInfo;
+  return info ? { ...emptyPersonalInfo, ...info, contact: { ...emptyPersonalInfo.contact, ...info.contact } } : emptyPersonalInfo;
+});
+const advantages = computed(() => resume.value?.advantages ?? []);
+const links = computed(() => resume.value?.links ?? {});
+const skills = computed(() => resume.value?.skills ?? []);
+const workExperience = computed(() => resume.value?.workExperience ?? []);
+const projects = computed(() => resume.value?.projects ?? []);
+const education = computed<Resume['education']>(() =>
+  resume.value?.education ? { ...emptyEducation, ...resume.value.education } : emptyEducation
+);
 
 /** 简历是配置型数据：关键字段全空时展示空态，而不是一片空白骨架 */
 const hasResume = computed(
-  () => Boolean(personalInfo.name) || advantages.length > 0 || projects.length > 0 || workExperience.length > 0
+  () =>
+    Boolean(personalInfo.value.name) ||
+    advantages.value.length > 0 ||
+    projects.value.length > 0 ||
+    workExperience.value.length > 0
 );
 
 /** 技能名称（去掉熟练度后缀） */
-const skillTags = skills.map((s) => {
-  const parts = s.split('(');
-  const name = parts[0].trim();
-  let level = 50;
-  if (parts.length > 1) {
-    const m = /(\d+)%/.exec(parts[1]);
-    if (m) level = parseInt(m[1], 10);
-  }
-  return { name, level };
-});
+const skillTags = computed(() =>
+  skills.value.map((s) => {
+    const parts = String(s).split('(');
+    const name = parts[0].trim();
+    let level = 50;
+    if (parts.length > 1) {
+      const m = /(\d+)%/.exec(parts[1]);
+      if (m) level = parseInt(m[1], 10);
+    }
+    return { name, level };
+  })
+);
 
 useSection('site/resume');
 </script>

@@ -14,32 +14,37 @@ import {
 } from '@/data';
 import EmptyState from '@/components/common/EmptyState.vue';
 
-const myInfoOne = getMyInfoOne();
-const myInfoTwo = getMyInfoTwo();
-const characterList = getCharacterList();
-const mbti = getMbti();
-const goalList = getGoalList();
-const technologyList = getTechnologyList();
-const projectList = getProjectList();
-const mapMarkers = getMapMarkers();
+/**
+ * about 数据由 site/my 在挂载后异步写入，必须用 computed 实时读取；
+ * setup 时的一次性取值会拿到空快照，异步数据到位后空状态不会消失。
+ */
+const myInfoOne = computed(() => getMyInfoOne() ?? {});
+const myInfoTwo = computed(() => getMyInfoTwo() ?? {});
+const characterList = computed(() => getCharacterList() ?? []);
+const mbti = computed(() => getMbti() ?? {});
+const goalList = computed(() => getGoalList() ?? []);
+const technologyList = computed(() => getTechnologyList() ?? []);
+const projectList = computed(() => getProjectList() ?? {});
+const mapMarkers = computed(() => getMapMarkers() ?? []);
 
 /* ---------------- 日历热力图 ---------------- */
-const calendarData = getCalendarData();
+const calendarData = computed(() => getCalendarData() ?? []);
 const CELL = 11;
 const GAP = 3;
 
 /** 按周分组（列 = 一周） */
 const weeks = computed(() => {
-  const result: (typeof calendarData)[] = [];
-  let current: typeof calendarData = [];
-  calendarData.forEach((day, i) => {
+  const days = calendarData.value;
+  const result: (typeof days)[] = [];
+  let current: typeof days = [];
+  days.forEach((day, i) => {
     const weekday = new Date(day.date).getDay();
     if (i === 0 && weekday !== 0) {
       // 补空位
       for (let k = 0; k < weekday; k++) current.push({ date: '', count: -1 });
     }
     current.push(day);
-    if (weekday === 6 || i === calendarData.length - 1) {
+    if (weekday === 6 || i === days.length - 1) {
       result.push(current);
       current = [];
     }
@@ -58,15 +63,14 @@ function levelColor(count: number) {
   return 'var(--hud-red)';
 }
 
-const totalContributions = computed(() => calendarData.reduce((s, d) => s + Math.max(0, d.count), 0));
+const totalContributions = computed(() => calendarData.value.reduce((s, d) => s + Math.max(0, d.count), 0));
 
 /* ---------------- 项目 Tab ---------------- */
 const activeProjectCate = ref('全部');
-const filteredProjects = computed(() =>
-  activeProjectCate.value === '全部'
-    ? projectList.items
-    : projectList.items.filter((p) => p.category === activeProjectCate.value)
-);
+const filteredProjects = computed(() => {
+  const items = projectList.value.items ?? [];
+  return activeProjectCate.value === '全部' ? items : items.filter((p) => p.category === activeProjectCate.value);
+});
 
 const preview = ref<string>('');
 
