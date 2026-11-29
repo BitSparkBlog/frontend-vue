@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
+import { useAdminToast } from '@/composables/useAdminToast';
+import { loadSection } from '@/stores/siteState';
+import { saveSlidesRequest } from '@/api/site';
 import { swiperList } from '@/data';
 
 const columns = [
@@ -15,6 +18,15 @@ const fields = [
   { key: 'image', label: 'IMAGE / 轮播图片', kind: 'upload' as const, uploadType: 'slide' },
   { key: 'url', label: 'LINK / 跳转链接', placeholder: '/article/1' },
 ];
+
+const { show } = useAdminToast();
+
+/** 整表覆盖保存：保存后刷新后台表格与首页轮播数据源 */
+async function persistSlides(rows: Record<string, unknown>[]) {
+  await saveSlidesRequest(rows);
+  await Promise.all([loadSection('admin', 'slides'), loadSection('site', 'base')]);
+  show('已保存到数据库');
+}
 
 useSection('admin/slides');
 </script>
@@ -33,5 +45,6 @@ useSection('admin/slides');
     :fields="fields"
     :search-keys="['title']"
     :source="(swiperList as unknown as Record<string, unknown>[])"
+    :on-persist="persistSlides"
   />
 </template>

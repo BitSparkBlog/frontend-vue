@@ -204,6 +204,13 @@ export function saveResumeRequest(sections: Record<string, unknown>): Promise<{ 
   });
 }
 
+export function saveSlidesRequest(slides: Record<string, unknown>[]): Promise<{ saved: number; swiper: Record<string, unknown>[] }> {
+  return request<{ saved: number; swiper: Record<string, unknown>[] }>('/admin/slides', {
+    method: 'PUT',
+    body: JSON.stringify({ slides }),
+  });
+}
+
 export interface SettingsSaveResult {
   groups: AdminSettingGroup[];
   webConfig: WebConfig;
