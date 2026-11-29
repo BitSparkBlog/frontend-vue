@@ -23,7 +23,8 @@ const metrics = computed(() => [
   { label: '友链总数', value: statis.friendCount, icon: 'link', suffix: '个' },
 ]);
 
-const runtime = getRunTime(getSiteStartDate());
+/* 建站时间可在后台修改，运行天数需跟随单一数据源即时更新 */
+const runtime = computed(() => getRunTime(getSiteStartDate()));
 
 /* ---------------- 主题：饼图为 canvas，需读取具体色值并跟随深浅主题 ---------------- */
 const { isDark } = storeToRefs(useConfigStore());
@@ -131,7 +132,7 @@ const totalWords = computed(() =>
 
 /** 次级指标：与上方「文章/评论/分类/友链」区分层级，用数据带而不是卡片 */
 const vitals = computed(() => [
-  { value: runtime.totalDays, label: 'RUN_DAYS / 已运行天数' },
+  { value: runtime.value.totalDays, label: 'RUN_DAYS / 已运行天数' },
   { value: `${Math.round(totalWords.value / 1000)}k`, label: 'TOTAL_WORDS / 累计字数' },
   { value: tagList.length, label: 'TAGS / 标签数量' },
   { value: archive.value.length, label: 'ARCHIVES / 归档月份' },

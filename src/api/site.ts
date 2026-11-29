@@ -133,6 +133,8 @@ export interface SiteConfig {
   siteUrl: string;
   seoDescription: string;
   keywords: string;
+  /** 建站时间，YYYY-MM-DDTHH:mm，写入 bs_config.site_start_date */
+  siteStartDate: string;
   /** 工信部 ICP 备案号，写入 beian[0].label */
   icp: string;
   /** 公安网备案号，写入 beian[1].label */

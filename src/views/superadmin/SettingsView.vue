@@ -146,6 +146,26 @@ async function saveBrand() {
 }
 
 /* 网站设置：站点信息 / SEO / 备案 / 页脚信息，统一写入 web_config */
+/** 后端历史值为纯日期；datetime-local 需要 YYYY-MM-DDTHH:mm */
+function toDateTimeLocal(value: string): string {
+  const normalized = (value ?? '').trim().replace(' ', 'T');
+  const matched = normalized.match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/);
+  return matched ? `${matched[1]}T${matched[2] ?? '00:00'}` : '';
+}
+
+const foundedPicker = ref<HTMLInputElement | null>(null);
+
+function openFoundedPicker() {
+  const input = foundedPicker.value;
+  if (!input) return;
+  if (typeof input.showPicker === 'function') {
+    input.showPicker();
+  } else {
+    input.focus();
+    input.click();
+  }
+}
+
 function siteFromConfig(): SiteConfig {
   const beian = siteData.webConfig.beian ?? [];
   return {
@@ -154,6 +174,7 @@ function siteFromConfig(): SiteConfig {
     siteUrl: siteData.webConfig.siteUrl ?? '',
     seoDescription: siteData.webConfig.seoDescription ?? '',
     keywords: siteData.webConfig.keywords ?? '',
+    siteStartDate: toDateTimeLocal(siteData.siteStartDate),
     icp: beian.find((item) => item.type === 'icp')?.label ?? '',
     police: beian.find((item) => item.type === 'police')?.label ?? '',
     copyright: siteData.webConfig.footer ?? '',
@@ -203,6 +224,8 @@ async function saveSite() {
     const { webConfig: latest, technologyList, ...fields } = await saveSiteRequest({ ...site, social });
     Object.assign(siteData.webConfig, latest);
     Object.assign(site, fields);
+    // 前台运行时间以 siteStartDate 为唯一数据源，保存后立即刷新
+    siteData.siteStartDate = fields.siteStartDate;
     if (Array.isArray(technologyList) && Array.isArray(siteData.about.technologyList)) {
       siteData.about.technologyList.splice(
         0,
@@ -289,6 +312,29 @@ useSection('admin/settings');
             <input v-model="site.siteUrl" class="admin-input" placeholder="https://example.com" />
             <span class="admin-field__hint">友链页「本站信息」对外公布的站点地址</span>
           </label>
+          <div class="admin-field">
+            <span class="admin-field__label">FOUNDED / 建站时间</span>
+            <div class="settings-datetime">
+              <input
+                ref="foundedPicker"
+                v-model="site.siteStartDate"
+                type="datetime-local"
+                step="60"
+                class="admin-input settings-datetime__input"
+                aria-label="建站时间，精确到分钟"
+              />
+              <button
+                type="button"
+                class="settings-datetime__trigger"
+                title="打开时间选择器"
+                aria-label="打开建站时间选择器"
+                @click="openFoundedPicker"
+              >
+                <AppIcon name="ri-calendar-line" :size="14" />
+              </button>
+            </div>
+            <span class="admin-field__hint">精确到分钟，前台「运行时间」从此时间计算</span>
+          </div>
           <label class="admin-field admin-form-grid--full">
             <span class="admin-field__label">SEO DESCRIPTION / SEO 描述</span>
             <textarea v-model="site.seoDescription" class="admin-textarea" placeholder="用于搜索引擎结果摘要" />
@@ -579,6 +625,46 @@ useSection('admin/settings');
     justify-content: flex-end;
     gap: 10px;
     padding: 14px 0 18px;
+  }
+}
+
+/* 建站时间：原生时间选择器，原生图标隐藏，改用 HUD 硬边红色触发按钮 */
+.settings-datetime {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+
+  &__input {
+    padding-right: 38px;
+
+    &::-webkit-calendar-picker-indicator {
+      width: 0;
+      margin: 0;
+      opacity: 0;
+    }
+  }
+
+  &__trigger {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: inline-flex;
+    width: 34px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-left: 1px solid var(--hud-line-2);
+    background: transparent;
+    color: var(--hud-red);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      background: var(--hud-red);
+      color: #fff;
+    }
   }
 }
 
