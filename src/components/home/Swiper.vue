@@ -89,7 +89,7 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
       </RouterLink>
     </div>
 
-    <!-- 右下翻页：上下两个方形按钮 + 索引 -->
+    <!-- 桌面右下角竖排按钮 + 索引；移动端右下角横排按钮、不展示索引 -->
     <div class="swiper__nav">
       <button class="swiper__arrow" aria-label="上一张" @click.prevent="prev">
         <AppIcon name="angle-left" />
@@ -235,11 +235,12 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .swiper {
+    /* 文字整体上移，给右下角的翻页按钮让出位置 */
     &__info {
       right: 1rem;
-      bottom: 1.25rem;
+      bottom: 3.5rem;
       left: 1rem;
       max-width: calc(100% - 2rem);
     }
@@ -248,11 +249,11 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
       font-size: 18px;
     }
 
-    /* 移动端把翻页移到右上角，避免与左下标题重叠 */
+    /* 移动端翻页固定在右下角，横排两个方形按钮 */
     &__nav {
-      top: 12px;
+      top: auto;
       right: 12px;
-      bottom: auto;
+      bottom: 12px;
       flex-direction: row;
       align-items: center;
       gap: 6px;
@@ -263,8 +264,9 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
       height: 28px;
     }
 
+    /* 移动端不展示 BANNER / NN 读数，编号已在 FEATURED 行 */
     &__index {
-      margin-top: 0;
+      display: none;
     }
   }
 }
