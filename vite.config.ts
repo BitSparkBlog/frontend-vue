@@ -27,6 +27,11 @@ export default defineConfig(({ command }) => ({
         target: 'http://127.0.0.4',
         changeOrigin: true,
       },
+      // 私有原图的动态水印访问链接：上传接口返回 /image/...，开发环境需转发到后端
+      '/image': {
+        target: 'http://127.0.0.4',
+        changeOrigin: true,
+      },
     },
   },
   build: {
