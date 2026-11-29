@@ -326,7 +326,8 @@ router.onError(() => loader.done('failed.'));
 router.afterEach((to) => {
   const section = (to.meta.title as string) || '';
   const site = siteData.webConfig.title || '';
-  document.title = [section, site].filter(Boolean).join(' · ') || 'BitSpark';
+  const subtitle = siteData.webConfig.subtitle || '';
+  document.title = [section, site, subtitle].filter(Boolean).join(' · ') || 'BitSpark';
 });
 
 export default router;

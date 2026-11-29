@@ -48,6 +48,7 @@ watch(
     siteData.webConfig.seoDescription,
     siteData.webConfig.keywords,
     siteData.webConfig.title,
+    siteData.webConfig.subtitle,
     route.meta.title,
   ],
   () => {
@@ -56,7 +57,9 @@ watch(
     upsertMeta('description', description);
     upsertMeta('keywords', keywords);
     const section = (route.meta.title as string) || '';
-    document.title = [section, siteData.webConfig.title || ''].filter(Boolean).join(' · ') || 'BitSpark';
+    document.title = [section, siteData.webConfig.title || '', siteData.webConfig.subtitle || '']
+      .filter(Boolean)
+      .join(' · ') || 'BitSpark';
   },
   { immediate: true }
 );
