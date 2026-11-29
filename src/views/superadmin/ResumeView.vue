@@ -2,7 +2,9 @@
 import { useSection } from '@/composables/useSection';
 import { computed } from 'vue';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
-import { siteData } from '@/stores/siteState';
+import { useAdminToast } from '@/composables/useAdminToast';
+import { loadSection, siteData } from '@/stores/siteState';
+import { saveResumeRequest } from '@/api/site';
 
 /* section 数据在 onMounted 异步写入，setup 阶段读到的是空对象，必须用 computed 跟随并兜底 */
 const resume = computed(() => siteData.resumeData);
@@ -60,6 +62,54 @@ const workFields = [
   { key: 'duties', label: 'DUTIES / 职责', kind: 'textarea' as const, placeholder: '主要职责，用；分隔' },
 ];
 
+const { show } = useAdminToast();
+
+/** 保存后刷新后台与前台简历数据源，保证表格和 /resume 展示一致 */
+async function refreshResume() {
+  await Promise.all([loadSection('admin', 'resume'), loadSection('site', 'resume')]);
+}
+
+/** 表格行 → 原始技能字符串：Vue3 + 95 → "Vue3(95%)" */
+async function persistSkills(rows: Record<string, unknown>[]) {
+  const values = rows
+    .map((row) => {
+      const name = String(row.name ?? '').trim();
+      if (!name) return '';
+      const level = Math.max(0, Math.min(100, Number(row.level) || 0));
+      return `${name}(${level}%)`;
+    })
+    .filter(Boolean);
+  await saveResumeRequest({ skills: values });
+  await refreshResume();
+  show('已保存到数据库');
+}
+
+/** 表格行 → 纯字符串数组 */
+async function persistAdvantages(rows: Record<string, unknown>[]) {
+  const values = rows.map((row) => String(row.text ?? '').trim()).filter(Boolean);
+  await saveResumeRequest({ advantages: values });
+  await refreshResume();
+  show('已保存到数据库');
+}
+
+/** 表格行 → 工作经历对象，duties 用「；」拆回 responsibilities 数组 */
+async function persistWork(rows: Record<string, unknown>[]) {
+  const values = rows
+    .map((row) => ({
+      company: String(row.company ?? '').trim(),
+      position: String(row.position ?? '').trim(),
+      period: String(row.period ?? '').trim(),
+      responsibilities: String(row.duties ?? '')
+        .split(/[；;]/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    }))
+    .filter((item) => item.company !== '');
+  await saveResumeRequest({ workExperience: values });
+  await refreshResume();
+  show('已保存到数据库');
+}
+
 useSection('admin/resume');
 </script>
 
@@ -88,6 +138,7 @@ useSection('admin/resume');
         :fields="skillFields"
         :search-keys="['name']"
         :source="skillSource"
+        :on-persist="persistSkills"
       />
       <AdminCrudView
         bare
@@ -99,6 +150,7 @@ useSection('admin/resume');
         :fields="advantageFields"
         :search-keys="['text']"
         :source="advantageSource"
+        :on-persist="persistAdvantages"
       />
       <AdminCrudView
         bare
@@ -110,6 +162,7 @@ useSection('admin/resume');
         :fields="workFields"
         :search-keys="['company', 'position', 'duties']"
         :source="workSource"
+        :on-persist="persistWork"
       />
     </div>
   </div>

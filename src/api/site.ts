@@ -197,6 +197,13 @@ export function saveAboutRequest(sections: Record<string, unknown>): Promise<{ s
   });
 }
 
+export function saveResumeRequest(sections: Record<string, unknown>): Promise<{ saved: string[]; resumeData: Record<string, unknown> }> {
+  return request<{ saved: string[]; resumeData: Record<string, unknown> }>('/admin/resume', {
+    method: 'PUT',
+    body: JSON.stringify({ sections }),
+  });
+}
+
 export interface SettingsSaveResult {
   groups: AdminSettingGroup[];
   webConfig: WebConfig;
