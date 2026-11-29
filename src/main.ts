@@ -29,9 +29,12 @@ config.applyTheme();
 
 // 启动只加载全站公共数据；各页面挂载时单独请求自己的 section
 // 接口不可用或返回空时保持空状态，不使用虚拟数据兜底
-await loadBase();
+// 使用 async IIFE 而非顶层 await，保证默认浏览器构建目标下可正常打包
+(async () => {
+  await loadBase();
 
-// 后端「显示设置」作为首次访问默认值；用户本地已切换的偏好保持优先
-config.applyServerDefaults(siteData.theme);
+  // 后端「显示设置」作为首次访问默认值；用户本地已切换的偏好保持优先
+  config.applyServerDefaults(siteData.theme);
 
-app.mount('#app');
+  app.mount('#app');
+})();
