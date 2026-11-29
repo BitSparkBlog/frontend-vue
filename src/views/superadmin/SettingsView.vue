@@ -201,6 +201,14 @@ function siteFromConfig(): SiteConfig {
 
 const site = reactive<SiteConfig>(siteFromConfig());
 
+/** 页脚 GitHub 链接是社交列表的只读镜像：列表是唯一数据源，避免两个入口互相覆盖 */
+watch(
+  () => site.social.find((item) => item.name.toLowerCase() === 'github')?.url ?? '',
+  (url) => {
+    site.github = url;
+  }
+);
+
 function addTech() {
   site.technologyList.push({ name: '', icon: 'vuejs' });
 }
@@ -239,14 +247,9 @@ async function onSocialImageChange(index: number, event: Event) {
 }
 
 async function persistSite() {
-  // 页脚 GitHub 输入框与社交列表同源：以页脚字段为准同步列表，避免两处写法冲突
+  // 社交列表是唯一数据源：页脚 GitHub 字段只作镜像，不再反向覆盖列表（否则改了会被还原、删了会被加回）
   const social = site.social.map((item) => ({ ...item }));
-  const githubItem = social.find((item) => item.name.toLowerCase() === 'github');
-  if (githubItem) {
-    githubItem.url = site.github;
-  } else if (site.github) {
-    social.unshift({ name: 'GitHub', url: site.github, icon: 'github', type: 'link' });
-  }
+  site.github = social.find((item) => item.name.toLowerCase() === 'github')?.url ?? '';
 
   const { webConfig: latest, technologyList, ...fields } = await saveSiteRequest({ ...site, social });
   Object.assign(siteData.webConfig, latest);
@@ -424,7 +427,8 @@ useSection('admin/settings');
           </label>
           <label class="admin-field">
             <span class="admin-field__label">GITHUB / 社交链接</span>
-            <input v-model="site.github" class="admin-input" placeholder="https://github.com/..." />
+            <input :value="site.github" class="admin-input" readonly placeholder="在下方作者社交列表中设置" />
+            <span class="admin-field__hint">由「作者社交」中的 GitHub 项同步，请在下方修改或删除</span>
           </label>
           <label class="admin-field">
             <span class="admin-field__label">POWERED / 技术支持</span>
