@@ -4,6 +4,7 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { useSyncedRows } from '@/composables/useSyncedRows';
 import { uploadImageRequest } from '@/api/site';
 
 interface CrudColumn {
@@ -51,7 +52,7 @@ const props = withDefaults(
 );
 
 const { show } = useAdminToast();
-const rows = ref<Record<string, unknown>[]>(props.source.map((r) => ({ ...r })));
+const rows = useSyncedRows(() => props.source, (r) => ({ ...r }));
 const keyword = ref('');
 const dialogOpen = ref(false);
 const editingId = ref<unknown>(null);

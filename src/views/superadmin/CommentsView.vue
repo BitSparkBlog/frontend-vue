@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
+import { useSyncedRows } from '@/composables/useSyncedRows';
 import { computed, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
@@ -10,7 +11,7 @@ import { useAdminToast } from '@/composables/useAdminToast';
 import { adminComments, type AdminComment, type AuditStatus } from '@/data/admin';
 
 const { show } = useAdminToast();
-const rows = ref<AdminComment[]>([...adminComments]);
+const rows = useSyncedRows(adminComments);
 const keyword = ref('');
 const statusFilter = ref<'all' | AuditStatus>('all');
 const page = ref(1);

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
+import { useSyncedRows } from '@/composables/useSyncedRows';
 import { computed, reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
@@ -9,7 +10,7 @@ import { createUuid } from '@/utils';
 import { adminTags, type AdminTag } from '@/data/admin';
 
 const { show } = useAdminToast();
-const rows = ref<AdminTag[]>([...adminTags]);
+const rows = useSyncedRows(adminTags);
 const keyword = ref('');
 const filtered = computed(() => rows.value.filter((r) => !keyword.value || r.name.includes(keyword.value)));
 
