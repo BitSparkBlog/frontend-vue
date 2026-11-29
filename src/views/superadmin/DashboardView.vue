@@ -181,9 +181,8 @@ watch(() => config.isDark, render);
 
     <!-- 指标 -->
     <div class="dash-metrics">
-      <article v-for="(m, i) in adminStats" :key="m.key" class="dash-metric hud-frame">
+      <article v-for="m in adminStats" :key="m.key" class="dash-metric hud-frame">
         <div class="dash-metric__top">
-          <span class="dash-metric__no">[ {{ String(i + 1).padStart(2, '0') }} ]</span>
           <span class="dash-metric__icon"><AppIcon :name="m.icon" :size="16" /></span>
         </div>
         <p class="dash-metric__label">{{ m.label }}</p>
@@ -280,12 +279,6 @@ watch(() => config.isDark, render);
     display: flex;
     align-items: center;
     justify-content: space-between;
-  }
-
-  &__no {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
-    color: var(--hud-red);
   }
 
   &__icon {
