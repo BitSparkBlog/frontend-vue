@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
-import { reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import IconPicker from '@/components/common/IconPicker.vue';
@@ -23,6 +23,20 @@ import type { Profile } from '@/types';
 const { show } = useAdminToast();
 const config = useConfigStore();
 const groups = reactive<AdminSettingGroup[]>(JSON.parse(JSON.stringify(adminSettings)));
+
+/**
+ * admin/settings 由 useSection 在 onMounted 异步拉取，组件初始化时 adminSettings 往往是空数组，
+ * 直接深拷贝会得到空分组（刷新后看不见显示/互动设置）。数据到位且本地未编辑时补进来。
+ */
+watch(
+  adminSettings,
+  (list) => {
+    if (list.length && groups.length === 0) {
+      groups.splice(0, 0, ...JSON.parse(JSON.stringify(list)));
+    }
+  },
+  { deep: true, immediate: true }
+);
 
 /* 个人资料：统一数据源 profile，保存后同步前台各展示位 */
 const profile = reactive<Profile>({ ...siteData.profile });
