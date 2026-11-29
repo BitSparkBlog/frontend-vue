@@ -144,16 +144,21 @@ export async function loadSection(group: 'site' | 'admin', section: string): Pro
 /** 标题路由信息：同时兼容守卫里的 RouteLocationNormalized 与组件里的 useRoute() */
 type TitleRoute = Pick<RouteLocationNormalized, 'name' | 'params' | 'meta'>;
 
-/** 页面段标题：分类页用实际分类名（含子分类），其余沿用路由 meta.title */
+/** 页面段标题：分类页 / 文章页用实际名称，其余沿用路由 meta.title */
 export function sectionTitle(route: TitleRoute): string {
   const fallback = typeof route.meta.title === 'string' ? route.meta.title : '';
+  const id = String(route.params.id ?? '');
+
   if (route.name === 'cate') {
-    const id = String(route.params.id ?? '');
     for (const item of siteData.cateList) {
       if (item.id === id) return item.name || fallback;
       const child = item.children?.find((c) => c.id === id);
       if (child) return child.name || fallback;
     }
+  }
+  if (route.name === 'article') {
+    const article = siteData.articleList.find((item) => String(item.id) === id);
+    if (article) return article.title || fallback;
   }
   return fallback;
 }

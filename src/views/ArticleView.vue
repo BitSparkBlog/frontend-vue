@@ -5,6 +5,8 @@ import { useRoute } from 'vue-router';
 import { getArticleById, getAdjacentArticle } from '@/data';
 import { extractArticleHeadings } from '@/utils/markdown';
 import Slide from '@/components/home/Slide.vue';
+import TheContainer from '@/components/layout/TheContainer.vue';
+import TheSidebar from '@/components/sidebar/TheSidebar.vue';
 import Empty from '@/components/common/Show.vue';
 import MD from '@/components/article/MD.vue';
 import ArticleSummary from '@/components/article/ArticleSummary.vue';
@@ -98,36 +100,44 @@ useSection('site/article');
       </Slide>
     </div>
 
-    <!-- 正文 -->
-    <div class="article-body">
-      <ArticleTOC :headings="headings">
-        <ArticleSummary :abstract="article.abstract" />
+    <!-- 正文 + 首页同款侧边栏：宽屏三区（目录 / 正文 / 侧栏），窄屏单列 -->
+    <TheContainer>
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="min-w-0">
+          <div class="article-body">
+            <ArticleTOC :headings="headings">
+            <ArticleSummary :abstract="article.abstract" />
 
-        <MD :content="article.content" />
+            <MD :content="article.content" />
 
-        <ArticleActionBar
-          :article-id="article.id"
-          :title="article.title"
-          :description="article.abstract"
-          :cover="article.cover"
-          :create-time="article.createTime"
-          :view="article.readCount"
-          :like-count="likeCount"
-          :share-count="shareCount"
-          :comment-count="article.commentCount"
-          @like="onLike"
-          @share="onShare"
-        />
+            <ArticleActionBar
+              :article-id="article.id"
+              :title="article.title"
+              :description="article.abstract"
+              :cover="article.cover"
+              :create-time="article.createTime"
+              :view="article.readCount"
+              :like-count="likeCount"
+              :share-count="shareCount"
+              :comment-count="article.commentCount"
+              @like="onLike"
+              @share="onShare"
+            />
 
-        <div class="article-tail">
-          <ArticleTag :tags="article.tagList ?? []" />
-          <ArticleCopyright />
-          <ArticleRandom />
-          <ArticleUpAndDown :prev="adjacent.prev" :next="adjacent.next" />
-          <ArticleComment :article-id="article.id" />
+            <div class="article-tail">
+              <ArticleTag :tags="article.tagList ?? []" />
+              <ArticleCopyright />
+              <ArticleRandom />
+              <ArticleUpAndDown :prev="adjacent.prev" :next="adjacent.next" />
+              <ArticleComment :article-id="article.id" />
+            </div>
+            </ArticleTOC>
+          </div>
         </div>
-      </ArticleTOC>
-    </div>
+
+        <TheSidebar />
+      </div>
+    </TheContainer>
   </div>
 
   <!-- 文章不存在 -->
@@ -247,8 +257,12 @@ useSection('site/article');
   width: 100%;
   padding: 10px;
 
+  /*
+   * 宽屏让出左侧目录轨道：ArticleTOC 的 TOC_WIDTH(220) + TOC_OFFSET(48)。
+   * 正文不再被压成半宽靠左，右侧由首页同款 TheSidebar 接管。
+   */
   @media (min-width: 1280px) {
-    width: 50%;
+    padding-left: 268px;
   }
 }
 
