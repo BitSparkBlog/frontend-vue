@@ -116,6 +116,17 @@ export function saveProfileRequest(profile: Profile): Promise<Profile> {
   });
 }
 
+export interface SocialLinkPayload {
+  name: string;
+  url: string;
+  icon: string;
+}
+
+export interface TechItemPayload {
+  name: string;
+  icon: string;
+}
+
 export interface SiteConfig {
   title: string;
   subtitle: string;
@@ -132,6 +143,10 @@ export interface SiteConfig {
   github: string;
   /** 页脚技术支持，写入 web_config.powered */
   powered: string;
+  /** 侧栏作者社交列表，完整替换 web_config.social */
+  social: SocialLinkPayload[];
+  /** 侧栏技术栈列表，写入 about_section.technology */
+  technologyList: TechItemPayload[];
 }
 
 export interface SiteSaveResult extends SiteConfig {

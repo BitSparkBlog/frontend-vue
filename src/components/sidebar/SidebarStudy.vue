@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { getTechnologyList } from '@/data';
 import Panel from '../common/Panel.vue';
-/* 一行 7 个，取 14 个正好排成 7×2，不会剩一个孤零零挂在末行 */
-const items = getTechnologyList().slice(0, 14);
+/* 一行 7 个，取 14 个正好排成 7×2；保持响应式，后台保存后立即生效 */
+const items = computed(() => getTechnologyList().slice(0, 14));
 </script>
 
 <template>

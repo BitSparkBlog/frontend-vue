@@ -3,6 +3,7 @@ import { useSection } from '@/composables/useSection';
 import { reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
+import IconPicker from '@/components/common/IconPicker.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
 import { adminSettings } from '@/data/admin';
@@ -158,6 +159,8 @@ function siteFromConfig(): SiteConfig {
     copyright: siteData.webConfig.footer ?? '',
     github: siteData.webConfig.social?.find((item) => item.name.toLowerCase() === 'github')?.url ?? '',
     powered: siteData.webConfig.powered ?? '',
+    social: JSON.parse(JSON.stringify(siteData.webConfig.social ?? [])),
+    technologyList: JSON.parse(JSON.stringify(siteData.about.technologyList ?? [])),
   };
 }
 
@@ -169,12 +172,45 @@ function resetSite() {
   show('网站设置已还原');
 }
 
+function addTech() {
+  site.technologyList.push({ name: '', icon: 'vuejs' });
+}
+
+function removeTech(index: number) {
+  site.technologyList.splice(index, 1);
+}
+
+function addSocial() {
+  site.social.push({ name: '', url: '', icon: 'github' });
+}
+
+function removeSocial(index: number) {
+  site.social.splice(index, 1);
+}
+
 async function saveSite() {
   savingSite.value = true;
   try {
-    const { webConfig: latest, ...fields } = await saveSiteRequest({ ...site });
+    // 页脚 GitHub 输入框与社交列表同源：以页脚字段为准同步列表，避免两处写法冲突
+    const social = site.social.map((item) => ({ ...item }));
+    const githubItem = social.find((item) => item.name.toLowerCase() === 'github');
+    if (githubItem) {
+      githubItem.url = site.github;
+    } else if (site.github) {
+      social.unshift({ name: 'GitHub', url: site.github, icon: 'github' });
+    }
+
+    const { webConfig: latest, technologyList, ...fields } = await saveSiteRequest({ ...site, social });
     Object.assign(siteData.webConfig, latest);
     Object.assign(site, fields);
+    if (Array.isArray(technologyList) && Array.isArray(siteData.about.technologyList)) {
+      siteData.about.technologyList.splice(
+        0,
+        siteData.about.technologyList.length,
+        ...technologyList
+      );
+      site.technologyList = JSON.parse(JSON.stringify(technologyList));
+    }
     show('网站设置与页脚信息已保存');
   } catch (error) {
     show(error instanceof Error ? error.message : '网站设置保存失败');
@@ -288,6 +324,64 @@ useSection('admin/settings');
             <input v-model="site.powered" class="admin-input" placeholder="Powered by ..." />
           </label>
         </div>
+
+        <!-- 首页技术栈：侧栏 TECH STACK 面板的数据源 -->
+        <section class="settings-list">
+          <p class="settings-subhead">// TECH STACK · 首页技术栈</p>
+          <div v-if="site.technologyList.length" class="settings-list__rows">
+            <div
+              v-for="(item, index) in site.technologyList"
+              :key="index"
+              class="settings-list__row"
+            >
+              <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
+              <input v-model="item.name" class="admin-input" placeholder="技术名称，如 Vue" aria-label="技术名称" />
+              <IconPicker v-model="item.icon" aria-label="选择技术图标" />
+              <button
+                type="button"
+                class="admin-btn admin-btn--sm admin-btn--danger"
+                title="移除"
+                @click="removeTech(index)"
+              >
+                <AppIcon name="ri-delete-bin-line" :size="12" />
+              </button>
+            </div>
+          </div>
+          <p v-else class="settings-list__empty">[ NO_TECH ] 首页技术栈为空</p>
+          <button type="button" class="admin-btn admin-btn--sm" @click="addTech">
+            <AppIcon name="plus" :size="12" /> [ 添加技术栈 ]
+          </button>
+        </section>
+
+        <!-- 作者社交：SidebarAuthor 的 author__social 数据源 -->
+        <section class="settings-list">
+          <p class="settings-subhead">// SOCIAL · 作者社交图标</p>
+          <div v-if="site.social.length" class="settings-list__rows">
+            <div
+              v-for="(item, index) in site.social"
+              :key="index"
+              class="settings-list__row settings-list__row--social"
+            >
+              <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
+              <input v-model="item.name" class="admin-input" placeholder="名称，如 GitHub" aria-label="社交名称" />
+              <input v-model="item.url" class="admin-input" placeholder="https://…" aria-label="社交链接" />
+              <IconPicker v-model="item.icon" aria-label="选择社交图标" />
+              <button
+                type="button"
+                class="admin-btn admin-btn--sm admin-btn--danger"
+                title="移除"
+                @click="removeSocial(index)"
+              >
+                <AppIcon name="ri-delete-bin-line" :size="12" />
+              </button>
+            </div>
+          </div>
+          <p v-else class="settings-list__empty">[ NO_SOCIAL ] 作者社交为空</p>
+          <button type="button" class="admin-btn admin-btn--sm" @click="addSocial">
+            <AppIcon name="plus" :size="12" /> [ 添加社交 ]
+          </button>
+        </section>
+
         <div class="settings-profile__foot">
           <button class="admin-btn" type="button" @click="resetSite">还原</button>
           <button class="admin-btn admin-btn--primary" type="submit" :disabled="savingSite">
@@ -497,6 +591,65 @@ useSection('admin/settings');
   font-size: 10px;
   letter-spacing: 0.06em;
   color: var(--hud-red);
+}
+
+/* 技术栈 / 社交列表：编号 + 输入 + 图标选择器 + 删除，HUD 硬边行 */
+.settings-list {
+  margin-top: 14px;
+
+  &__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 170px 32px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border: 1px solid var(--hud-line-2);
+    background-color: var(--hud-panel-2);
+
+    &--social {
+      grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.2fr) 170px 32px;
+    }
+
+    @media (max-width: 900px) {
+      grid-template-columns: 34px minmax(0, 1fr) 32px;
+
+      &--social {
+        grid-template-columns: 34px minmax(0, 1fr) 32px;
+      }
+
+      .icon-picker {
+        grid-column: 2 / -1;
+      }
+    }
+  }
+
+  &__no {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--hud-red);
+  }
+
+  &__empty {
+    margin: 10px 0 0;
+    padding: 18px;
+    border: 1px dashed var(--hud-line-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    text-align: center;
+    color: var(--hud-sub);
+  }
+
+  > .admin-btn {
+    margin-top: 10px;
+  }
 }
 
 .settings-grid {
