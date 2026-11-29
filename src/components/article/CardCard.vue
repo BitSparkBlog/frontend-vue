@@ -7,6 +7,8 @@ const props = defineProps<{ article: Article }>();
 const fullDate = computed(() => dayFormat(props.article.createTime));
 /** 参考图底部第一项是红色分类名 */
 const category = computed(() => props.article.cateList?.[0]?.name ?? '未分类');
+/** 置顶：接口 is_top → camel() → isTop（0/1 或 boolean），真值才渲染，不 mock */
+const isPinned = computed(() => Number(props.article.isTop) === 1);
 </script>
 
 <template>
@@ -15,7 +17,9 @@ const category = computed(() => props.article.cateList?.[0]?.name ?? '未分类'
     整卡是链接（meta 里没有其它链接，不会嵌套 <a>），四角都可点。
   -->
   <RouterLink :to="`/article/${article.id}`" class="post-card">
-    <h3 class="post-card__title">{{ article.title }}</h3>
+    <h3 class="post-card__title">
+      <span v-if="isPinned" class="post-card__pin" aria-label="置顶">TOP</span>{{ article.title }}
+    </h3>
 
     <p class="post-card__desc">{{ article.abstract }}</p>
 
@@ -64,6 +68,21 @@ const category = computed(() => props.article.cateList?.[0]?.name ?? '未分类'
     transition: color 0.2s ease;
   }
 
+  /* 置顶徽标：1px 红框方角 + 等宽编号感，沿用后台文章管理的 TOP 语言 */
+  &__pin {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 1px 5px;
+    border: 1px solid var(--hud-red);
+    border-radius: 0;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.4;
+    vertical-align: 2px;
+    color: var(--hud-red);
+  }
+
   &__desc {
     display: -webkit-box;
     overflow: hidden;
@@ -87,7 +106,6 @@ const category = computed(() => props.article.cateList?.[0]?.name ?? '未分类'
 
   &__cate {
     color: var(--hud-red);
-    font-weight: 600;
   }
 
   &__stat {

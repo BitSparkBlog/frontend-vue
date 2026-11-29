@@ -43,6 +43,8 @@ export interface Article {
   commentCount?: number;
   isEncrypt?: boolean;
   password?: string;
+  /** 后台置顶标记：数据库 is_top 经 camel() 输出（0/1 或 boolean） */
+  isTop?: boolean | number | string;
 }
 
 export interface Cate {
