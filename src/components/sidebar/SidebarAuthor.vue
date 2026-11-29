@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { statis, webConfig } from '@/data';
+import SocialIconLink from '@/components/common/SocialIconLink.vue';
 const brandIcons = ['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'];
 
 /* 复用站点统计，避免卡片里硬编码与数据源脱节 */
@@ -51,26 +52,15 @@ const stats = [
         </a>
       </div>
 
-      <!-- 社交：方形硬边按钮 -->
+      <!-- 社交：方形硬边按钮；图片型在悬停时展示上传的图片 -->
       <div class="author__social">
-        <a
+        <SocialIconLink
           v-for="item in webConfig.social"
           :key="item.name"
-          :href="item.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          :title="item.name"
-          :aria-label="item.name"
+          :item="item"
+          :brand-icons="brandIcons"
           class="author__social-item"
-        >
-          <img
-            v-if="item.type === 'image' && item.image"
-            :src="item.image"
-            :alt="item.name"
-            class="author__social-img"
-          />
-          <AppIcon v-else :name="item.icon" :type="brandIcons.includes(item.icon) ? 'brand' : 'solid'" />
-        </a>
+        />
       </div>
     </div>
 
@@ -267,14 +257,6 @@ const stats = [
       outline: 2px solid var(--hud-red);
       outline-offset: 2px;
     }
-  }
-
-  /* 图片型社交图标：保持方框硬边，图片在框内等比 contain */
-  &__social-img {
-    display: block;
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
   }
 
   &__stats {

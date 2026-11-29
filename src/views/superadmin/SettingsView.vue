@@ -194,7 +194,7 @@ function removeSocial(index: number) {
   site.social.splice(index, 1);
 }
 
-/** 图片型社交图标：上传到 social 目录，URL 由底部「保存配置」统一写入 */
+/** 悬停图片：图标仍由 IconPicker 选择，上传到 social 目录后由底部「保存配置」统一写入 */
 const uploadingSocial = ref<number | null>(null);
 
 async function onSocialImageChange(index: number, event: Event) {
@@ -206,9 +206,9 @@ async function onSocialImageChange(index: number, event: Event) {
   try {
     const result = await uploadImageRequest('social', file);
     site.social[index].image = result.url;
-    show('图标图片已上传，点击底部「保存配置」后生效');
+    show('悬停图片已上传，点击底部「保存配置」后生效');
   } catch (error) {
-    show(error instanceof Error ? error.message : '图标上传失败');
+    show(error instanceof Error ? error.message : '图片上传失败');
   } finally {
     uploadingSocial.value = null;
     input.value = '';
@@ -429,6 +429,7 @@ useSection('admin/settings');
               v-for="(item, index) in site.social"
               :key="index"
               class="settings-list__row settings-list__row--social"
+              :class="{ 'settings-list__row--social-image': item.type === 'image' }"
             >
               <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
               <select v-model="item.type" class="admin-select" aria-label="图标类型">
@@ -437,18 +438,18 @@ useSection('admin/settings');
               </select>
               <input v-model="item.name" class="admin-input" placeholder="名称，如 GitHub" aria-label="社交名称" />
               <input v-model="item.url" class="admin-input" placeholder="https://…" aria-label="社交链接" />
-              <IconPicker v-if="item.type === 'link'" v-model="item.icon" aria-label="选择社交图标" />
-              <div v-else class="social-icon-field">
+              <IconPicker v-model="item.icon" aria-label="选择社交图标" />
+              <div v-if="item.type === 'image'" class="social-icon-field" title="前台鼠标经过图标时展示这张图片">
                 <img
                   v-if="item.image"
                   :src="item.image"
-                  :alt="`${item.name} 图标预览`"
+                  :alt="`${item.name} 悬停图片预览`"
                   class="social-icon-field__preview"
                 />
                 <span v-else class="social-icon-field__empty">[ NO_IMG ]</span>
                 <label class="admin-btn admin-btn--sm avatar-upload__trigger">
                   <AppIcon name="ri-upload-2-line" :size="12" />
-                  {{ uploadingSocial === index ? '上传中…' : '上传图片' }}
+                  {{ uploadingSocial === index ? '上传中…' : '上传悬停图' }}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif"
@@ -750,6 +751,10 @@ useSection('admin/settings');
 
     &--social {
       grid-template-columns: 34px 92px minmax(0, 1fr) minmax(0, 1.2fr) 170px 32px;
+
+      &-image {
+        grid-template-columns: 34px 92px minmax(0, 1fr) minmax(0, 1.2fr) 170px minmax(0, 0.8fr) 32px;
+      }
     }
 
     @media (max-width: 900px) {
@@ -912,7 +917,7 @@ useSection('admin/settings');
   }
 }
 
-/* 图片型社交图标：与硬边输入框等高，图片在框内等比 contain */
+/* 悬停图片上传控件：与硬边输入框等高，图片在框内等比 contain */
 .social-icon-field {
   display: flex;
   min-width: 0;

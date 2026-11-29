@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { webConfig } from '@/data';
 import { useConfigStore } from '@/stores/config';
+import SocialIconLink from '@/components/common/SocialIconLink.vue';
 import icpIcon from '@/assets/image/beian.png';
 import policeIcon from '@/assets/image/gongan.png';
 import animalsArt from '@/assets/image/animals.png';
@@ -91,28 +92,13 @@ function pad(n: number) {
             <span class="footer-col__en">FOLLOW</span>
           </p>
           <div class="social-list">
-            <a
+            <SocialIconLink
               v-for="item in webConfig.social"
               :key="item.name"
-              :href="item.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              :aria-label="item.name"
-              :title="item.name"
+              :item="item"
+              :brand-icons="['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin']"
               class="social-link"
-            >
-              <img
-                v-if="item.type === 'image' && item.image"
-                :src="item.image"
-                :alt="item.name"
-                class="social-img"
-              />
-              <AppIcon
-                v-else
-                :name="item.icon"
-                :type="['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'].includes(item.icon) ? 'brand' : 'solid'"
-              />
-            </a>
+            />
           </div>
         </section>
       </div>
@@ -375,14 +361,6 @@ function pad(n: number) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-/* 图片型社交图标：在 40px 硬边方框内等比 contain，移动端自然放大到 44px 容器 */
-.social-img {
-  display: block;
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
 }
 
 .social-link {
