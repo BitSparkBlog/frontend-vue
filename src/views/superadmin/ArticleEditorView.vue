@@ -11,6 +11,7 @@ import {
   aiWriteRequest,
   createArticleRequest,
   updateArticleRequest,
+  uploadImageRequest,
   type AiWriteMode,
 } from '@/api/site';
 import AppIcon from '@/components/common/AppIcon.vue';
@@ -89,6 +90,19 @@ const aiOpen = ref(false);
 const aiMode = ref<AiWriteMode>('article');
 const aiPrompt = ref('');
 const aiLoading = ref(false);
+
+/** 正文插图走后端上传：原图私有保存，访问链接时由服务端加水印 */
+async function onArticleUploadImg(
+  files: File[],
+  callback: (urls: string[] | Array<{ url: string; alt: string; title: string }>) => void
+) {
+  try {
+    const urls = await Promise.all(files.map(async (file) => (await uploadImageRequest('article', file)).url));
+    callback(urls);
+  } catch (error) {
+    show(error instanceof Error ? error.message : '图片上传失败');
+  }
+}
 
 function openAi() {
   aiPrompt.value = '';
@@ -262,6 +276,7 @@ async function save() {
             height="560px"
             preview-theme="github"
             :toolbars="toolbars"
+            :on-upload-img="onArticleUploadImg"
             class="article-editor__md"
           >
             <template #defToolbars>

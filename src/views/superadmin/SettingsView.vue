@@ -735,6 +735,21 @@ useSection('admin/settings');
               v-model="item.value as string"
               class="admin-textarea"
             />
+            <select
+              v-else-if="item.type === 'select'"
+              v-model="item.value as string"
+              class="admin-select"
+            >
+              <option v-for="option in item.options ?? []" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <input
+              v-else-if="item.type === 'color'"
+              v-model="item.value as string"
+              type="color"
+              class="settings-color"
+            />
             <input
               v-else
               v-model="item.value as string"
@@ -955,6 +970,21 @@ useSection('admin/settings');
   &__hint {
     font-size: 10px;
     color: var(--hud-sub);
+  }
+}
+
+.settings-color {
+  width: 60px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--hud-line-2);
+  border-radius: 0;
+  background: var(--hud-panel-2);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--hud-red);
   }
 }
 

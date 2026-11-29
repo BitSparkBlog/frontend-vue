@@ -6,6 +6,7 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { uploadImageRequest } from '@/api/site';
 import { createUuid, getCover } from '@/utils';
 import { adminAlbums, type AdminAlbum } from '@/data/admin';
 
@@ -16,23 +17,41 @@ const filtered = computed(() => rows.value.filter((r) => !keyword.value || r.nam
 
 const dialogOpen = ref(false);
 const editingId = ref<string | null>(null);
-const form = reactive({ name: '', desc: '', status: 'active' as 'active' | 'hidden' });
+const uploadingCover = ref(false);
+const form = reactive({ name: '', desc: '', cover: '', status: 'active' as 'active' | 'hidden' });
 
 function openCreate() {
   editingId.value = null;
-  Object.assign(form, { name: '', desc: '', status: 'active' });
+  Object.assign(form, { name: '', desc: '', cover: '', status: 'active' });
   dialogOpen.value = true;
 }
 
 function openEdit(row: AdminAlbum) {
   editingId.value = row.id;
-  Object.assign(form, { name: row.name, desc: row.desc, status: row.status });
+  Object.assign(form, { name: row.name, desc: row.desc, cover: row.cover ?? '', status: row.status });
   dialogOpen.value = true;
+}
+
+async function onCoverChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  uploadingCover.value = true;
+  try {
+    const result = await uploadImageRequest('album', file);
+    form.cover = result.url;
+    show('封面已上传');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '封面上传失败');
+  } finally {
+    uploadingCover.value = false;
+    input.value = '';
+  }
 }
 
 function save() {
   if (!form.name.trim()) return show('相册名称不能为空');
-  const payload = { name: form.name.trim(), desc: form.desc.trim(), status: form.status };
+  const payload = { name: form.name.trim(), desc: form.desc.trim(), cover: form.cover.trim(), status: form.status };
   if (editingId.value !== null) {
     const target = rows.value.find((r) => r.id === editingId.value);
     if (target) Object.assign(target, payload);
@@ -41,7 +60,7 @@ function save() {
     rows.value.unshift({
       id: createUuid(),
       ...payload,
-      cover: '',
+      cover: payload.cover,
       photos: 0,
       date: new Date().toISOString().slice(0, 10),
     });
@@ -94,7 +113,7 @@ useSection('admin/albums');
       <div class="album-grid">
         <article v-for="(album, i) in filtered" :key="album.id" class="album-card hud-frame">
           <div class="album-card__cover">
-            <img :src="getCover(`admin-album-${album.id}`, 480, 300)" :alt="album.name" loading="lazy" />
+            <img :src="album.cover || getCover(`admin-album-${album.id}`, 480, 300)" :alt="album.name" loading="lazy" />
             <span class="album-card__no">[ {{ String(i + 1).padStart(2, '0') }} ]</span>
             <span class="album-card__state" :class="{ 'is-hidden': album.status === 'hidden' }">
               {{ album.status === 'active' ? 'PUBLIC' : 'HIDDEN' }}
@@ -143,6 +162,25 @@ useSection('admin/albums');
           <span class="admin-field__label">DESC / 描述</span>
           <input v-model="form.desc" class="admin-input" placeholder="一句话描述" />
         </label>
+        <div class="admin-field admin-form-grid--full album-cover">
+          <span class="admin-field__label">COVER / 相册封面</span>
+          <div class="album-cover__row">
+            <img v-if="form.cover" :src="form.cover" alt="封面预览" class="album-cover__preview" />
+            <span v-else class="album-cover__empty">[ NO_IMAGE ]</span>
+            <label class="admin-btn admin-btn--sm">
+              <AppIcon name="ri-upload-2-line" :size="12" />
+              {{ uploadingCover ? '上传中…' : '上传封面' }}
+              <input
+                class="album-cover__input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                :disabled="uploadingCover"
+                @change="onCoverChange"
+              />
+            </label>
+          </div>
+          <span class="admin-field__hint">原图保存在服务器，访问链接时按系统设置中的水印配置叠加</span>
+        </div>
       </div>
       <template #footer>
         <button class="admin-btn" @click="dialogOpen = false">取消</button>
@@ -276,6 +314,40 @@ useSection('admin/albums');
     span:first-child {
       color: var(--hud-red);
     }
+  }
+}
+
+.album-cover {
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__preview {
+    width: 96px;
+    height: 60px;
+    border: 1px solid var(--hud-line-2);
+    object-fit: cover;
+  }
+
+  &__empty {
+    display: inline-flex;
+    width: 96px;
+    height: 60px;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--hud-line-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-sub);
+  }
+
+  &__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
   }
 }
 

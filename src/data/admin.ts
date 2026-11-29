@@ -90,11 +90,12 @@ export interface AdminSettingGroup {
   items: {
     key: string;
     label: string;
-    type: 'text' | 'textarea' | 'switch' | 'number';
+    type: 'text' | 'textarea' | 'switch' | 'number' | 'select' | 'color';
     value: string | boolean | number;
     hint?: string;
     min?: number;
     max?: number;
+    options?: { label: string; value: string }[];
   }[];
 }
 
