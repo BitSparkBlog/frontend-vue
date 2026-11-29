@@ -283,6 +283,14 @@ $side-width: 232px;
     flex: 1;
     overflow-y: auto;
     padding: 8px 0;
+    /* 隐藏滚动条视觉，保留滚轮 / 触摸滚动能力 */
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
   }
 
   &__group {
@@ -566,6 +574,14 @@ $side-width: 232px;
   flex: 1;
   overflow-y: auto;
   padding: 22px;
+  /* 隐藏滚动条视觉，保留滚轮 / 触摸滚动能力 */
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 }
 
 .admin-page-enter-active,
