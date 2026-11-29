@@ -82,7 +82,12 @@ export function getTechnologyList(): { name: string; icon: string }[] {
 }
 
 export function getProjectList(): ProjectList {
-  return (siteData.about.projectList ?? {}) as ProjectList;
+  // 异步数据未到达时返回完整空结构，避免调用方读取 items/categories 得到 undefined
+  const raw = (siteData.about.projectList ?? {}) as Partial<ProjectList>;
+  return {
+    categories: raw.categories ?? [],
+    items: raw.items ?? [],
+  };
 }
 
 export function getMapMarkers(): MapMarker[] {

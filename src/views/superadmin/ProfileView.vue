@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
+import { computed } from 'vue';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { getGoalList, getProjectList } from '@/data';
 
-const goalList = getGoalList();
-const projectList = getProjectList();
+// 站点数据在挂载后异步写入，必须用 computed 跟随，setup 快照会停在空值
+const goalList = computed(() => getGoalList());
+const projectList = computed(() => getProjectList());
 
 const goalColumns = [
   { key: 'no', label: 'NO', width: '52px' },
@@ -46,7 +48,7 @@ useSection('admin/profile');
         <p class="admin-page__desc">维护年度目标与项目展示；个人资料请在「系统设置 - 个人资料设置」中编辑</p>
       </div>
       <div class="admin-page__stat">
-        <span>[ {{ projectList.items.length }} ] PROJECTS</span>
+        <span>[ {{ projectList.items?.length ?? 0 }} ] PROJECTS</span>
         <span>[ {{ goalList.length }} ] GOALS</span>
       </div>
     </header>
@@ -72,7 +74,7 @@ useSection('admin/profile');
         :columns="projectColumns"
         :fields="projectFields"
         :search-keys="['name', 'category', 'desc']"
-        :source="(projectList.items as unknown as Record<string, unknown>[])"
+        :source="((projectList.items ?? []) as unknown as Record<string, unknown>[])"
       />
     </div>
   </div>
