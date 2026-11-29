@@ -122,11 +122,25 @@ export interface SiteConfig {
   siteUrl: string;
   seoDescription: string;
   keywords: string;
+  /** 工信部 ICP 备案号，写入 beian[0].label */
   icp: string;
+  /** 公安网备案号，写入 beian[1].label */
+  police: string;
+  /** 页脚版权信息，写入 web_config.footer */
+  copyright: string;
+  /** 页脚 GitHub 链接，写入 social[GitHub].url */
+  github: string;
+  /** 页脚技术支持，写入 web_config.powered */
+  powered: string;
 }
 
-export function saveSiteRequest(payload: SiteConfig): Promise<SiteConfig> {
-  return request<SiteConfig>('/config/site', {
+export interface SiteSaveResult extends SiteConfig {
+  /** 保存后的完整站点配置，供单一数据源同步 */
+  webConfig: WebConfig;
+}
+
+export function saveSiteRequest(payload: SiteConfig): Promise<SiteSaveResult> {
+  return request<SiteSaveResult>('/config/site', {
     method: 'PUT',
     body: JSON.stringify(payload),
   });

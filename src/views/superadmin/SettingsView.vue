@@ -144,38 +144,38 @@ async function saveBrand() {
   }
 }
 
-/* 网站设置：标题 / 副标题 / SEO 描述 / 关键词 / ICP，写入 web_config */
-const site = reactive<SiteConfig>({
-  title: siteData.webConfig.title ?? '',
-  subtitle: siteData.webConfig.subtitle ?? '',
-  siteUrl: siteData.webConfig.siteUrl ?? '',
-  seoDescription: siteData.webConfig.seoDescription ?? '',
-  keywords: siteData.webConfig.keywords ?? '',
-  icp: siteData.webConfig.beian?.[0]?.label ?? '',
-});
+/* 网站设置：站点信息 / SEO / 备案 / 页脚信息，统一写入 web_config */
+function siteFromConfig(): SiteConfig {
+  const beian = siteData.webConfig.beian ?? [];
+  return {
+    title: siteData.webConfig.title ?? '',
+    subtitle: siteData.webConfig.subtitle ?? '',
+    siteUrl: siteData.webConfig.siteUrl ?? '',
+    seoDescription: siteData.webConfig.seoDescription ?? '',
+    keywords: siteData.webConfig.keywords ?? '',
+    icp: beian.find((item) => item.type === 'icp')?.label ?? '',
+    police: beian.find((item) => item.type === 'police')?.label ?? '',
+    copyright: siteData.webConfig.footer ?? '',
+    github: siteData.webConfig.social?.find((item) => item.name.toLowerCase() === 'github')?.url ?? '',
+    powered: siteData.webConfig.powered ?? '',
+  };
+}
+
+const site = reactive<SiteConfig>(siteFromConfig());
 const savingSite = ref(false);
 
 function resetSite() {
-  site.title = siteData.webConfig.title ?? '';
-  site.subtitle = siteData.webConfig.subtitle ?? '';
-  site.siteUrl = siteData.webConfig.siteUrl ?? '';
-  site.seoDescription = siteData.webConfig.seoDescription ?? '';
-  site.keywords = siteData.webConfig.keywords ?? '';
-  site.icp = siteData.webConfig.beian?.[0]?.label ?? '';
+  Object.assign(site, siteFromConfig());
   show('网站设置已还原');
 }
 
 async function saveSite() {
   savingSite.value = true;
   try {
-    const saved = await saveSiteRequest({ ...site });
-    Object.assign(siteData.webConfig, saved);
-    // icp 是 beian[0].label 的映射，同步回站点数据供页脚读取
-    if (siteData.webConfig.beian?.[0]) {
-      siteData.webConfig.beian[0].label = saved.icp;
-    }
-    Object.assign(site, saved);
-    show('网站设置已保存');
+    const { webConfig: latest, ...fields } = await saveSiteRequest({ ...site });
+    Object.assign(siteData.webConfig, latest);
+    Object.assign(site, fields);
+    show('网站设置与页脚信息已保存');
   } catch (error) {
     show(error instanceof Error ? error.message : '网站设置保存失败');
   } finally {
@@ -204,7 +204,7 @@ async function save() {
         pageSize: values.pageSize as number,
       });
     }
-    show('显示 / 互动 / 页脚配置已保存');
+    show('显示 / 互动配置已保存');
   } catch (error) {
     show(error instanceof Error ? error.message : '配置保存失败');
   } finally {
@@ -235,7 +235,7 @@ useSection('admin/settings');
       </div>
     </header>
 
-    <AdminPanel title="网站设置" en="SITE" code="// BASIC & SEO">
+    <AdminPanel title="网站设置" en="SITE" code="// BASIC & FOOTER">
       <form class="settings-profile" @submit.prevent="saveSite">
         <div class="admin-form-grid">
           <label class="admin-field">
@@ -263,15 +263,35 @@ useSection('admin/settings');
             <input v-model="site.keywords" class="admin-input" placeholder="多个关键词用英文逗号分隔" />
             <span class="admin-field__hint">写入 meta[name="keywords"]</span>
           </label>
-          <label class="admin-field admin-form-grid--full">
-            <span class="admin-field__label">ICP / 备案号</span>
+          <label class="admin-field">
+            <span class="admin-field__label">ICP / 工信部备案号</span>
             <input v-model="site.icp" class="admin-input" placeholder="如：豫ICP备2025137014号" />
+            <span class="admin-field__hint">页脚备案标识与官方查询链接</span>
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">POLICE / 公安网备案号</span>
+            <input v-model="site.police" class="admin-input" placeholder="如：豫公网安备41138102000380号" />
+            <span class="admin-field__hint">页脚公安备案标识与官方查询链接</span>
+          </label>
+
+          <p class="settings-subhead admin-form-grid--full">// FOOTER · 页脚信息</p>
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">COPYRIGHT / 版权信息</span>
+            <input v-model="site.copyright" class="admin-input" placeholder="页脚站点描述" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">GITHUB / 社交链接</span>
+            <input v-model="site.github" class="admin-input" placeholder="https://github.com/..." />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">POWERED / 技术支持</span>
+            <input v-model="site.powered" class="admin-input" placeholder="Powered by ..." />
           </label>
         </div>
         <div class="settings-profile__foot">
           <button class="admin-btn" type="button" @click="resetSite">还原</button>
           <button class="admin-btn admin-btn--primary" type="submit" :disabled="savingSite">
-            <AppIcon name="ri-save-line" :size="13" /> [ {{ savingSite ? '保存中' : '保存网站设置' }} ]
+            <AppIcon name="ri-save-line" :size="13" /> [ {{ savingSite ? '保存中' : '保存网站与页脚设置' }} ]
           </button>
         </div>
       </form>
@@ -445,7 +465,7 @@ useSection('admin/settings');
     </div>
 
     <footer class="settings-save">
-      <span class="settings-save__note">// DISPLAY / INTERACTION / FOOTER · 写入数据库</span>
+      <span class="settings-save__note">// DISPLAY / INTERACTION · 写入数据库</span>
       <button class="admin-btn" @click="reset">恢复默认</button>
       <button class="admin-btn admin-btn--primary" :disabled="savingGroups" @click="save">
         <AppIcon name="ri-check-line" :size="13" /> [ {{ savingGroups ? '保存中' : '保存配置' }} ]
@@ -466,6 +486,17 @@ useSection('admin/settings');
     gap: 10px;
     padding: 14px 0 18px;
   }
+}
+
+/* 网站设置内的页脚信息分区标题：HUD 终端硬边分隔 */
+.settings-subhead {
+  margin: 4px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--hud-line);
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--hud-red);
 }
 
 .settings-grid {
