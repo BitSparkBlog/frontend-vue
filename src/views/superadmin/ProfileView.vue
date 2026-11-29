@@ -1,32 +1,9 @@
 <script setup lang="ts">
-import { reactive } from 'vue';
-import AppIcon from '@/components/common/AppIcon.vue';
-import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
-import { useAdminToast } from '@/composables/useAdminToast';
-import { getMyInfoOne, getMyInfoTwo, getMbti, getGoalList, getProjectList } from '@/data';
+import { getGoalList, getProjectList } from '@/data';
 
-const { show } = useAdminToast();
-const myInfoOne = getMyInfoOne();
-const myInfoTwo = getMyInfoTwo();
-const mbti = getMbti();
 const goalList = getGoalList();
 const projectList = getProjectList();
-
-/* 个人资料：浅拷贝成可编辑表单 */
-const profile = reactive({
-  name: myInfoOne.name,
-  signature: myInfoOne.signature,
-  title: myInfoTwo.title,
-  mbtiType: mbti.type,
-  mbtiTitle: mbti.title,
-  bio: myInfoTwo.paragraphs.join('\n'),
-  tags: myInfoOne.tags.join('、'),
-});
-
-function saveProfile() {
-  show('个人资料已保存');
-}
 
 const goalColumns = [
   { key: 'no', label: 'NO', width: '52px' },
@@ -63,53 +40,13 @@ const projectFields = [
       <div>
         <p class="admin-page__eyebrow">// FRONTEND_MODULE [ ABOUT_ME ]</p>
         <h1 class="admin-page__title">关于我管理</h1>
-        <p class="admin-page__desc">维护个人资料、性格标签、目标与项目展示</p>
+        <p class="admin-page__desc">维护年度目标与项目展示；个人资料请在「系统设置 - 个人资料设置」中编辑</p>
       </div>
       <div class="admin-page__stat">
         <span>[ {{ projectList.items.length }} ] PROJECTS</span>
         <span>[ {{ goalList.length }} ] GOALS</span>
       </div>
     </header>
-
-    <AdminPanel title="个人资料" en="PROFILE_BASE" code="// EDITABLE">
-      <form class="profile-form" @submit.prevent="saveProfile">
-        <div class="admin-form-grid">
-          <label class="admin-field">
-            <span class="admin-field__label">NAME / 昵称</span>
-            <input v-model="profile.name" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">SIGNATURE / 签名</span>
-            <input v-model="profile.signature" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">TITLE / 标题</span>
-            <input v-model="profile.title" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">MBTI / 类型</span>
-            <input v-model="profile.mbtiType" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">MBTI / 名称</span>
-            <input v-model="profile.mbtiTitle" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">TAGS / 标签（顿号分隔）</span>
-            <input v-model="profile.tags" class="admin-input" />
-          </label>
-          <label class="admin-field admin-form-grid--full">
-            <span class="admin-field__label">BIO / 简介（换行分段）</span>
-            <textarea v-model="profile.bio" class="admin-textarea" />
-          </label>
-        </div>
-        <div class="profile-form__foot">
-          <button class="admin-btn admin-btn--primary" type="submit">
-            <AppIcon name="ri-save-line" :size="13" /> [ 保存资料 ]
-          </button>
-        </div>
-      </form>
-    </AdminPanel>
 
     <div class="profile-stack">
       <AdminCrudView
@@ -141,15 +78,6 @@ const projectFields = [
 <style scoped lang="scss">
 @use '@/styles/admin-page';
 
-.profile-form {
-  padding: 16px 18px 0;
-
-  &__foot {
-    display: flex;
-    justify-content: flex-end;
-    padding: 14px 0 18px;
-  }
-}
 .profile-stack {
   display: flex;
   flex-direction: column;

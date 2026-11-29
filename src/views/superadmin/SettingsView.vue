@@ -1,13 +1,46 @@
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { adminSettings } from '@/data/admin';
 import type { AdminSettingGroup } from '@/data/admin';
+import { siteData, applyProfile } from '@/stores/siteState';
+import { saveProfileRequest } from '@/api/site';
+import type { Profile } from '@/types';
 
 const { show } = useAdminToast();
 const groups = reactive<AdminSettingGroup[]>(JSON.parse(JSON.stringify(adminSettings)));
+
+/* 个人资料：统一数据源 profile，保存后同步前台各展示位 */
+const profile = reactive<Profile>({ ...siteData.profile });
+const savingProfile = ref(false);
+const tagsText = ref(profile.tags?.join('、') ?? '');
+
+function resetProfile() {
+  Object.assign(profile, siteData.profile);
+  tagsText.value = profile.tags?.join('、') ?? '';
+  show('个人资料已还原');
+}
+
+async function saveProfile() {
+  savingProfile.value = true;
+  try {
+    const payload: Profile = {
+      ...profile,
+      tags: tagsText.value.split(/[、,，]/).map((s) => s.trim()).filter(Boolean),
+    };
+    const saved = await saveProfileRequest(payload);
+    applyProfile(saved);
+    Object.assign(profile, saved);
+    tagsText.value = saved.tags.join('、');
+    show('个人资料已保存');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '个人资料保存失败');
+  } finally {
+    savingProfile.value = false;
+  }
+}
 
 function save() {
   show('配置已保存（本地模拟）');
@@ -33,6 +66,75 @@ function reset() {
         <span>[ {{ groups.reduce((s, g) => s + g.items.length, 0) }} ] FIELDS</span>
       </div>
     </header>
+
+    <AdminPanel title="个人资料设置" en="PROFILE" code="// UNIFIED SOURCE">
+      <form class="settings-profile" @submit.prevent="saveProfile">
+        <div class="admin-form-grid">
+          <label class="admin-field">
+            <span class="admin-field__label">NAME / 姓名</span>
+            <input v-model="profile.name" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">AVATAR / 头像地址</span>
+            <input v-model="profile.avatar" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">AGE / 年龄</span>
+            <input v-model="profile.age" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">TITLE / 职位</span>
+            <input v-model="profile.title" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">ROLE / 身份标签</span>
+            <input v-model="profile.role" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">LOCATION / 所在地</span>
+            <input v-model="profile.location" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">EMAIL / 邮箱</span>
+            <input v-model="profile.email" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">GITHUB / 地址</span>
+            <input v-model="profile.github" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">PHONE / 电话</span>
+            <input v-model="profile.phone" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">SIGNATURE / 签名</span>
+            <input v-model="profile.signature" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">MBTI / 类型</span>
+            <input v-model="profile.mbtiType" class="admin-input" />
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">MBTI / 名称</span>
+            <input v-model="profile.mbtiTitle" class="admin-input" />
+          </label>
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">TAGS / 标签（顿号分隔）</span>
+            <input v-model="tagsText" class="admin-input" />
+          </label>
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">BIO / 简介</span>
+            <textarea v-model="profile.bio" class="admin-textarea" />
+          </label>
+        </div>
+        <div class="settings-profile__foot">
+          <button class="admin-btn" type="button" @click="resetProfile">还原</button>
+          <button class="admin-btn admin-btn--primary" type="submit" :disabled="savingProfile">
+            <AppIcon name="ri-save-line" :size="13" /> [ {{ savingProfile ? '保存中' : '保存资料' }} ]
+          </button>
+        </div>
+      </form>
+    </AdminPanel>
 
     <div class="settings-grid">
       <AdminPanel
@@ -92,10 +194,22 @@ function reset() {
 <style scoped lang="scss">
 @use '@/styles/admin-page';
 
+.settings-profile {
+  padding: 16px 18px 0;
+
+  &__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 0 18px;
+  }
+}
+
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  margin-top: 14px;
 }
 
 .settings-fields {

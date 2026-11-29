@@ -9,6 +9,7 @@ import type {
   Equipment,
   Footprint,
   Milestone,
+  Profile,
   RecordItem,
   Resume,
   Rss,
@@ -55,6 +56,7 @@ export interface AdminBootstrap {
 }
 
 export interface SiteBootstrap {
+  profile: Profile;
   webConfig: WebConfig;
   statis: Statis;
   siteStartDate: string;
@@ -85,4 +87,11 @@ export interface SiteBootstrap {
 
 export function fetchBootstrap(): Promise<SiteBootstrap> {
   return request<SiteBootstrap>('/bootstrap');
+}
+
+export function saveProfileRequest(profile: Profile): Promise<Profile> {
+  return request<Profile>('/config/profile', {
+    method: 'PUT',
+    body: JSON.stringify(profile),
+  });
 }

@@ -313,6 +313,24 @@ export interface BeianItem {
   title?: string;
 }
 
+/** 统一个人资料：系统设置页集中维护，接口同步到前台各展示位 */
+export interface Profile {
+  name: string;
+  avatar: string;
+  age: string;
+  title: string;
+  role: string;
+  location: string;
+  email: string;
+  github: string;
+  phone: string;
+  signature: string;
+  bio: string;
+  tags: string[];
+  mbtiType: string;
+  mbtiTitle: string;
+}
+
 export interface WebConfig {
   name: string;
   title: string;

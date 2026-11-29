@@ -1,25 +1,6 @@
 <script setup lang="ts">
-import { reactive } from 'vue';
-import AppIcon from '@/components/common/AppIcon.vue';
-import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
-import { useAdminToast } from '@/composables/useAdminToast';
 import { resumeData } from '@/data';
-
-const { show } = useAdminToast();
-
-const personal = reactive({
-  name: resumeData.personalInfo.name,
-  title: resumeData.personalInfo.title,
-  age: resumeData.personalInfo.age,
-  location: resumeData.personalInfo.location,
-  email: resumeData.personalInfo.contact.email,
-  github: resumeData.personalInfo.contact.github,
-});
-
-function savePersonal() {
-  show('简历基本信息已保存');
-}
 
 /* 技能：把 "Vue3(95%)" 拆成可表格化字段 */
 const skillSource = resumeData.skills.map((s, i) => {
@@ -74,49 +55,13 @@ const workFields = [
       <div>
         <p class="admin-page__eyebrow">// FRONTEND_MODULE [ RESUME ]</p>
         <h1 class="admin-page__title">简历管理</h1>
-        <p class="admin-page__desc">维护简历页的基本信息、技能、优势与工作经历</p>
+        <p class="admin-page__desc">维护技能、优势与工作经历；个人信息请在「系统设置 - 个人资料设置」中编辑</p>
       </div>
       <div class="admin-page__stat">
         <span>[ {{ resumeData.skills.length }} ] SKILLS</span>
         <span>[ {{ resumeData.workExperience.length }} ] JOBS</span>
       </div>
     </header>
-
-    <AdminPanel title="基本信息" en="RESUME_BASE" code="// EDITABLE">
-      <form class="resume-form" @submit.prevent="savePersonal">
-        <div class="admin-form-grid">
-          <label class="admin-field">
-            <span class="admin-field__label">NAME / 姓名</span>
-            <input v-model="personal.name" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">TITLE / 职位</span>
-            <input v-model="personal.title" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">AGE / 年龄</span>
-            <input v-model="personal.age" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">LOCATION / 所在地</span>
-            <input v-model="personal.location" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">EMAIL / 邮箱</span>
-            <input v-model="personal.email" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">GITHUB / 地址</span>
-            <input v-model="personal.github" class="admin-input" />
-          </label>
-        </div>
-        <div class="resume-form__foot">
-          <button class="admin-btn admin-btn--primary" type="submit">
-            <AppIcon name="ri-save-line" :size="13" /> [ 保存信息 ]
-          </button>
-        </div>
-      </form>
-    </AdminPanel>
 
     <div class="resume-stack">
       <AdminCrudView
@@ -159,15 +104,6 @@ const workFields = [
 <style scoped lang="scss">
 @use '@/styles/admin-page';
 
-.resume-form {
-  padding: 16px 18px 0;
-
-  &__foot {
-    display: flex;
-    justify-content: flex-end;
-    padding: 14px 0 18px;
-  }
-}
 .resume-stack {
   display: flex;
   flex-direction: column;
