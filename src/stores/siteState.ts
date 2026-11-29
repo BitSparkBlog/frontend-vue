@@ -1,4 +1,5 @@
 import { reactive } from 'vue';
+import type { RouteLocationNormalized } from 'vue-router';
 import {
   fetchSiteSection,
   fetchAdminSection,
@@ -138,6 +139,30 @@ export async function loadSection(group: 'site' | 'admin', section: string): Pro
     ? await fetchSiteSection(section as SiteSection)
     : await fetchAdminSection(section as AdminSection);
   mergeSection(data);
+}
+
+/** 标题路由信息：同时兼容守卫里的 RouteLocationNormalized 与组件里的 useRoute() */
+type TitleRoute = Pick<RouteLocationNormalized, 'name' | 'params' | 'meta'>;
+
+/** 页面段标题：分类页用实际分类名（含子分类），其余沿用路由 meta.title */
+export function sectionTitle(route: TitleRoute): string {
+  const fallback = typeof route.meta.title === 'string' ? route.meta.title : '';
+  if (route.name === 'cate') {
+    const id = String(route.params.id ?? '');
+    for (const item of siteData.cateList) {
+      if (item.id === id) return item.name || fallback;
+      const child = item.children?.find((c) => c.id === id);
+      if (child) return child.name || fallback;
+    }
+  }
+  return fallback;
+}
+
+/** 统一浏览器标题：页面段 · 站点标题 · 副标题 */
+export function applyDocumentTitle(route: TitleRoute): void {
+  const title = siteData.webConfig.title || '';
+  const subtitle = siteData.webConfig.subtitle || '';
+  document.title = [sectionTitle(route), title, subtitle].filter(Boolean).join(' · ') || 'BitSpark';
 }
 
 /** 保存个人资料后，同步前台各展示位（与后端 bootstrap 的覆盖规则保持一致） */

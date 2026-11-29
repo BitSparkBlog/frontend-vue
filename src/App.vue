@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { siteData } from '@/stores/siteState';
+import { applyDocumentTitle, sectionTitle, siteData } from '@/stores/siteState';
 import RouteProgress from './components/layout/RouteProgress.vue';
 import TheHeader from './components/layout/TheHeader.vue';
 import TheFooter from './components/layout/TheFooter.vue';
@@ -49,17 +49,12 @@ watch(
     siteData.webConfig.keywords,
     siteData.webConfig.title,
     siteData.webConfig.subtitle,
-    route.meta.title,
+    sectionTitle(route),
   ],
   () => {
-    const description = siteData.webConfig.seoDescription || '';
-    const keywords = siteData.webConfig.keywords || '';
-    upsertMeta('description', description);
-    upsertMeta('keywords', keywords);
-    const section = (route.meta.title as string) || '';
-    document.title = [section, siteData.webConfig.title || '', siteData.webConfig.subtitle || '']
-      .filter(Boolean)
-      .join(' · ') || 'BitSpark';
+    upsertMeta('description', siteData.webConfig.seoDescription || '');
+    upsertMeta('keywords', siteData.webConfig.keywords || '');
+    applyDocumentTitle(route);
   },
   { immediate: true }
 );

@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } from 'vue-router';
 import { usePageLoader } from '@/composables/usePageLoader';
 import { useAdminAuth } from '@/composables/useAdminAuth';
-import { siteData } from '@/stores/siteState';
+import { applyDocumentTitle } from '@/stores/siteState';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -324,10 +324,7 @@ router.afterEach((_to, from) => {
 router.onError(() => loader.done('failed.'));
 
 router.afterEach((to) => {
-  const section = (to.meta.title as string) || '';
-  const site = siteData.webConfig.title || '';
-  const subtitle = siteData.webConfig.subtitle || '';
-  document.title = [section, site, subtitle].filter(Boolean).join(' · ') || 'BitSpark';
+  applyDocumentTitle(to);
 });
 
 export default router;
