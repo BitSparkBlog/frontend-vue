@@ -162,7 +162,6 @@ useSection('site/home');
               <div class="home-wall">
                 <RouterLink v-for="w in wallPeek" :key="w.id" to="/wall" class="home-wall__card hud-frame">
                   <div class="home-wall__head">
-                    <span class="home-wall__idx">[ {{ String(w.id).padStart(2, '0') }} ]</span>
                     <span class="home-wall__name">{{ w.name }}</span>
                     <span class="home-wall__addr">{{ w.address }}</span>
                   </div>
@@ -346,13 +345,6 @@ useSection('site/home');
     align-items: center;
     gap: 8px;
     min-width: 0;
-  }
-
-  &__idx {
-    flex: none;
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
-    color: var(--hud-red);
   }
 
   &__name {
