@@ -53,6 +53,24 @@ export interface AdminBootstrap {
   adminLinks: AdminLink[];
   adminActivities: AdminActivity[];
   adminSettings: AdminSettingGroup[];
+  /** AI 编写配置（脱敏）：密钥只返回是否已配置，不返回明文 */
+  adminAiSettings: AiSettings;
+}
+
+export interface AiSettings {
+  configured: boolean;
+  /** OpenAI 兼容接口地址，填到 /v1 为止 */
+  baseUrl: string;
+  model: string;
+}
+
+export interface AiSettingsPayload {
+  /** 留空表示保持原密钥不变 */
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  /** true = 删除已保存密钥（优先于 apiKey） */
+  clearApiKey: boolean;
 }
 
 export interface SiteBootstrap {
@@ -176,6 +194,13 @@ export function saveSettingsRequest(groups: AdminSettingGroup[]): Promise<Settin
   return request<SettingsSaveResult>('/config/settings', {
     method: 'PUT',
     body: JSON.stringify({ groups }),
+  });
+}
+
+export function saveAiSettingsRequest(payload: AiSettingsPayload): Promise<{ aiSettings: AiSettings }> {
+  return request<{ aiSettings: AiSettings }>('/config/ai', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
   });
 }
 

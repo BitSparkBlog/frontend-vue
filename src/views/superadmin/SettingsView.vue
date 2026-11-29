@@ -16,9 +16,10 @@ import {
   uploadBrandRequest,
   saveSiteRequest,
   saveSettingsRequest,
+  saveAiSettingsRequest,
   uploadImageRequest,
 } from '@/api/site';
-import type { BrandConfig, BrandField, SiteConfig } from '@/api/site';
+import type { AiSettingsPayload, BrandConfig, BrandField, SiteConfig } from '@/api/site';
 import type { Profile } from '@/types';
 
 const { show } = useAdminToast();
@@ -35,6 +36,28 @@ watch(
     if (list.length && groups.length === 0) {
       groups.splice(0, 0, ...JSON.parse(JSON.stringify(list)));
     }
+  },
+  { deep: true, immediate: true }
+);
+
+/* AI 编写：接口地址 / 模型可编辑，密钥只在服务端加密存储，不回填明文 */
+const aiSettings = reactive<AiSettingsPayload>({ apiKey: '', baseUrl: '', model: '', clearApiKey: false });
+const aiSynced = ref(false);
+
+function syncAiFromStore() {
+  const stored = siteData.admin.adminAiSettings;
+  aiSettings.apiKey = '';
+  aiSettings.clearApiKey = false;
+  aiSettings.baseUrl = stored.baseUrl ?? '';
+  aiSettings.model = stored.model ?? '';
+}
+
+watch(
+  () => siteData.admin.adminAiSettings,
+  (next) => {
+    if (aiSynced.value || !next || typeof next.configured !== 'boolean') return;
+    syncAiFromStore();
+    aiSynced.value = true;
   },
   { deep: true, immediate: true }
 );
@@ -259,6 +282,18 @@ async function persistGroups() {
   }
 }
 
+async function persistAi() {
+  const result = await saveAiSettingsRequest({
+    apiKey: aiSettings.apiKey.trim(),
+    baseUrl: aiSettings.baseUrl.trim(),
+    model: aiSettings.model.trim(),
+    clearApiKey: aiSettings.clearApiKey,
+  });
+  Object.assign(siteData.admin.adminAiSettings, result.aiSettings);
+  aiSettings.apiKey = '';
+  aiSettings.clearApiKey = false;
+}
+
 /** 全页统一保存：各板块只编辑本地表单，由底部总保存栏一次写入 */
 const saving = ref(false);
 
@@ -269,6 +304,7 @@ async function save() {
     { label: '网站设置', run: persistSite },
     { label: '个人资料', run: persistProfile },
     { label: '品牌标识', run: persistBrand },
+    { label: 'AI 编写', run: persistAi },
     { label: '显示 / 互动', run: persistGroups },
   ];
   try {
@@ -296,6 +332,7 @@ function reset() {
     logoDark: siteData.webConfig.logoDark ?? '',
     favicon: siteData.webConfig.favicon ?? '',
   });
+  syncAiFromStore();
   const fresh: AdminSettingGroup[] = JSON.parse(JSON.stringify(adminSettings));
   groups.splice(0, groups.length, ...fresh);
   show('全部配置已还原');
@@ -616,6 +653,54 @@ useSection('admin/settings');
         </div>      </form>
     </AdminPanel>
 
+    <AdminPanel title="AI 编写" en="AI WRITE" code="// API KEY & ENDPOINT">
+      <form class="settings-profile" @submit.prevent="save">
+        <div class="admin-form-grid">
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">API_KEY / 服务端密钥</span>
+            <input
+              v-model="aiSettings.apiKey"
+              type="password"
+              autocomplete="off"
+              class="admin-input"
+              :placeholder="siteData.admin.adminAiSettings.configured ? '已加密保存，留空保持不变' : '填写 OpenAI 兼容服务密钥'"
+            />
+            <span class="admin-field__hint">
+              {{
+                siteData.admin.adminAiSettings.configured
+                  ? '[ READY ] 密钥已加密存入数据库，接口不会回传明文'
+                  : '[ EMPTY ] 尚未配置密钥，编辑器 AI 功能不可用'
+              }}
+            </span>
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">BASE_URL / 接口地址</span>
+            <input
+              v-model="aiSettings.baseUrl"
+              type="url"
+              class="admin-input"
+              placeholder="https://api.deepseek.com/v1"
+            />
+            <span class="admin-field__hint">OpenAI 兼容接口，填到 /v1 为止</span>
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">MODEL / 模型</span>
+            <input
+              v-model="aiSettings.model"
+              type="text"
+              class="admin-input"
+              placeholder="deepseek-chat"
+            />
+            <span class="admin-field__hint">对应服务商的模型名称</span>
+          </label>
+          <label class="admin-field admin-form-grid--full settings-ai-clear">
+            <input v-model="aiSettings.clearApiKey" type="checkbox" class="settings-switch" />
+            <span class="admin-field__label">清除已保存密钥（勾选后下一次保存会删除）</span>
+          </label>
+        </div>
+      </form>
+    </AdminPanel>
+
     <div class="settings-grid">
       <AdminPanel
         v-for="(group, gi) in groups"
@@ -664,7 +749,7 @@ useSection('admin/settings');
     </div>
 
     <footer class="settings-save">
-      <span class="settings-save__note">// SITE / PROFILE / BRAND / DISPLAY / INTERACTION · 写入数据库</span>
+      <span class="settings-save__note">// SITE / PROFILE / BRAND / AI / DISPLAY / INTERACTION · 写入数据库</span>
       <button class="admin-btn" type="button" :disabled="saving" @click="reset">还原全部</button>
       <button class="admin-btn admin-btn--primary" type="button" :disabled="saving" @click="save">
         <AppIcon name="ri-check-line" :size="13" /> [ {{ saving ? '保存中' : '保存配置' }} ]
@@ -678,6 +763,16 @@ useSection('admin/settings');
 
 .settings-profile {
   padding: 16px 18px 18px;
+}
+
+.settings-ai-clear {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+
+  .admin-field__label {
+    margin: 0;
+  }
 }
 
 /* 建站时间：原生时间选择器，原生图标隐藏，改用 HUD 硬边红色触发按钮 */
