@@ -162,7 +162,7 @@ useSection('site/home');
                   WALL
                 </span>
               </RouterLink>
-              <div class="home-wall">
+              <div v-if="wallPeek.length" class="home-wall">
                 <RouterLink v-for="w in wallPeek" :key="w.id" to="/wall" class="home-wall__card hud-frame">
                   <div class="home-wall__head">
                     <span class="home-wall__name">{{ w.name }}</span>
@@ -172,6 +172,7 @@ useSection('site/home');
                   <span class="home-wall__time">{{ w.createTime.slice(0, 10) }}</span>
                 </RouterLink>
               </div>
+              <Show v-else text="暂无留言" height="200px" />
             </section>
 
             <!-- 04 赞助 CTA 条 -->
