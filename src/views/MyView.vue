@@ -83,13 +83,6 @@ useSection('site/my');
     <div class="container-page relative z-10 pb-16 pt-[120px]">
       <!-- 个人卡：HUD 取景框（网格底 + 四角角标 + 终端读数） -->
       <section class="info-card" v-reveal>
-        <div
-          class="info-card__cover"
-          :class="{ 'info-card__cover--empty': !myInfoOne.bg }"
-          :style="myInfoOne.bg ? { backgroundImage: `url(${myInfoOne.bg})` } : undefined"
-        >
-          <span class="info-card__ruler-id" aria-hidden="true">// IDENTITY_01</span>
-        </div>
         <div class="info-card__main">
           <div class="info-card__head">
             <div class="info-card__avatar-wrap">
@@ -346,44 +339,11 @@ useSection('site/my');
       linear-gradient(var(--hud-red), var(--hud-red)) bottom right / 2px 10px no-repeat;
   }
 
-  &__cover {
-    position: relative;
-    height: 148px;
-    background-size: cover;
-    background-position: center;
-    background-color: var(--hud-panel-2);
-
-    /* 后台未配封面时落回 HUD 网格底，不留一块死白/死黑 */
-    &--empty {
-      background-image:
-        linear-gradient(to right, var(--hud-grid) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--hud-grid) 1px, transparent 1px);
-      background-size: 14px 14px;
-    }
-  }
-
-  /* 封面终端读数：硬边小标签，压在封面左上，呼应侧栏 // PROFILE_01 */
-  &__ruler-id {
-    position: absolute;
-    top: 14px;
-    left: 16px;
-    z-index: 2;
-    padding: 3px 7px;
-    border: 1px solid var(--hud-red);
-    background: var(--hud-panel);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.2;
-    color: var(--hud-red);
-    font-variant-numeric: tabular-nums;
-  }
-
   &__main {
-    padding: 0 24px;
+    padding: 24px 24px 0;
   }
 
-  /* 头像压住封面，身份信息与社交图标同一行左右分列，不再整块竖着居中 */
+  /* 身份信息与社交图标同一行左右分列，不再整块竖着居中 */
   &__head {
     display: flex;
     align-items: flex-end;
@@ -401,7 +361,6 @@ useSection('site/my');
   &__avatar-wrap {
     position: relative;
     flex-shrink: 0;
-    margin-top: -40px;
 
     /* 右下红角标，与侧栏作者头像同一语言 */
     &::after {
