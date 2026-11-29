@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
-import { ICON_GROUPS, ICON_TOTAL } from '@/data/icons';
+import { ICON_GROUPS, ICON_KEYWORDS, ICON_TOTAL } from '@/data/icons';
 
 const props = defineProps<{
   modelValue: string;
@@ -20,7 +20,14 @@ const groups = computed(() => {
   return ICON_GROUPS
     .map((group) => ({
       ...group,
-      names: key ? group.names.filter((name) => name.toLowerCase().includes(key)) : group.names,
+      // 图标名与官方中英文关键词都参与匹配，例如搜索「上传」「direction」都能命中
+      names: key
+        ? group.names.filter(
+            (name) =>
+              name.toLowerCase().includes(key) ||
+              (ICON_KEYWORDS[name] ?? '').toLowerCase().includes(key)
+          )
+        : group.names,
     }))
     .filter((group) => group.names.length > 0);
 });
