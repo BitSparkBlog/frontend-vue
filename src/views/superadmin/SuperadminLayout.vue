@@ -88,6 +88,11 @@ const navGroups: NavGroup[] = [
 const currentTitle = computed(() => (route.meta.title as string) ?? '控制台');
 const pendingCount = computed(() => 3);
 
+/* 子页面（如文章编辑）沿用父菜单高亮；控制台根路径要求精确匹配，避免全部菜单同时亮起 */
+function isNavActive(path: string) {
+  return path === PREFIX ? route.path === PREFIX : route.path.startsWith(path);
+}
+
 watch(
   () => route.fullPath,
   () => {
@@ -132,7 +137,7 @@ watch(drawerOpen, (open) => {
             :key="item.path"
             :to="item.path"
             class="admin-side__link"
-            :class="{ 'is-active': route.path === item.path }"
+            :class="{ 'is-active': isNavActive(item.path) }"
           >
             <AppIcon :name="item.icon" :size="15" />
             <span class="admin-side__label">{{ item.label }}</span>

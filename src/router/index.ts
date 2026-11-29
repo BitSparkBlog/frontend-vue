@@ -137,6 +137,18 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '文章管理' },
       },
       {
+        path: 'articles/new',
+        name: 'superadmin-article-new',
+        component: () => import('@/views/superadmin/ArticleEditorView.vue'),
+        meta: { title: '新建文章' },
+      },
+      {
+        path: 'articles/:id/edit',
+        name: 'superadmin-article-edit',
+        component: () => import('@/views/superadmin/ArticleEditorView.vue'),
+        meta: { title: '编辑文章' },
+      },
+      {
         path: 'categories',
         name: 'superadmin-categories',
         component: () => import('@/views/superadmin/CategoriesView.vue'),
