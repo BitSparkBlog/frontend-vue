@@ -268,8 +268,8 @@ function clearHomeBg(mode: HomeBgMode) {
 }
 
 const homeBgFields: { mode: HomeBgMode; label: string; hint: string }[] = [
-  { mode: 'light', label: 'LIGHT / 浅色 Hero 背景', hint: '浅色主题首页 slide__bg；留空时沿用内置 Hero 图' },
-  { mode: 'dark', label: 'DARK / 深色 Hero 背景', hint: '深色主题首页 slide__bg；留空时沿用内置 Hero 图' },
+  { mode: 'light', label: 'LIGHT / 浅色 Hero 背景', hint: '浅色主题首页 slide__bg，同时用于无封面文章的详情顶部；留空时沿用内置 Hero 图' },
+  { mode: 'dark', label: 'DARK / 深色 Hero 背景', hint: '深色主题首页 slide__bg，同时用于无封面文章的详情顶部；留空时沿用内置 Hero 图' },
 ];
 
 type SettingItem = AdminSettingGroup['items'][number];
@@ -480,7 +480,7 @@ useSection('admin/settings');
             <span class="admin-field__hint">页脚公安备案标识与官方查询链接</span>
           </label>
 
-          <p class="settings-subhead admin-form-grid--full">// HOME · 首页 Hero 背景图（slide__bg）</p>
+          <p class="settings-subhead admin-form-grid--full">// HERO · 首页 / 无封面文章背景图（slide__bg）</p>
           <div class="home-bg-upload admin-form-grid--full">
             <div v-for="item in homeBgFields" :key="item.mode" class="home-bg-upload__item">
               <div class="home-bg-upload__preview">

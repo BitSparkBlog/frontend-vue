@@ -2,7 +2,11 @@
 import { useSection } from '@/composables/useSection';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useConfigStore } from '@/stores/config';
+import { siteData } from '@/stores/siteState';
 import { getArticleById, getAdjacentArticle } from '@/data';
+import heroDark from '@/assets/image/hero_black.jpg';
+import heroLight from '@/assets/image/hero_white.jpg';
 import { extractArticleHeadings } from '@/utils/markdown';
 import Slide from '@/components/home/Slide.vue';
 import TheContainer from '@/components/layout/TheContainer.vue';
@@ -26,6 +30,16 @@ const articleId = computed(() => String(route.params.id ?? ''));
 const article = computed(() => getArticleById(articleId.value));
 const adjacent = computed(() => getAdjacentArticle(articleId.value));
 const headings = computed(() => extractArticleHeadings(article.value?.content ?? ''));
+
+const config = useConfigStore();
+/** 文章顶部 slide__bg：封面优先；无封面时回退后台按主题设置的 Hero 背景，最后回退内置图 */
+const heroImage = computed(() => {
+  if (article.value?.cover) return article.value.cover;
+  const configured = config.isDark
+    ? siteData.webConfig.homeBgDark ?? ''
+    : siteData.webConfig.homeBgLight ?? '';
+  return configured || (config.isDark ? heroDark : heroLight);
+});
 
 /* 点赞 / 分享计数：Hero 与底部操作栏共享同一份数据 */
 const likeCount = ref(article.value?.likeCount ?? 0);
@@ -62,7 +76,7 @@ useSection('site/article');
 
     <!-- Hero -->
     <div id="article-hero">
-      <Slide :image="article.cover" :starry="true">
+      <Slide :image="heroImage" :starry="true">
         <div class="hero-inner">
           <p class="hero-eyebrow">// ARTICLE_FILE · NO.{{ String(article.id).padStart(4, '0') }}</p>
 
