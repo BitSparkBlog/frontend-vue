@@ -71,8 +71,8 @@ watch(
   { immediate: true }
 );
 
-/** 工具栏 AI 按钮：保留编辑器全部内置工具，末尾追加自定义项 0 */
-const toolbars = [...(allToolbar as ToolbarNames[]), 0];
+/** 工具栏：AI 自定义项 0 放在加粗左侧，隐藏 md-editor-v3 自带的 GitHub 图标 */
+const toolbars = [0, ...(allToolbar as ToolbarNames[]).filter((item) => item !== 'github')];
 const editorRef = ref<ExposeParam | null>(null);
 
 const aiOpen = ref(false);
