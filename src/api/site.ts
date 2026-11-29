@@ -204,6 +204,17 @@ export function saveAiSettingsRequest(payload: AiSettingsPayload): Promise<{ aiS
   });
 }
 
+/** 保存单篇文章的 SEO 元数据（描述留空时前台回退到文章摘要） */
+export function saveArticleSeoRequest(
+  id: string,
+  payload: { seoDescription: string; keywords: string },
+): Promise<{ seoDescription: string; keywords: string }> {
+  return request<{ seoDescription: string; keywords: string }>(`/article/${encodeURIComponent(id)}/seo`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
 export interface CategoryPayload {
   name: string;
   slug: string;

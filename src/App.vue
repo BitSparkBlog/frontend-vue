@@ -43,6 +43,13 @@ function upsertMeta(name: string, content: string) {
   meta.content = content;
 }
 
+/** 文章详情页用文章自己的 SEO；列表异步到位后 computed 会重算并刷新 meta */
+const currentArticle = computed(() => {
+  if (route.name !== 'article') return null;
+  const id = String(route.params.id ?? '');
+  return siteData.articleList.find((item) => String(item.id) === id) ?? null;
+});
+
 watch(
   () => [
     siteData.webConfig.seoDescription,
@@ -50,10 +57,17 @@ watch(
     siteData.webConfig.title,
     siteData.webConfig.subtitle,
     sectionTitle(route),
+    currentArticle.value?.seoDescription,
+    currentArticle.value?.keywords,
+    currentArticle.value?.abstract,
   ],
   () => {
-    upsertMeta('description', siteData.webConfig.seoDescription || '');
-    upsertMeta('keywords', siteData.webConfig.keywords || '');
+    const article = currentArticle.value;
+    upsertMeta(
+      'description',
+      article ? article.seoDescription || article.abstract || '' : siteData.webConfig.seoDescription || ''
+    );
+    upsertMeta('keywords', article ? article.keywords || siteData.webConfig.keywords || '' : siteData.webConfig.keywords || '');
     applyDocumentTitle(route);
   },
   { immediate: true }

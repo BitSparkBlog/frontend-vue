@@ -7,7 +7,7 @@ import 'md-editor-v3/lib/style.css';
 import { useSection } from '@/composables/useSection';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
-import { aiWriteRequest, type AiWriteMode } from '@/api/site';
+import { aiWriteRequest, saveArticleSeoRequest, type AiWriteMode } from '@/api/site';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
@@ -30,6 +30,8 @@ const categoryOptions = computed(() => adminCategories.filter((c) => c.status ==
 const form = reactive({
   title: '',
   content: '',
+  seoDescription: '',
+  keywords: '',
   category: '',
   tags: '',
   status: 'published' as PublishStatus,
@@ -41,6 +43,8 @@ function resetForm() {
   Object.assign(form, {
     title: '',
     content: '',
+    seoDescription: '',
+    keywords: '',
     category: categoryOptions.value[0] ?? '',
     tags: '',
     status: 'published' as PublishStatus,
@@ -60,6 +64,8 @@ watch(
       Object.assign(form, {
         title: article.title,
         content: article.content ?? '',
+        seoDescription: article.seoDescription ?? '',
+        keywords: article.keywords ?? '',
         category: article.category,
         tags: article.tags.join('、'),
         status: article.status,
@@ -122,7 +128,7 @@ function back() {
   router.push({ name: 'superadmin-articles' });
 }
 
-function save() {
+async function save() {
   if (!form.title.trim()) {
     show('标题不能为空');
     return;
@@ -134,25 +140,35 @@ function save() {
   const payload = {
     title: form.title.trim(),
     content: form.content,
+    seoDescription: form.seoDescription.trim(),
+    keywords: form.keywords.trim(),
     category: form.category,
     tags: form.tags.split(/[、,，]/).map((t) => t.trim()).filter(Boolean),
     status: form.status,
     top: form.top,
   };
-  if (isNew.value) {
-    adminArticles.unshift({
-      id: createUuid(),
-      ...payload,
-      author: 'Sam',
-      views: 0,
-      likes: 0,
-      comments: 0,
-      date: new Date().toISOString().slice(0, 10),
-    });
-    show('文章已创建');
-  } else if (target.value) {
-    Object.assign(target.value, payload);
-    show('文章已更新');
+  const seo = { seoDescription: payload.seoDescription, keywords: payload.keywords };
+
+  try {
+    if (isNew.value) {
+      adminArticles.unshift({
+        id: createUuid(),
+        ...payload,
+        author: 'Sam',
+        views: 0,
+        likes: 0,
+        comments: 0,
+        date: new Date().toISOString().slice(0, 10),
+      });
+      show('文章已创建');
+    } else if (target.value) {
+      await saveArticleSeoRequest(target.value.id, seo);
+      Object.assign(target.value, payload);
+      show('文章已更新');
+    }
+  } catch (error) {
+    show(error instanceof Error ? error.message : 'SEO 信息保存失败');
+    return;
   }
   back();
 }
@@ -214,6 +230,27 @@ function save() {
           <span class="admin-field__label">TAGS / 标签</span>
           <input v-model="form.tags" class="admin-input" placeholder="Vue3、工程化" />
           <span class="admin-field__hint">顿号或逗号分隔，保存时自动拆分</span>
+        </label>
+        <label class="admin-field admin-form-grid--full">
+          <span class="admin-field__label">SEO_DESCRIPTION / SEO 描述</span>
+          <textarea
+            v-model="form.seoDescription"
+            class="admin-textarea"
+            rows="3"
+            maxlength="500"
+            placeholder="留空时文章详情页自动使用文章摘要"
+          />
+          <span class="admin-field__hint">文章详情页 description；最多 500 字</span>
+        </label>
+        <label class="admin-field admin-form-grid--full">
+          <span class="admin-field__label">KEYWORDS / 关键词</span>
+          <input
+            v-model="form.keywords"
+            class="admin-input"
+            maxlength="255"
+            placeholder="Vue3, 前端工程化"
+          />
+          <span class="admin-field__hint">逗号分隔；留空时沿用站点关键词</span>
         </label>
         <div class="admin-field admin-form-grid--full article-editor">
           <span class="admin-field__label">CONTENT / 正文（Markdown）</span>

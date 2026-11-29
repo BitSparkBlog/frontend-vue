@@ -30,6 +30,9 @@ export interface Article {
   id: string;
   title: string;
   abstract?: string;
+  /** 页面级 SEO；description 留空时前台回退到 abstract */
+  seoDescription?: string;
+  keywords?: string;
   content?: string;
   cover?: string;
   createTime: string;
