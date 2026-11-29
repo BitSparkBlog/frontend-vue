@@ -190,7 +190,10 @@ watch(() => config.isDark, render);
         <p class="dash-metric__value">
           {{ m.value.toLocaleString() }}<small>{{ m.unit }}</small>
         </p>
-        <p class="dash-metric__delta">{{ m.delta }} <span>VS LAST MONTH</span></p>
+        <p class="dash-metric__delta">
+          <template v-if="m.delta">{{ m.delta }} <span>VS LAST MONTH</span></template>
+          <template v-else>// LIVE AGGREGATE</template>
+        </p>
       </article>
     </div>
 
