@@ -19,7 +19,8 @@ import ReadingProgress from '@/components/article/ReadingProgress.vue';
 import LikeButton from '@/components/article/LikeButton.vue';
 
 const route = useRoute();
-const articleId = computed(() => Number(route.params.id));
+// 文章 id 是 UUID 字符串，不能 Number()，否则 NaN 导致永远匹配不到文章
+const articleId = computed(() => String(route.params.id ?? ''));
 const article = computed(() => getArticleById(articleId.value));
 const adjacent = computed(() => getAdjacentArticle(articleId.value));
 const headings = computed(() => extractArticleHeadings(article.value?.content ?? ''));
