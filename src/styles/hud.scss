@@ -48,6 +48,10 @@
   --hud-on-media: #ffffff;
   --hud-on-media-sub: #d8dbe2;
   --hud-on-media-red: #ff5964;
+  /* 图片上文字的投影：浅色模式原 --hud-hero-shadow 是白色高光，只适合深色字 */
+  --hud-on-media-shadow: 0 1px 4px rgb(0 0 0 / 70%);
+  /* 文章封面整屏白字：浅色图片需要更深遮罩，轮播底部小字沿用较轻的 scrim */
+  --hud-article-hero-scrim: rgb(0 0 0 / 52%);
   --hud-media-scrim: rgb(0 0 0 /30%);
   --hud-media-fallback: #26282d;
 
@@ -91,6 +95,8 @@
   --hud-typed-color: #fff;
   --hud-hero-shadow: 0 3px 5px #1c1f21;
   /* 深色底图片本身偏暗，暗罩维持 42% 即可；前景色沿用同一组浅色 token */
+  --hud-on-media-shadow: 0 2px 5px rgb(0 0 0 / 75%);
+  --hud-article-hero-scrim: rgb(0 0 0 / 42%);
   --hud-media-scrim: rgb(0 0 0 / 42%);
   --hud-media-fallback: #1e222b;
 }

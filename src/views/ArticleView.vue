@@ -151,13 +151,19 @@ useSection('site/article');
 
 <style scoped lang="scss">
 /* ---------------- Hero ---------------- */
+/* 文章封面是“图 + 暗罩”表面，前景统一走 on-media token，不随页面主题翻转。
+   首页 Hero 的深色字/白色高光属于另一套语义，不要在这里复用。 */
+#article-hero :deep(.slide__overlay) {
+  background-color: var(--hud-article-hero-scrim);
+}
+
 .hero-inner {
   position: absolute;
   top: 58%;
   left: 50%;
   width: 88%;
   translate: -50% -50%;
-  color: #fff;
+  color: var(--hud-on-media);
   text-align: center;
   pointer-events: none;
 
@@ -179,7 +185,7 @@ useSection('site/article');
   font-weight: 600;
   letter-spacing: 0.18em;
   line-height: 1;
-  color: rgb(255 255 255 / 72%);
+  color: var(--hud-on-media-sub);
 }
 
 .hero-title {
@@ -189,10 +195,10 @@ useSection('site/article');
   line-height: 1.45;
   letter-spacing: 0.03em;
   text-wrap: balance;
-  text-shadow: var(--hud-hero-shadow);
+  text-shadow: var(--hud-on-media-shadow);
 
   &__bracket {
-    color: var(--hud-red);
+    color: var(--hud-on-media-red);
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-weight: 400;
   }
@@ -217,7 +223,7 @@ useSection('site/article');
   gap: 6px 14px;
   font-size: 0.75rem;
   font-family: 'SFMono-Regular', Consolas, monospace;
-  color: rgb(255 255 255 / 88%);
+  color: var(--hud-on-media-sub);
 
   @media (min-width: 640px) {
     gap: 6px 28px;
@@ -229,8 +235,8 @@ useSection('site/article');
   display: inline-flex;
   align-items: center;
   padding: 3px 8px;
-  border: 1px solid var(--hud-red);
-  color: #fff;
+  border: 1px solid var(--hud-on-media-red);
+  color: var(--hud-on-media);
 }
 
 .hero-meta__item {
@@ -239,10 +245,10 @@ useSection('site/article');
   gap: 5px;
 }
 
-/* HUD 读数图标：统一主题红，无圆底 */
+/* HUD 读数图标：统一媒体红，无圆底 */
 .hero-meta__icon {
   font-size: 0.85rem;
-  color: var(--hud-red);
+  color: var(--hud-on-media-red);
 }
 
 .hero-meta__like {
