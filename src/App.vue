@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { siteData } from '@/stores/siteState';
 import RouteProgress from './components/layout/RouteProgress.vue';
 import TheHeader from './components/layout/TheHeader.vue';
 import TheFooter from './components/layout/TheFooter.vue';
@@ -16,6 +17,21 @@ const route = useRoute();
 /** superadmin 是独立全屏后台，绕过前台 header/footer/悬浮件 */
 const standalone = computed(() => Boolean(route.meta.standalone));
 const { visible, progress, status, title, start, done } = usePageLoader();
+
+/* favicon 由系统设置驱动：保存后立即更新标签页图标，清空则恢复默认 */
+watch(
+  () => siteData.webConfig.favicon,
+  (url) => {
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = url || '/favicon.ico';
+  },
+  { immediate: true }
+);
 
 /* 首屏：挂载即点亮，路由就绪后收尾 */
 start('booting system…');

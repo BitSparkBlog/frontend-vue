@@ -7,7 +7,13 @@ import { useAdminToast } from '@/composables/useAdminToast';
 import { adminSettings } from '@/data/admin';
 import type { AdminSettingGroup } from '@/data/admin';
 import { siteData, applyProfile } from '@/stores/siteState';
-import { saveProfileRequest, uploadAvatarRequest } from '@/api/site';
+import {
+  saveProfileRequest,
+  uploadAvatarRequest,
+  saveBrandRequest,
+  uploadBrandRequest,
+} from '@/api/site';
+import type { BrandConfig, BrandField } from '@/api/site';
 import type { Profile } from '@/types';
 
 const { show } = useAdminToast();
@@ -59,6 +65,78 @@ async function saveProfile() {
     show(error instanceof Error ? error.message : '个人资料保存失败');
   } finally {
     savingProfile.value = false;
+  }
+}
+
+/* 品牌标识：上传后需点「保存品牌标识」才写入 web_config */
+const brand = reactive<BrandConfig>({
+  logo: siteData.webConfig.logo ?? '',
+  logoDark: siteData.webConfig.logoDark ?? '',
+  favicon: siteData.webConfig.favicon ?? '',
+});
+const savingBrand = ref(false);
+const uploadingBrand = ref<BrandField | ''>('');
+
+const brandFields = [
+  {
+    key: 'logo',
+    label: 'LOGO / 浅色标识',
+    hint: '浅色主题页头与页脚使用；JPG / PNG / WebP / GIF，≤ 2MB',
+    action: '上传浅色 Logo',
+    dark: false,
+  },
+  {
+    key: 'logoDark',
+    label: 'LOGO_DARK / 深色标识',
+    hint: '深色主题页头与页脚使用；JPG / PNG / WebP / GIF，≤ 2MB',
+    action: '上传深色 Logo',
+    dark: true,
+  },
+  {
+    key: 'favicon',
+    label: 'FAVICON / 站点图标',
+    hint: '浏览器标签页图标，建议 32×32 以上 PNG；留空则沿用默认 favicon.ico',
+    action: '上传 Favicon',
+    dark: false,
+  },
+] as const;
+
+async function onBrandChange(field: BrandField, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  uploadingBrand.value = field;
+  try {
+    const result = await uploadBrandRequest(field, file);
+    brand[field] = result.url;
+    show('图片已上传，保存品牌标识后生效');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '图片上传失败');
+  } finally {
+    uploadingBrand.value = '';
+    input.value = '';
+  }
+}
+
+function resetBrand() {
+  brand.logo = siteData.webConfig.logo ?? '';
+  brand.logoDark = siteData.webConfig.logoDark ?? '';
+  brand.favicon = siteData.webConfig.favicon ?? '';
+  show('品牌标识已还原');
+}
+
+async function saveBrand() {
+  savingBrand.value = true;
+  try {
+    const saved = await saveBrandRequest({ ...brand });
+    Object.assign(siteData.webConfig, saved);
+    Object.assign(brand, saved);
+    show('品牌标识已保存');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '品牌标识保存失败');
+  } finally {
+    savingBrand.value = false;
   }
 }
 
@@ -168,6 +246,44 @@ useSection('admin/settings');
           <button class="admin-btn" type="button" @click="resetProfile">还原</button>
           <button class="admin-btn admin-btn--primary" type="submit" :disabled="savingProfile">
             <AppIcon name="ri-save-line" :size="13" /> [ {{ savingProfile ? '保存中' : '保存资料' }} ]
+          </button>
+        </div>
+      </form>
+    </AdminPanel>
+
+    <AdminPanel title="品牌标识" en="BRANDING" code="// LOGO & FAVICON">
+      <form class="settings-profile" @submit.prevent="saveBrand">
+        <div class="admin-form-grid">
+          <div v-for="field in brandFields" :key="field.key" class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">{{ field.label }}</span>
+            <div class="brand-upload">
+              <img
+                v-if="brand[field.key]"
+                :src="brand[field.key]"
+                :alt="`${field.key} 预览`"
+                class="brand-upload__preview"
+                :class="{ 'brand-upload__preview--dark': field.dark, 'brand-upload__preview--icon': field.key === 'favicon' }"
+              />
+              <span v-else class="brand-upload__empty">[ NO_{{ field.key.toUpperCase() }} ]</span>
+              <label class="admin-btn admin-btn--sm avatar-upload__trigger">
+                <AppIcon name="ri-upload-2-line" :size="12" />
+                {{ uploadingBrand === field.key ? '上传中…' : field.action }}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  class="avatar-upload__input"
+                  :disabled="uploadingBrand === field.key"
+                  @change="onBrandChange(field.key, $event)"
+                />
+              </label>
+            </div>
+            <span class="admin-field__hint">{{ field.hint }}</span>
+          </div>
+        </div>
+        <div class="settings-profile__foot">
+          <button class="admin-btn" type="button" @click="resetBrand">还原</button>
+          <button class="admin-btn admin-btn--primary" type="submit" :disabled="savingBrand">
+            <AppIcon name="ri-save-line" :size="13" /> [ {{ savingBrand ? '保存中…' : '保存品牌标识' }} ]
           </button>
         </div>
       </form>
@@ -337,6 +453,47 @@ useSection('admin/settings');
 
   &__note {
     margin-right: auto;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-sub);
+  }
+}
+
+.brand-upload {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  border: 1px solid var(--hud-line-2);
+
+  &__preview,
+  &__empty {
+    flex: none;
+    width: 132px;
+    height: 44px;
+  }
+
+  &__preview {
+    border: 1px solid var(--hud-line-2);
+    object-fit: contain;
+    background: var(--hud-panel-2);
+
+    /* 深色 logo 用暗底预览，否则白色字看不见 */
+    &--dark {
+      background: #131417;
+    }
+
+    &--icon {
+      width: 44px;
+    }
+  }
+
+  &__empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--hud-line-2);
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 9px;
     color: var(--hud-sub);

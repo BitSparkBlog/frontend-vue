@@ -337,6 +337,8 @@ export interface WebConfig {
   subtitle: string;
   logo: string;
   logoDark: string;
+  /** 站点 favicon，空值时沿用 index.html 的默认 /favicon.ico */
+  favicon: string;
   avatar: string;
   /** 职业身份标签，如「全栈开发者」 */
   role: string;

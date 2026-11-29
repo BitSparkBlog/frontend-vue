@@ -144,3 +144,25 @@ export function uploadAvatarRequest(file: File): Promise<UploadResult> {
   body.append('file', file);
   return request<UploadResult>('/upload/avatar', { method: 'POST', body });
 }
+
+/** 品牌图片字段 → 上传类型 */
+export type BrandField = 'logo' | 'logoDark' | 'favicon';
+export interface BrandConfig {
+  logo: string;
+  logoDark: string;
+  favicon: string;
+}
+
+export function uploadBrandRequest(field: BrandField, file: File): Promise<UploadResult> {
+  const body = new FormData();
+  body.append('file', file);
+  const type = field === 'logoDark' ? 'logo-dark' : field;
+  return request<UploadResult>(`/upload/${type}`, { method: 'POST', body });
+}
+
+export function saveBrandRequest(payload: BrandConfig): Promise<BrandConfig> {
+  return request<BrandConfig>('/config/brand', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
