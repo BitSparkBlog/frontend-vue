@@ -82,7 +82,7 @@ useSection('site/my');
     <!-- 固定背景 -->
     <div class="my-bg" />
 
-    <div class="container-page relative z-10 pb-16 pt-[92px]">
+    <div class="container-page relative z-10 pb-16 pt-[120px]">
       <!-- 个人卡 -->
       <section class="info-card" v-reveal>
         <div class="info-card__cover" :style="{ backgroundImage: `url(${myInfoOne.bg})` }" />
