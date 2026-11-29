@@ -4,7 +4,7 @@ import { computed, ref } from 'vue';
 import { tagList, articleList } from '@/data';
 import { getArticlesByTag } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
-import Show from '@/components/common/Show.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
 /** 标签墙数据（含文章数） */
 const tags = computed(() =>
@@ -67,7 +67,7 @@ useSection('site/tags');
           </div>
         </section>
 
-        <Show v-else text="暂无标签" />
+        <EmptyState v-else text="暂无标签" hint="给文章添加标签后自动汇总" />
       </div>
     </div>
   </div>

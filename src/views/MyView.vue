@@ -12,6 +12,7 @@ import {
   getCalendarData,
   getMapMarkers,
 } from '@/data';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 const myInfoOne = getMyInfoOne();
 const myInfoTwo = getMyInfoTwo();
@@ -189,6 +190,7 @@ useSection('site/my');
           </div>
 
           <div class="character-bars">
+            <EmptyState v-if="!characterList.length" compact text="暂无性格特征" hint="在后台完善性格数据" />
             <div v-for="c in characterList" :key="c.name">
               <div class="mb-1 flex items-center justify-between text-[12px]">
                 <span class="text-[var(--hud-sub)]">{{ c.name }}</span>
@@ -205,7 +207,8 @@ useSection('site/my');
       <!-- 目标 -->
       <section class="my-panel mt-6" v-reveal>
         <h2 class="my-panel__title"><AppIcon name="bullseye" class="text-[var(--hud-red)]" /> 我的目标</h2>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <EmptyState v-if="!goalList.length" compact text="暂无目标" hint="在后台添加目标后展示" />
+        <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div v-for="goal in goalList" :key="goal.id" class="goal-card">
             <div class="flex items-center justify-between">
               <p class="text-sm font-semibold text-[var(--hud-white)]">{{ goal.title }}</p>
@@ -222,7 +225,8 @@ useSection('site/my');
       <!-- 技术栈 -->
       <section class="my-panel mt-6" v-reveal>
         <h2 class="my-panel__title"><AppIcon name="layer-group" class="text-[var(--hud-red)]" /> 技术栈</h2>
-        <div class="tech-cloud">
+        <EmptyState v-if="!technologyList.length" compact text="暂无技术栈" hint="在后台完善技术栈信息" />
+        <div v-else class="tech-cloud">
           <div v-for="t in technologyList" :key="t.name" class="tech-item" :title="t.name">
             <AppIcon :name="t.icon" :type="['wind', 'database', 'server'].includes(t.icon) ? 'solid' : 'brand'" />
             <span>{{ t.name }}</span>
@@ -246,7 +250,8 @@ useSection('site/my');
           </button>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <EmptyState v-if="!filteredProjects.length" compact text="暂无项目作品" hint="在后台添加项目后展示" />
+        <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <article v-for="p in filteredProjects" :key="p.id" class="proj-card">
             <button class="proj-card__img-wrap" @click="preview = p.cover">
               <img :src="p.cover" :alt="p.name" loading="lazy" class="proj-card__img" />

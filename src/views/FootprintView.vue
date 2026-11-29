@@ -13,6 +13,7 @@ import { dayFormat } from '@/utils/dayFormat';
 import { useConfigStore } from '@/stores/config';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 echarts.use([LinesChart, ScatterChart, GeoComponent, TooltipComponent, CanvasRenderer]);
 echarts.registerMap('china', chinaJson as never);
@@ -230,7 +231,8 @@ useSection('site/footprint');
           <span class="section-head__count">[ {{ pad(footprintList.length) }} ITEMS ]</span>
         </div>
 
-        <MasonryGrid :cols="{ xs: 1, sm: 2, md: 3 }" :gap="18">
+        <EmptyState v-if="!footprintList.length" text="暂无旅行足迹" hint="在后台添加足迹后展示" />
+        <MasonryGrid v-else :cols="{ xs: 1, sm: 2, md: 3 }" :gap="18">
           <button
             v-for="(item, index) in footprintList"
             :key="item.id"

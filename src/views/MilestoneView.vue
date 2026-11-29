@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { milestoneList } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -44,7 +45,8 @@ useSection('site/milestone');
         </div>
 
         <!-- 时间轴：左侧编号柱 + 右侧卡片 -->
-        <ol class="timeline">
+        <EmptyState v-if="!items.length" text="暂无里程碑" hint="在后台添加成长节点后展示" />
+        <ol v-else class="timeline">
           <li
             v-for="item in items"
             :key="item.id"

@@ -6,6 +6,7 @@ import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -58,7 +59,8 @@ useSection('site/fishpond');
           </button>
         </div>
 
-        <MasonryGrid :cols="{ xs: 1, sm: 2, md: 3, lg: 4, xl: 5 }" :gap="16">
+        <EmptyState v-if="!filtered.length" text="暂无订阅文章" hint="在后台添加订阅源后抓取" />
+        <MasonryGrid v-else :cols="{ xs: 1, sm: 2, md: 3, lg: 4, xl: 5 }" :gap="16">
           <article
             v-for="(item, index) in visible"
             :key="item.id"

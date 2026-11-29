@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
+import { computed } from 'vue';
 import { resumeData } from '@/data';
+import EmptyState from '@/components/common/EmptyState.vue';
 const {
   personalInfo,
   advantages,
@@ -10,6 +12,11 @@ const {
   projects,
   education,
 } = resumeData;
+
+/** 简历是配置型数据：关键字段全空时展示空态，而不是一片空白骨架 */
+const hasResume = computed(
+  () => Boolean(personalInfo.name) || advantages.length > 0 || projects.length > 0 || workExperience.length > 0
+);
 
 /** 技能名称（去掉熟练度后缀） */
 const skillTags = skills.map((s) => {
@@ -29,6 +36,8 @@ useSection('site/resume');
 <template>
   <div class="resume-page">
     <div class="resume-page__inner">
+      <EmptyState v-if="!hasResume" text="暂无简历信息" hint="在后台完善简历内容后展示" />
+      <template v-else>
       <!-- 个人信息：网格底 + 红色标尺 + 方括号标题 -->
       <header class="resume-hero hud-frame">
         <div class="resume-hero__ruler" aria-hidden="true" />
@@ -206,6 +215,7 @@ useSection('site/resume');
           </section>
         </div>
       </div>
+      </template>
     </div>
   </div>
 </template>

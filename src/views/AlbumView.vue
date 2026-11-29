@@ -5,6 +5,7 @@ import { albumList, getPhotos } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -62,7 +63,8 @@ useSection('site/album');
     <div class="container-page">
       <div class="page-content page-content--narrow">
         <!-- 相册列表 -->
-        <div v-if="!activeAlbum" class="album-grid">
+        <EmptyState v-if="!activeAlbum && !albumList.length" text="暂无相册" hint="在后台创建相册后展示" />
+        <div v-else-if="!activeAlbum" class="album-grid">
           <button
             v-for="(album, index) in albumList"
             :key="album.id"
@@ -86,6 +88,8 @@ useSection('site/album');
 
         <!-- 相册详情 -->
         <template v-else>
+          <EmptyState v-if="!photos.length" text="相册暂无照片" hint="上传照片后展示" />
+          <template v-else>
           <div class="photo-columns">
             <button
               v-for="(photo, index) in visiblePhotos"
@@ -104,6 +108,7 @@ useSection('site/album');
           <div v-if="hasMore" class="mt-8 flex justify-center">
             <LoadMore @click="loaded += 12" />
           </div>
+          </template>
         </template>
       </div>
     </div>

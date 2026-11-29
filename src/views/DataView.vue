@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import * as echarts from 'echarts/core';
 import { PieChart } from 'echarts/charts';
@@ -10,6 +10,7 @@ import { statis, cateList, tagList, getArchive, getSiteStartDate, articleList } 
 import { getRunTime } from '@/utils/dayFormat';
 import { useConfigStore } from '@/stores/config';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 echarts.use([PieChart, TooltipComponent, LegendComponent, CanvasRenderer]);
 
 const heroImage = '/images/bg/xueshan1.png';
@@ -113,7 +114,12 @@ onBeforeUnmount(() => {
   chart?.dispose();
   chart = null;
 });
-watch([isDark, cateStats], applyChartOption);
+/* 分类为空时图表容器不渲染；数据到位后需等 DOM 更新再初始化 */
+watch([isDark, cateStats], async () => {
+  await nextTick();
+  if (cateStats.value.length && !chart) initChart();
+  applyChartOption();
+});
 
 /* ---------------- 标签统计 ---------------- */
 const tagStats = computed(() => tagList.slice(0, 24));
@@ -191,7 +197,8 @@ useSection('site/data');
               <span class="data-panel__en">// CATE_DIST</span>
               <span class="data-panel__count">[ {{ pad(cateStats.length) }} ]</span>
             </header>
-            <div ref="chartRef" class="chart" />
+            <EmptyState v-if="!cateStats.length" compact text="暂无分类数据" hint="创建分类并发布文章后生成分布" />
+            <div v-else ref="chartRef" class="chart" />
           </section>
 
           <section class="data-panel hud-frame">
@@ -201,7 +208,8 @@ useSection('site/data');
               <span class="data-panel__en">// TAG_COUNT</span>
               <span class="data-panel__count">[ {{ pad(tagStats.length) }} ]</span>
             </header>
-            <div class="data-panel__tags">
+            <EmptyState v-if="!tagStats.length" compact text="暂无标签统计" hint="给文章添加标签后生成" />
+            <div v-else class="data-panel__tags">
               <RouterLink
                 v-for="(tag, index) in tagStats"
                 :key="tag.id"
@@ -227,7 +235,8 @@ useSection('site/data');
             <span class="data-panel__count">[ {{ pad(archive.length) }} ]</span>
           </header>
 
-          <div class="archive">
+          <EmptyState v-if="!archive.length" compact text="暂无文章归档" hint="发布文章后按月归档" />
+          <div v-else class="archive">
             <div v-for="(group, gi) in archive" :key="group.label" class="archive-group">
               <button
                 class="archive-head"

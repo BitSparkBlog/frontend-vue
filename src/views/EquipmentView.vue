@@ -3,6 +3,7 @@ import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { equipmentList } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -48,7 +49,8 @@ useSection('site/equipment');
         </div>
 
         <!-- 装备网格 -->
-        <div class="eq-grid">
+        <EmptyState v-if="!filtered.length" text="暂无装备" hint="在后台添加装备后展示" />
+        <div v-else class="eq-grid">
           <article
             v-for="(item, index) in filtered"
             :key="item.id"

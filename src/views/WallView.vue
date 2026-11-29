@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { wallList as seedWalls } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -127,7 +128,8 @@ useSection('site/wall');
         </section>
 
         <!-- 留言卡片：统一 HUD 面板 + 左侧主题红竖条 + 终端编号 -->
-        <div class="wall-notes">
+        <EmptyState v-if="!displayWalls.length" text="暂无留言" hint="在上方发布第一条留言" />
+        <div v-else class="wall-notes">
           <div
             v-for="(item, index) in displayWalls"
             :key="item.id"

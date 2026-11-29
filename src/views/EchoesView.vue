@@ -6,6 +6,7 @@ import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -26,7 +27,8 @@ useSection('site/echoes');
 
     <div class="container-page">
       <div class="page-content page-content--wide">
-        <MasonryGrid :cols="{ xs: 1, sm: 2, md: 3, lg: 4 }" :gap="16">
+        <EmptyState v-if="!echoList.length" text="暂无回声" hint="有评论与声音后自动汇集" />
+        <MasonryGrid v-else :cols="{ xs: 1, sm: 2, md: 3, lg: 4 }" :gap="16">
           <article
             v-for="(item, index) in visible"
             :key="item.id"

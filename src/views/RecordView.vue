@@ -5,6 +5,7 @@ import { recordList, webConfig } from '@/data';
 import { getRelativeTimeLabel, dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import DotsLoader from '@/components/common/DotsLoader.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -111,7 +112,8 @@ useSection('site/record');
 
     <div class="container-page">
       <div class="page-content">
-        <div class="record-feed">
+        <EmptyState v-if="!recordList.length" text="暂无闪念记录" hint="发布第一条闪念后展示" />
+        <div v-else class="record-feed">
           <article
             v-for="(record, index) in list"
             :key="record.id"
@@ -209,6 +211,7 @@ useSection('site/record');
         </div>
 
         <!-- 加载 / 尾条 -->
+        <template v-if="recordList.length">
         <div ref="sentinel" class="record-sentinel" aria-hidden="true" />
         <p v-if="!hasMore" class="record-foot">
           <span class="record-foot__line" aria-hidden="true" />
@@ -218,6 +221,7 @@ useSection('site/record');
         <div v-else class="record-loading">
           <DotsLoader text="// LOADING_MORE" />
         </div>
+        </template>
       </div>
     </div>
   </div>

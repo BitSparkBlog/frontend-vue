@@ -3,6 +3,7 @@ import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { sponsorTiers, sponsorRecords, brandPartners, webConfig } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 const totalAmount = computed(() => sponsorRecords.reduce((sum, r) => sum + r.amount, 0));
 const activeTier = ref<string>(sponsorTiers[0]?.id ?? '');
 
@@ -56,7 +57,8 @@ useSection('site/sponsor');
         <!-- 赞助档位 -->
         <section ref="tiersRef" class="mb-12">
           <h2 class="section-title"><AppIcon name="layer-group" class="text-[var(--hud-red)]" /> 赞助档位</h2>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <EmptyState v-if="!sponsorTiers.length" compact text="暂无赞助档位" hint="在后台配置档位后展示" />
+          <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <button
               v-for="(tier, index) in sponsorTiers"
               :key="tier.id"
@@ -89,7 +91,8 @@ useSection('site/sponsor');
         <!-- 品牌伙伴 -->
         <section class="mb-12">
           <h2 class="section-title"><AppIcon name="handshake" class="text-[var(--hud-red)]" /> 品牌伙伴</h2>
-          <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <EmptyState v-if="!brandPartners.length" compact text="暂无品牌伙伴" hint="在后台添加品牌伙伴后展示" />
+          <div v-else class="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <a
               v-for="brand in brandPartners"
               :key="brand.id"
@@ -107,7 +110,8 @@ useSection('site/sponsor');
         <!-- 赞助名单 -->
         <section class="mb-12">
           <h2 class="section-title"><AppIcon name="list" class="text-[var(--hud-red)]" /> 赞助名单</h2>
-          <div class="overflow-hidden border border-[var(--hud-line)] ">
+          <EmptyState v-if="!sponsorRecords.length" compact text="暂无赞助记录" hint="收到赞助后自动记录" />
+          <div v-else class="overflow-hidden border border-[var(--hud-line)] ">
             <div
               v-for="(record, index) in sponsorRecords"
               :key="record.id"
