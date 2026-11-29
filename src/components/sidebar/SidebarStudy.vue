@@ -2,17 +2,19 @@
 import { computed } from 'vue';
 import { getTechnologyList } from '@/data';
 import Panel from '../common/Panel.vue';
+import EmptyState from '../common/EmptyState.vue';
 /* 一行 7 个，取 14 个正好排成 7×2；保持响应式，后台保存后立即生效 */
 const items = computed(() => getTechnologyList().slice(0, 14));
 </script>
 
 <template>
-  <Panel title="技术栈" en="TECH STACK" :padding="false">
-    <div class="study-cloud">
+  <Panel title="技术栈" en="TECH STACK" :padding="items.length > 0">
+    <div v-if="items.length" class="study-cloud">
       <div v-for="item in items" :key="item.name" class="study-icon" :title="item.name">
         <AppIcon :name="item.icon" :type="item.icon === 'wind' || item.icon === 'database' || item.icon === 'server' ? 'solid' : 'brand'" />
       </div>
     </div>
+    <EmptyState v-else compact text="暂无技术栈" hint="在后台完善技术栈信息" />
   </Panel>
 </template>
 
