@@ -1,0 +1,106 @@
+import { siteData } from '@/stores/siteState';
+
+export type PublishStatus = 'published' | 'draft' | 'review' | 'no_home';
+export type AuditStatus = 'approved' | 'pending' | 'spam';
+
+export interface AdminArticle {
+  id: string;
+  title: string;
+  category: string;
+  tags: string[];
+  author: string;
+  status: PublishStatus;
+  views: number;
+  likes: number;
+  comments: number;
+  date: string;
+  top: boolean;
+}
+
+export interface AdminCategory {
+  id: string;
+  name: string;
+  slug: string;
+  desc: string;
+  count: number;
+  status: 'active' | 'hidden';
+}
+
+export interface AdminTag {
+  id: string;
+  name: string;
+  slug: string;
+  count: number;
+  heat: number;
+}
+
+export interface AdminComment {
+  id: string;
+  author: string;
+  article: string;
+  content: string;
+  date: string;
+  status: AuditStatus;
+  ip: string;
+}
+
+export interface AdminMessage {
+  id: string;
+  name: string;
+  content: string;
+  date: string;
+  status: AuditStatus;
+}
+
+export interface AdminAlbum {
+  id: string;
+  name: string;
+  desc: string;
+  cover: string;
+  photos: number;
+  date: string;
+  status: 'active' | 'hidden';
+}
+
+export interface AdminLink {
+  id: string;
+  name: string;
+  url: string;
+  desc: string;
+  status: AuditStatus;
+  date: string;
+}
+
+export interface AdminActivity {
+  id: string;
+  type: 'article' | 'comment' | 'message' | 'link' | 'system';
+  action: string;
+  target: string;
+  time: string;
+}
+
+export interface AdminSettingGroup {
+  key: string;
+  label: string;
+  en: string;
+  items: {
+    key: string;
+    label: string;
+    type: 'text' | 'textarea' | 'switch' | 'number';
+    value: string | boolean | number;
+    hint?: string;
+  }[];
+}
+
+export const adminStats = siteData.admin.adminStats;
+export const trafficTrend = siteData.admin.trafficTrend;
+export const categoryDistribution = siteData.admin.categoryDistribution;
+export const adminArticles = siteData.admin.adminArticles as AdminArticle[];
+export const adminCategories = siteData.admin.adminCategories as AdminCategory[];
+export const adminTags = siteData.admin.adminTags as AdminTag[];
+export const adminComments = siteData.admin.adminComments as AdminComment[];
+export const adminMessages = siteData.admin.adminMessages as AdminMessage[];
+export const adminAlbums = siteData.admin.adminAlbums as AdminAlbum[];
+export const adminLinks = siteData.admin.adminLinks as AdminLink[];
+export const adminActivities = siteData.admin.adminActivities as AdminActivity[];
+export const adminSettings = siteData.admin.adminSettings as AdminSettingGroup[];

@@ -8,7 +8,7 @@ import ArticleShare from './ArticleShare.vue';
  * 用同一控件高度与字体节奏，段间 1px 竖线分隔。
  */
 defineProps<{
-  articleId: number;
+  articleId: string;
   title: string;
   description?: string;
   cover?: string;

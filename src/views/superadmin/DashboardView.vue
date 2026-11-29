@@ -12,7 +12,7 @@ import {
   adminStats,
   categoryDistribution,
   trafficTrend,
-} from '@/mock/admin';
+} from '@/data/admin';
 
 echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
 

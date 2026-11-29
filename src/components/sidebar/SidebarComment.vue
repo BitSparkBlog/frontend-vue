@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { commentList } from '@/mock';
+import { commentList } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
 

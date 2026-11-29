@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { milestoneList } from '@/mock';
+import { milestoneList } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 
@@ -16,7 +16,7 @@ const items = computed(() =>
   }))
 );
 
-const activeId = ref<number | null>(null);
+const activeId = ref<string | null>(null);
 </script>
 
 <template>

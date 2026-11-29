@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { articleList } from '@/mock';
+import { articleList } from '@/data';
 
 /**
  * ArticleRandom —— 随机推荐

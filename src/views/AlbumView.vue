@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { albumList, getPhotos } from '@/mock';
+import { albumList, getPhotos } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
@@ -8,8 +8,9 @@ import LoadMore from '@/components/common/LoadMore.vue';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** 当前打开的相册（null = 展示相册列表） */
-const activeAlbumId = ref<number | null>(null);
+const activeAlbumId = ref<string | null>(null);
 const activeAlbum = computed(() => albumList.find((a) => a.id === activeAlbumId.value) ?? null);
+const activeAlbumIndex = computed(() => albumList.findIndex((a) => a.id === activeAlbumId.value) + 1);
 
 const photos = computed(() => (activeAlbumId.value ? getPhotos(activeAlbumId.value) : []));
 
@@ -18,7 +19,7 @@ const loaded = ref(12);
 const visiblePhotos = computed(() => photos.value.slice(0, loaded.value));
 const hasMore = computed(() => loaded.value < photos.value.length);
 
-function openAlbum(id: number) {
+function openAlbum(id: string) {
   activeAlbumId.value = id;
   loaded.value = 12;
 }
@@ -47,7 +48,7 @@ function openPreview(url: string, title: string, index: number) {
             <span>[ 返回相册列表 ]</span>
           </button>
           <p class="album-hero__count">
-            <span class="album-hero__id">// {{ activeAlbum ? `ALBUM_${pad(activeAlbum.id)}` : 'ALBUM_INDEX' }}</span>
+            <span class="album-hero__id">// {{ activeAlbum ? `ALBUM_${pad(activeAlbumIndex)}` : 'ALBUM_INDEX' }}</span>
             <span v-if="activeAlbum">[ {{ pad(photos.length) }} FRAMES ]</span>
             <span v-else>[ {{ pad(albumList.length) }} ALBUMS ]</span>
           </p>

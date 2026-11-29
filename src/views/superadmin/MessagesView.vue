@@ -4,7 +4,7 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
-import { adminMessages, type AdminMessage, type AuditStatus } from '@/mock/admin';
+import { adminMessages, type AdminMessage, type AuditStatus } from '@/data/admin';
 
 const { show } = useAdminToast();
 const rows = ref<AdminMessage[]>([...adminMessages]);

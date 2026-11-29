@@ -1,0 +1,34 @@
+interface ApiResponse<T> {
+  code: number;
+  message: string;
+  data: T;
+}
+
+const BASE_URL = import.meta.env.VITE_API_BASE ?? '/api';
+
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...init.headers,
+      },
+    });
+  } catch {
+    throw new Error('无法连接数据接口');
+  }
+
+  if (!response.ok) {
+    throw new Error(`接口请求失败（${response.status}）`);
+  }
+
+  const payload = (await response.json()) as ApiResponse<T>;
+  if (payload.code !== 0) {
+    throw new Error(payload.message || '接口返回异常');
+  }
+  return payload.data;
+}
+
+export type { ApiResponse };

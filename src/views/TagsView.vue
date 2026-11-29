@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { tagList, articleList } from '@/mock';
-import { getArticlesByTag } from '@/mock';
+import { tagList, articleList } from '@/data';
+import { getArticlesByTag } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import Show from '@/components/common/Show.vue';
 import LoadMore from '@/components/common/LoadMore.vue';

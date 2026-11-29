@@ -1,14 +1,14 @@
 import { readonly, ref } from 'vue';
+import { login as loginRequest } from '@/api/auth';
 
-/**
- * superadmin 登录态（纯前端 mock，不接接口）
- * 只要账号 >= 3 位、密码 >= 6 位即视为校验通过，状态写入 localStorage 以支持刷新保持。
- */
 const STORAGE_KEY = 'bitspark:admin-auth';
 
 function read(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) === '1';
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    if (raw === '1') return true;
+    return Boolean(JSON.parse(raw).token);
   } catch {
     return false;
   }
@@ -17,18 +17,19 @@ function read(): boolean {
 const loggedIn = ref<boolean>(read());
 
 export function useAdminAuth() {
-  /** mock 校验：账号至少 3 位、密码至少 6 位 */
-  function login(username: string, password: string): boolean {
-    const ok = username.trim().length >= 3 && password.length >= 6;
-    if (ok) {
+  async function login(username: string, password: string): Promise<boolean> {
+    try {
+      const user = await loginRequest(username.trim(), password);
       loggedIn.value = true;
       try {
-        localStorage.setItem(STORAGE_KEY, '1');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
       } catch {
         /* 隐私模式下忽略持久化失败，仍允许本次会话登录 */
       }
+      return true;
+    } catch {
+      return false;
     }
-    return ok;
   }
 
   function logout() {

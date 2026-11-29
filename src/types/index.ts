@@ -27,7 +27,7 @@ export interface ArticleConfig {
 }
 
 export interface Article {
-  id: number;
+  id: string;
   title: string;
   abstract?: string;
   content?: string;
@@ -46,7 +46,7 @@ export interface Article {
 }
 
 export interface Cate {
-  id: number;
+  id: string;
   name: string;
   url?: string;
   icon?: string;
@@ -57,7 +57,7 @@ export interface Cate {
 }
 
 export interface Tag {
-  id: number;
+  id: string;
   name: string;
   color?: string;
   articleCount?: number;
@@ -67,7 +67,7 @@ export interface Tag {
  * 评论
  * ------------------------------------------------------------------ */
 export interface Comment {
-  id: number;
+  id: string;
   content: string;
   createTime: string;
   avatar?: string;
@@ -77,8 +77,8 @@ export interface Comment {
   address?: string;
   browser?: string;
   system?: string;
-  articleId?: number;
-  parentId?: number | null;
+  articleId?: string;
+  parentId?: string | null;
   likeCount?: number;
   children?: Comment[];
 }
@@ -87,7 +87,7 @@ export interface Comment {
  * 相册
  * ------------------------------------------------------------------ */
 export interface Album {
-  id: number;
+  id: string;
   name: string;
   cover?: string;
   description?: string;
@@ -97,7 +97,7 @@ export interface Album {
 }
 
 export interface Photo {
-  id: number;
+  id: string;
   url: string;
   title?: string;
   description?: string;
@@ -109,7 +109,7 @@ export interface Photo {
  * 留言墙
  * ------------------------------------------------------------------ */
 export interface Wall {
-  id: number;
+  id: string;
   content: string;
   name: string;
   avatar?: string;
@@ -123,7 +123,7 @@ export interface Wall {
  * 闪念 / 说说
  * ------------------------------------------------------------------ */
 export interface RecordItem {
-  id: number;
+  id: string;
   content: string;
   createTime: string;
   images?: string[];
@@ -135,7 +135,7 @@ export interface RecordItem {
 }
 
 export interface RecordComment {
-  id: number;
+  id: string;
   nickname: string;
   avatar?: string;
   content: string;
@@ -146,7 +146,7 @@ export interface RecordComment {
  * 友链
  * ------------------------------------------------------------------ */
 export interface Web {
-  id: number;
+  id: string;
   name: string;
   url: string;
   avatar?: string;
@@ -158,7 +158,7 @@ export interface Web {
  * 赞助
  * ------------------------------------------------------------------ */
 export interface SponsorTier {
-  id: number;
+  id: string;
   name: string;
   price: string;
   amount: number;
@@ -170,7 +170,7 @@ export interface SponsorTier {
 }
 
 export interface SponsorRecord {
-  id: number;
+  id: string;
   name: string;
   avatar?: string;
   amount: number;
@@ -180,7 +180,7 @@ export interface SponsorRecord {
 }
 
 export interface BrandPartner {
-  id: number;
+  id: string;
   name: string;
   logo: string;
   url?: string;
@@ -190,7 +190,7 @@ export interface BrandPartner {
  * 足迹
  * ------------------------------------------------------------------ */
 export interface Footprint {
-  id: number;
+  id: string;
   title: string;
   description?: string;
   address: string;
@@ -205,7 +205,7 @@ export interface Footprint {
  * 里程碑
  * ------------------------------------------------------------------ */
 export interface Milestone {
-  id: number;
+  id: string;
   title: string;
   date: string;
   description?: string;
@@ -219,7 +219,7 @@ export interface Milestone {
  * 装备
  * ------------------------------------------------------------------ */
 export interface Equipment {
-  id: number;
+  id: string;
   name: string;
   description?: string;
   price: number;
@@ -233,7 +233,7 @@ export interface Equipment {
  * 鱼塘（RSS 聚合）
  * ------------------------------------------------------------------ */
 export interface Rss {
-  id: number;
+  id: string;
   title: string;
   link: string;
   author?: string;
@@ -248,12 +248,12 @@ export interface Rss {
  * 回声（评论聚合）
  * ------------------------------------------------------------------ */
 export interface Echo {
-  id: number;
+  id: string;
   nickname: string;
   avatar?: string;
   content: string;
   articleTitle?: string;
-  articleId?: number;
+  articleId?: string;
   createTime: string;
   tone?: number;
 }

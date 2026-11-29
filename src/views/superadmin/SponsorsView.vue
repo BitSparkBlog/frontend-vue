@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
-import { sponsorTiers, sponsorRecords, brandPartners } from '@/mock/data';
+import { sponsorTiers, sponsorRecords, brandPartners } from '@/data/data';
 
 const tierColumns = [
   { key: 'no', label: 'NO', width: '52px' },

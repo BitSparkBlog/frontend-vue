@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { SITE_START_DATE } from '@/mock';
+import { getSiteStartDate } from '@/data';
 import { getRunTime } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
 
 type RunTime = ReturnType<typeof getRunTime>;
 
-const time = ref<RunTime>(getRunTime(SITE_START_DATE));
+const time = ref<RunTime>(getRunTime(getSiteStartDate()));
 let timer: ReturnType<typeof setInterval> | null = null;
 
 onMounted(() => {
   timer = setInterval(() => {
-    time.value = getRunTime(SITE_START_DATE);
+    time.value = getRunTime(getSiteStartDate());
   }, 1000);
 });
 onBeforeUnmount(() => {

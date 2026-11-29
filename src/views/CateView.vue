@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { cateList, getArticlesByCate } from '@/mock';
+import { cateList, getArticlesByCate } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import CardCard from '@/components/article/CardCard.vue';
 import Pagination from '@/components/common/Pagination.vue';
 import Empty from '@/components/common/Show.vue';
 
 const route = useRoute();
-const cateId = computed(() => Number(route.params.id));
+const cateId = computed(() => String(route.params.id ?? ''));
 
 /** 查找分类（含子分类） */
 const cate = computed(() => {
@@ -49,7 +49,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     >
       <template #extra>
         <p class="cate-hero__count">
-          <span class="cate-hero__id">// CATE_{{ pad(cateId) }}</span>
+          <span class="cate-hero__id">// CATE_{{ cateId.slice(0, 8).toUpperCase() }}</span>
           {{ articles.length }} ARTICLES LOADED
         </p>
       </template>

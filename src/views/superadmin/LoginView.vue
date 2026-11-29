@@ -15,22 +15,19 @@ const password = ref('');
 const error = ref('');
 const submitting = ref(false);
 
-function submit() {
+async function submit() {
   error.value = '';
   if (!username.value.trim() || !password.value) {
     error.value = '账号与口令不能为空';
     return;
   }
   submitting.value = true;
-  // mock 无异步，短暂反馈后跳转
-  window.setTimeout(() => {
-    if (login(username.value, password.value)) {
-      router.replace(redirect);
-    } else {
-      error.value = '校验失败：账号至少 3 位，口令至少 6 位';
-      submitting.value = false;
-    }
-  }, 320);
+  if (await login(username.value, password.value)) {
+    router.replace(redirect);
+  } else {
+    error.value = '账号或口令错误';
+    submitting.value = false;
+  }
 }
 
 // 已登录直接进控制台
@@ -102,7 +99,7 @@ if (loggedIn.value) router.replace(redirect);
       <div class="login-box__meta">
         <div class="login-box__meta-row">
           <span>AUTH MODE</span>
-          <span class="login-box__meta-val">LOCAL / MOCK</span>
+          <span class="login-box__meta-val">LOCAL / AUTH</span>
         </div>
         <div class="login-box__meta-row">
           <span>SESSION</span>

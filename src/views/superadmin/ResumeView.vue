@@ -4,7 +4,7 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
-import { resumeData } from '@/mock';
+import { resumeData } from '@/data';
 
 const { show } = useAdminToast();
 
@@ -18,7 +18,7 @@ const personal = reactive({
 });
 
 function savePersonal() {
-  show('简历基本信息已保存（mock）');
+  show('简历基本信息已保存');
 }
 
 /* 技能：把 "Vue3(95%)" 拆成可表格化字段 */

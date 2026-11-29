@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getHotArticles } from '@/mock';
+import { getHotArticles } from '@/data';
 import type { Article } from '@/types';
 import { dayFormat } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';

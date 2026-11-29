@@ -1,16 +1,26 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import {
-  myInfoOne,
-  myInfoTwo,
-  characterList,
-  mbti,
-  goalList,
-  technologyList,
-  projectList,
+  getMyInfoOne,
+  getMyInfoTwo,
+  getCharacterList,
+  getMbti,
+  getGoalList,
+  getTechnologyList,
+  getProjectList,
   getCalendarData,
-  mapMarkers,
-} from '@/mock';
+  getMapMarkers,
+} from '@/data';
+
+const myInfoOne = getMyInfoOne();
+const myInfoTwo = getMyInfoTwo();
+const characterList = getCharacterList();
+const mbti = getMbti();
+const goalList = getGoalList();
+const technologyList = getTechnologyList();
+const projectList = getProjectList();
+const mapMarkers = getMapMarkers();
+
 /* ---------------- 日历热力图 ---------------- */
 const calendarData = getCalendarData();
 const CELL = 11;

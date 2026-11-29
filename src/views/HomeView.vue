@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useConfigStore } from '@/stores/config';
-import { getHomeArticles, typedWords, statis, tagList, wallList } from '@/mock';
+import { getHomeArticles, typedWords, statis, tagList, wallList } from '@/data';
 import Slide from '@/components/home/Slide.vue';
 import Swiper from '@/components/home/Swiper.vue';
 import TheContainer from '@/components/layout/TheContainer.vue';

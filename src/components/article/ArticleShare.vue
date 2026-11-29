@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
-import { webConfig } from '@/mock';
+import { webConfig } from '@/data';
 import { generateArticlePoster } from '@/utils/poster';
 import { copyText } from '@/utils';
 import DotsLoader from '../common/DotsLoader.vue';
@@ -12,7 +12,7 @@ import DotsLoader from '../common/DotsLoader.vue';
  * 摘要 + 元信息），弹窗里可预览、下载、复制文章链接。
  */
 const props = defineProps<{
-  articleId: number;
+  articleId: string;
   title: string;
   description?: string;
   cover?: string;

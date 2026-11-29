@@ -5,7 +5,7 @@ import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { getCover } from '@/utils';
-import { adminAlbums, type AdminAlbum } from '@/mock/admin';
+import { adminAlbums, type AdminAlbum } from '@/data/admin';
 
 const { show } = useAdminToast();
 const rows = ref<AdminAlbum[]>([...adminAlbums]);
@@ -13,7 +13,7 @@ const keyword = ref('');
 const filtered = computed(() => rows.value.filter((r) => !keyword.value || r.name.includes(keyword.value)));
 
 const dialogOpen = ref(false);
-const editingId = ref<number | null>(null);
+const editingId = ref<string | null>(null);
 const form = reactive({ name: '', desc: '', status: 'active' as 'active' | 'hidden' });
 
 function openCreate() {
@@ -37,7 +37,7 @@ function save() {
     show('相册已更新');
   } else {
     rows.value.unshift({
-      id: Date.now(),
+      id: crypto.randomUUID(),
       ...payload,
       cover: '',
       photos: 0,

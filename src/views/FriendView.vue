@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { friendList, webConfig } from '@/mock';
+import { friendList, webConfig } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import { copyText } from '@/utils';
 

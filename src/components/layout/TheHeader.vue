@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { useConfigStore } from '@/stores/config';
-import { cateList, webConfig } from '@/mock';
+import { cateList, webConfig } from '@/data';
 import { requestThemeTransition } from '@/utils/themeTransition';
 import SidebarNav from './SidebarNav.vue';
 

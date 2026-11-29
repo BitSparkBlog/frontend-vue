@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
-import { footprintList } from '@/mock/data';
+import { footprintList } from '@/data/data';
 
 const columns = [
   { key: 'no', label: 'NO', width: '52px' },

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { rssList } from '@/mock';
+import { rssList } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
@@ -63,7 +63,7 @@ function changeSource(s: string) {
             class="fish-card hud-frame"
           >
             <div class="fish-card__bar">
-              <span class="fish-card__id">// FEED_{{ pad(item.id) }}</span>
+              <span class="fish-card__id">// FEED_{{ pad(index + 1) }}</span>
               <span class="fish-card__no">[ {{ pad(index + 1) }} ]</span>
             </div>
 

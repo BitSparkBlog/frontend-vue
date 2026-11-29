@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { recordList, webConfig } from '@/mock';
+import { recordList, webConfig } from '@/data';
 import { getRelativeTimeLabel, dayFormat } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import DotsLoader from '@/components/common/DotsLoader.vue';
@@ -31,18 +31,18 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect());
 
 /* ---------------- 卡片交互 ---------------- */
-const likedIds = ref<number[]>(JSON.parse(localStorage.getItem('record_likes') || '[]'));
-const commentOpen = ref<number[]>([]);
+const likedIds = ref<string[]>(JSON.parse(localStorage.getItem('record_likes') || '[]'));
+const commentOpen = ref<string[]>([]);
 /** 粒子只在被点的那张卡片上渲染，颜色统一主题红 */
-const particles = ref<{ key: number; recordId: number; x: number; y: number }[]>([]);
+const particles = ref<{ key: number; recordId: string; x: number; y: number }[]>([]);
 let particleKey = 0;
 let clickTimer: ReturnType<typeof setTimeout> | null = null;
 
-function isLiked(id: number) {
+function isLiked(id: string) {
   return likedIds.value.includes(id);
 }
 
-function toggleLike(id: number, e: MouseEvent) {
+function toggleLike(id: string, e: MouseEvent) {
   if (isLiked(id)) {
     likedIds.value = likedIds.value.filter((i) => i !== id);
   } else {
@@ -52,7 +52,7 @@ function toggleLike(id: number, e: MouseEvent) {
   localStorage.setItem('record_likes', JSON.stringify(likedIds.value));
 }
 
-function spawn(recordId: number, e: MouseEvent) {
+function spawn(recordId: string, e: MouseEvent) {
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
   for (let i = 0; i < 7; i++) {
     const key = ++particleKey;
@@ -67,12 +67,12 @@ function spawn(recordId: number, e: MouseEvent) {
 }
 
 /** 双击点赞 */
-function onDoubleClick(id: number, e: MouseEvent) {
+function onDoubleClick(id: string, e: MouseEvent) {
   if (!isLiked(id)) toggleLike(id, e);
 }
 
 /** 单击折叠评论（避开双击） */
-function onCardClick(id: number) {
+function onCardClick(id: string) {
   if (clickTimer) return;
   clickTimer = setTimeout(() => {
     clickTimer = null;
@@ -80,7 +80,7 @@ function onCardClick(id: number) {
   }, 220);
 }
 
-function toggleComment(id: number) {
+function toggleComment(id: string) {
   if (commentOpen.value.includes(id)) commentOpen.value = commentOpen.value.filter((i) => i !== id);
   else commentOpen.value.push(id);
 }

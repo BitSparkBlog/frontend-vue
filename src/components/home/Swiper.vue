@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { articleList } from '@/mock';
+import { articleList } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
 /**
  * HUD Banner（参考图）：网格底 + 左红竖条 + 左下文字信息 + 右下翻页。

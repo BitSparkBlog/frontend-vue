@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { technologyList } from '@/mock';
+import { getTechnologyList } from '@/data';
 import Panel from '../common/Panel.vue';
 /* 一行 7 个，取 14 个正好排成 7×2，不会剩一个孤零零挂在末行 */
-const items = technologyList.slice(0, 14);
+const items = getTechnologyList().slice(0, 14);
 </script>
 
 <template>

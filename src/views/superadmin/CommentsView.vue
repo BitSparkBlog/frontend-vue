@@ -5,7 +5,7 @@ import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
-import { adminComments, type AdminComment, type AuditStatus } from '@/mock/admin';
+import { adminComments, type AdminComment, type AuditStatus } from '@/data/admin';
 
 const { show } = useAdminToast();
 const rows = ref<AdminComment[]>([...adminComments]);

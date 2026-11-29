@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { webConfig } from '@/mock';
+import { webConfig } from '@/data';
 import { useConfigStore } from '@/stores/config';
 import icpIcon from '@/assets/image/beian.png';
 import policeIcon from '@/assets/image/gongan.png';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { recordList } from '@/mock';
+import { recordList } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
 

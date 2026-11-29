@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { sponsorTiers, sponsorRecords, brandPartners, webConfig } from '@/mock';
+import { sponsorTiers, sponsorRecords, brandPartners, webConfig } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 const totalAmount = computed(() => sponsorRecords.reduce((sum, r) => sum + r.amount, 0));
-const activeTier = ref(4);
+const activeTier = ref<string>(sponsorTiers[0]?.id ?? '');
 
 const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier.value));
 

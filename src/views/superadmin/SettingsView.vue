@@ -3,8 +3,8 @@ import { reactive } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
-import { adminSettings } from '@/mock/admin';
-import type { AdminSettingGroup } from '@/mock/admin';
+import { adminSettings } from '@/data/admin';
+import type { AdminSettingGroup } from '@/data/admin';
 
 const { show } = useAdminToast();
 const groups = reactive<AdminSettingGroup[]>(JSON.parse(JSON.stringify(adminSettings)));

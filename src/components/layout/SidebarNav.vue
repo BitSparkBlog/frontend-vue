@@ -3,7 +3,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
 import { useConfigStore } from '@/stores/config';
-import { cateList, webConfig } from '@/mock';
+import { cateList, webConfig } from '@/data';
 import { requestThemeTransition } from '@/utils/themeTransition';
 const config = useConfigStore();
 const { sidebarOpen, isDark } = storeToRefs(config);

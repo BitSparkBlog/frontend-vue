@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { statis, webConfig } from '@/mock';
+import { statis, webConfig } from '@/data';
 const brandIcons = ['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'];
 
 /* 复用站点统计，避免卡片里硬编码与数据源脱节 */

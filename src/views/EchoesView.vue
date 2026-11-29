@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { echoList } from '@/mock';
+import { echoList } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import MasonryGrid from '@/components/common/MasonryGrid.vue';
@@ -31,7 +31,7 @@ const hasMore = computed(() => loaded.value < echoList.length);
             class="echo-card hud-frame"
           >
             <div class="echo-card__bar">
-              <span class="echo-card__id">// ECHO_{{ pad(item.id) }}</span>
+              <span class="echo-card__id">// ECHO_{{ pad(index + 1) }}</span>
               <span class="echo-card__no">[ {{ pad(index + 1) }} ]</span>
             </div>
 

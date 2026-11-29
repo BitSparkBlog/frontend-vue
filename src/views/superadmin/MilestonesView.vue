@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
-import { milestoneList } from '@/mock/data';
+import { milestoneList } from '@/data/data';
 
 const columns = [
   { key: 'no', label: 'NO', width: '52px' },

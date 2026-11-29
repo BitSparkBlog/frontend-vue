@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { tagList, getArticlesByTag } from '@/mock';
+import { tagList, getArticlesByTag } from '@/data';
 import Slide from '@/components/home/Slide.vue';
 import ClassicsCard from '@/components/article/ClassicsCard.vue';
 import Pagination from '@/components/common/Pagination.vue';
 import Empty from '@/components/common/Show.vue';
 
 const route = useRoute();
-const tagId = computed(() => Number(route.params.id));
+const tagId = computed(() => String(route.params.id ?? ''));
 const tag = computed(() => tagList.find((t) => t.id === tagId.value));
 
 const PAGE_SIZE = 8;

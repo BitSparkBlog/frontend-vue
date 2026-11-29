@@ -15,6 +15,12 @@ export default defineConfig({
     host: '192.168.10.6',
     port: 5180,
     open: false,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+    },
   },
   build: {
     chunkSizeWarningLimit: 1600,

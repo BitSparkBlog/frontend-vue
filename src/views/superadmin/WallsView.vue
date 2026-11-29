@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
-import { wallList } from '@/mock/data';
+import { wallList } from '@/data/data';
 
 const columns = [
   { key: 'no', label: 'NO', width: '52px' },

@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import { useConfigStore } from '@/stores/config';
-import { articleList } from '@/mock';
+import { articleList } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
 
 const config = useConfigStore();
@@ -41,7 +41,7 @@ function close() {
   searchOpen.value = false;
 }
 
-function go(id: number) {
+function go(id: string) {
   close();
   router.push(`/article/${id}`);
 }

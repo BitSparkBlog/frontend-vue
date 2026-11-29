@@ -6,7 +6,7 @@ import { LinesChart, ScatterChart } from 'echarts/charts';
 import { GeoComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import chinaJson from '@/assets/json/china.json';
-import { footprintList } from '@/mock';
+import { footprintList } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
 import { useConfigStore } from '@/stores/config';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
@@ -159,7 +159,7 @@ function initMap() {
   mapChart = echarts.init(mapRef.value);
   mapChart.on('click', (params) => {
     if (params.seriesType !== 'scatter' || !params.data) return;
-    const id = (params.data as { id?: number }).id;
+    const id = (params.data as { id?: string }).id;
     if (id == null) return; // 家的标记无 id，不打开详情
     active.value = footprintList.find((f) => f.id === id) ?? null;
   });

@@ -1,0 +1,88 @@
+import { request } from '@/utils/request';
+import type {
+  Album,
+  Article,
+  BrandPartner,
+  Cate,
+  Comment,
+  Echo,
+  Equipment,
+  Footprint,
+  Milestone,
+  RecordItem,
+  Resume,
+  Rss,
+  SponsorRecord,
+  SponsorTier,
+  Statis,
+  Tag,
+  Wall,
+  Web,
+  WebConfig,
+} from '@/types';
+import type {
+  AdminActivity,
+  AdminAlbum,
+  AdminArticle,
+  AdminCategory,
+  AdminComment,
+  AdminLink,
+  AdminMessage,
+  AdminSettingGroup,
+  AdminTag,
+} from '@/data/admin';
+
+export interface SwiperItem {
+  id: string;
+  title: string;
+  image: string;
+  url: string;
+}
+
+export interface AdminBootstrap {
+  adminStats: { key: string; label: string; value: number; delta: string; unit: string; icon: string }[];
+  trafficTrend: { month: string; views: number; visits: number }[];
+  categoryDistribution: { name: string; value: number }[];
+  adminArticles: AdminArticle[];
+  adminCategories: AdminCategory[];
+  adminTags: AdminTag[];
+  adminComments: AdminComment[];
+  adminMessages: AdminMessage[];
+  adminAlbums: AdminAlbum[];
+  adminLinks: AdminLink[];
+  adminActivities: AdminActivity[];
+  adminSettings: AdminSettingGroup[];
+}
+
+export interface SiteBootstrap {
+  webConfig: WebConfig;
+  statis: Statis;
+  siteStartDate: string;
+  typedWords: string[];
+  emojiBag: string[];
+  swiper: SwiperItem[];
+  theme: Record<string, unknown>;
+  cateList: Cate[];
+  tagList: Tag[];
+  articleList: Article[];
+  commentList: Comment[];
+  wallList: Wall[];
+  echoList: Echo[];
+  recordList: RecordItem[];
+  friendList: Web[];
+  sponsorTiers: SponsorTier[];
+  sponsorRecords: SponsorRecord[];
+  brandPartners: BrandPartner[];
+  footprintList: Footprint[];
+  milestoneList: Milestone[];
+  equipmentList: Equipment[];
+  rssList: Rss[];
+  albumList: Album[];
+  resumeData: Resume;
+  about: Record<string, unknown>;
+  admin: AdminBootstrap;
+}
+
+export function fetchBootstrap(): Promise<SiteBootstrap> {
+  return request<SiteBootstrap>('/bootstrap');
+}

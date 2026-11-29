@@ -5,7 +5,7 @@ import * as echarts from 'echarts/core';
 import { PieChart } from 'echarts/charts';
 import { TooltipComponent, LegendComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-import { statis, cateList, tagList, getArchive, SITE_START_DATE, articleList } from '@/mock';
+import { statis, cateList, tagList, getArchive, getSiteStartDate, articleList } from '@/data';
 import { getRunTime } from '@/utils/dayFormat';
 import { useConfigStore } from '@/stores/config';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
@@ -22,7 +22,7 @@ const metrics = computed(() => [
   { label: '友链总数', value: statis.friendCount, icon: 'link', suffix: '个' },
 ]);
 
-const runtime = getRunTime(SITE_START_DATE);
+const runtime = getRunTime(getSiteStartDate());
 
 /* ---------------- 主题：饼图为 canvas，需读取具体色值并跟随深浅主题 ---------------- */
 const { isDark } = storeToRefs(useConfigStore());

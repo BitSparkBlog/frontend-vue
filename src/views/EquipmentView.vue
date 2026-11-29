@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { equipmentList } from '@/mock';
+import { equipmentList } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -53,7 +53,7 @@ const totalPrice = computed(() => equipmentList.reduce((sum, e) => sum + e.price
             class="eq-card hud-frame"
           >
             <div class="eq-card__bar">
-              <span class="eq-card__id">// RIG_{{ pad(item.id) }}</span>
+              <span class="eq-card__id">// RIG_{{ pad(index + 1) }}</span>
               <span class="eq-card__no">[ {{ pad(index + 1) }} ]</span>
             </div>
 

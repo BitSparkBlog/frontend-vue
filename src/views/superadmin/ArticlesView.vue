@@ -5,7 +5,7 @@ import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
-import { adminArticles, type AdminArticle, type PublishStatus } from '@/mock/admin';
+import { adminArticles, type AdminArticle, type PublishStatus } from '@/data/admin';
 
 const { show } = useAdminToast();
 const rows = ref<AdminArticle[]>([...adminArticles]);
@@ -18,6 +18,7 @@ const statusMap: Record<PublishStatus, { label: string; cls: string }> = {
   published: { label: '已发布', cls: 'admin-badge--ok' },
   draft: { label: '草稿', cls: 'admin-badge--warn' },
   review: { label: '待审核', cls: 'admin-badge--off' },
+  no_home: { label: '不上首页', cls: 'admin-badge--off' },
 };
 
 const filtered = computed(() =>
@@ -30,7 +31,7 @@ const filtered = computed(() =>
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize));
 
 const dialogOpen = ref(false);
-const editingId = ref<number | null>(null);
+const editingId = ref<string | null>(null);
 const form = reactive({ title: '', category: '前端开发', tags: '', status: 'published' as PublishStatus, top: false });
 
 function openCreate() {
@@ -69,7 +70,7 @@ function save() {
     show('文章已更新');
   } else {
     rows.value.unshift({
-      id: Date.now(),
+      id: crypto.randomUUID(),
       ...payload,
       author: 'Sam',
       views: 0,

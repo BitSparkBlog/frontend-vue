@@ -4,9 +4,14 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
-import { myInfoOne, myInfoTwo, mbti, goalList, projectList } from '@/mock';
+import { getMyInfoOne, getMyInfoTwo, getMbti, getGoalList, getProjectList } from '@/data';
 
 const { show } = useAdminToast();
+const myInfoOne = getMyInfoOne();
+const myInfoTwo = getMyInfoTwo();
+const mbti = getMbti();
+const goalList = getGoalList();
+const projectList = getProjectList();
 
 /* 个人资料：浅拷贝成可编辑表单 */
 const profile = reactive({
@@ -20,7 +25,7 @@ const profile = reactive({
 });
 
 function saveProfile() {
-  show('个人资料已保存（mock）');
+  show('个人资料已保存');
 }
 
 const goalColumns = [

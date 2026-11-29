@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { articleList } from '@/mock';
+import { articleList } from '@/data';
 import Panel from '../common/Panel.vue';
 function pickRandom() {
   const copy = [...articleList];

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { resumeData } from '@/mock';
+import { resumeData } from '@/data';
 const {
   personalInfo,
   advantages,

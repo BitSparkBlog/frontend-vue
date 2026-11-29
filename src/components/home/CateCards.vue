@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cateList } from '@/mock';
+import { cateList } from '@/data';
 
 /**
  * 分类卡片 —— 首页「最新文章」上方的一排入口卡。

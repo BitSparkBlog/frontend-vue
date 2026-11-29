@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { Comment } from '@/types';
-import { commentList as seedComments } from '@/mock';
-import { emojiBag } from '@/mock';
+import { commentList as seedComments } from '@/data';
+import { emojiBag } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import Pagination from '../common/Pagination.vue';
 import Show from '../common/Show.vue';
 
-const props = defineProps<{ articleId: number }>();
+const props = defineProps<{ articleId: string }>();
 
-/** 本地评论（模拟持久化） */
+/** 访客本机提交的评论 */
 const localComments = ref<Comment[]>(JSON.parse(localStorage.getItem('comment_data') || '[]'));
 
 const allComments = computed(() => [...localComments.value, ...seedComments]);
@@ -46,7 +46,7 @@ function submit() {
   submitting.value = true;
   setTimeout(() => {
     const newComment: Comment = {
-      id: Date.now(),
+      id: crypto.randomUUID(),
       content: replyTo.value ? `@${replyTo.value.nickname} ${form.value.content}` : form.value.content,
       createTime: new Date().toISOString().slice(0, 19).replace('T', ' '),
       nickname: form.value.nickname,
