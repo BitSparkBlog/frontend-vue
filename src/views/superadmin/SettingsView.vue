@@ -239,7 +239,7 @@ async function onSocialImageChange(index: number, event: Event) {
   }
 }
 
-/** 首页背景图：上传到 home-bg 目录，底部「保存配置」统一写入 web_config */
+/** 首页 Hero 背景（slide__bg）：上传到 home-bg 目录，底部「保存配置」统一写入 web_config */
 type HomeBgMode = 'light' | 'dark';
 const uploadingHomeBg = ref<HomeBgMode | ''>('');
 
@@ -268,8 +268,8 @@ function clearHomeBg(mode: HomeBgMode) {
 }
 
 const homeBgFields: { mode: HomeBgMode; label: string; hint: string }[] = [
-  { mode: 'light', label: 'LIGHT / 浅色模式背景图', hint: '浅色主题首页铺底；留空时沿用内置背景' },
-  { mode: 'dark', label: 'DARK / 深色模式背景图', hint: '深色主题首页铺底；留空时沿用内置背景' },
+  { mode: 'light', label: 'LIGHT / 浅色 Hero 背景', hint: '浅色主题首页 slide__bg；留空时沿用内置 Hero 图' },
+  { mode: 'dark', label: 'DARK / 深色 Hero 背景', hint: '深色主题首页 slide__bg；留空时沿用内置 Hero 图' },
 ];
 
 type SettingItem = AdminSettingGroup['items'][number];
@@ -480,7 +480,7 @@ useSection('admin/settings');
             <span class="admin-field__hint">页脚公安备案标识与官方查询链接</span>
           </label>
 
-          <p class="settings-subhead admin-form-grid--full">// HOME · 首页背景图</p>
+          <p class="settings-subhead admin-form-grid--full">// HOME · 首页 Hero 背景图（slide__bg）</p>
           <div class="home-bg-upload admin-form-grid--full">
             <div v-for="item in homeBgFields" :key="item.mode" class="home-bg-upload__item">
               <div class="home-bg-upload__preview">
@@ -489,7 +489,7 @@ useSection('admin/settings');
                   :src="item.mode === 'light' ? site.homeBgLight : site.homeBgDark"
                   :alt="item.label"
                 />
-                <span v-else>[ NO_{{ item.mode.toUpperCase() }}_BG ]</span>
+                <span v-else>[ NO_{{ item.mode.toUpperCase() }}_HERO ]</span>
               </div>
               <div class="home-bg-upload__meta">
                 <span class="admin-field__label">{{ item.label }}</span>
@@ -497,7 +497,7 @@ useSection('admin/settings');
                 <div class="home-bg-upload__actions">
                   <label class="admin-btn admin-btn--sm avatar-upload__trigger">
                     <AppIcon name="ri-upload-2-line" :size="12" />
-                    {{ uploadingHomeBg === item.mode ? '上传中…' : `上传${item.mode === 'light' ? '浅色' : '深色'}背景` }}
+                    {{ uploadingHomeBg === item.mode ? '上传中…' : `上传${item.mode === 'light' ? '浅色' : '深色'} Hero 图` }}
                     <input
                       class="avatar-upload__input"
                       type="file"
