@@ -251,6 +251,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '简历管理' },
       },
       {
+        path: 'accounts',
+        name: 'superadmin-accounts',
+        component: () => import('@/views/superadmin/AccountsView.vue'),
+        meta: { title: '账号管理' },
+      },
+      {
         path: 'settings',
         name: 'superadmin-settings',
         component: () => import('@/views/superadmin/SettingsView.vue'),

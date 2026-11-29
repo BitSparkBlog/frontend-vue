@@ -272,6 +272,51 @@ export function deleteCategoryRequest(id: string): Promise<{ id: string }> {
   return request<{ id: string }>(`/cate/${id}`, { method: 'DELETE' });
 }
 
+export type AdminRole = 'superadmin' | 'admin' | 'editor';
+
+/** 后台账号（后端已剔除密码哈希，仅返回可展示字段） */
+export interface AdminAccount {
+  id: string;
+  username: string;
+  nickname: string;
+  avatar: string;
+  role: AdminRole;
+  status: number;
+  lastLogin: string;
+  createTime: string;
+}
+
+export interface AdminAccountPayload {
+  username: string;
+  nickname: string;
+  role: AdminRole;
+  status: number;
+  /** 新建必填；编辑留空表示保持原口令 */
+  password: string;
+}
+
+export function fetchAdminAccounts(): Promise<{ accounts: AdminAccount[] }> {
+  return request<{ accounts: AdminAccount[] }>('/admin/accounts');
+}
+
+export function createAccountRequest(payload: AdminAccountPayload): Promise<{ account: AdminAccount }> {
+  return request<{ account: AdminAccount }>('/admin/account', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAccountRequest(id: string, payload: AdminAccountPayload): Promise<{ account: AdminAccount }> {
+  return request<{ account: AdminAccount }>(`/admin/account/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAccountRequest(id: string): Promise<{ id: string }> {
+  return request<{ id: string }>(`/admin/account/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
 export interface UploadResult {
   url: string;
 }

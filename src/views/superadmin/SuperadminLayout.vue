@@ -82,6 +82,7 @@ const navGroups: NavGroup[] = [
       { path: `${PREFIX}/profile`, label: '关于我', en: 'ABOUT_ME', icon: 'ri-user-star-line' },
       { path: `${PREFIX}/resume`, label: '简历管理', en: 'RESUME', icon: 'ri-file-user-line' },
       { path: `${PREFIX}/links`, label: '友链管理', en: 'LINKS', icon: 'ri-link' },
+      { path: `${PREFIX}/accounts`, label: '账号管理', en: 'ACCOUNTS', icon: 'ri-shield-user-line' },
       { path: `${PREFIX}/settings`, label: '系统设置', en: 'SETTINGS', icon: 'ri-settings-3-line' },
     ],
   },
