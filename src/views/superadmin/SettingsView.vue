@@ -192,7 +192,6 @@ function siteFromConfig(): SiteConfig {
     icp: beian.find((item) => item.type === 'icp')?.label ?? '',
     police: beian.find((item) => item.type === 'police')?.label ?? '',
     copyright: siteData.webConfig.footer ?? '',
-    github: siteData.webConfig.social?.find((item) => item.name.toLowerCase() === 'github')?.url ?? '',
     powered: siteData.webConfig.powered ?? '',
     social: (siteData.webConfig.social ?? []).map((item) => ({ ...item, type: item.type ?? 'link' })),
     technologyList: JSON.parse(JSON.stringify(siteData.about.technologyList ?? [])),
@@ -200,14 +199,6 @@ function siteFromConfig(): SiteConfig {
 }
 
 const site = reactive<SiteConfig>(siteFromConfig());
-
-/** 页脚 GitHub 链接是社交列表的只读镜像：列表是唯一数据源，避免两个入口互相覆盖 */
-watch(
-  () => site.social.find((item) => item.name.toLowerCase() === 'github')?.url ?? '',
-  (url) => {
-    site.github = url;
-  }
-);
 
 function addTech() {
   site.technologyList.push({ name: '', icon: 'vuejs' });
@@ -247,13 +238,13 @@ async function onSocialImageChange(index: number, event: Event) {
 }
 
 async function persistSite() {
-  // 社交列表是唯一数据源：页脚 GitHub 字段只作镜像，不再反向覆盖列表（否则改了会被还原、删了会被加回）
   const social = site.social.map((item) => ({ ...item }));
-  site.github = social.find((item) => item.name.toLowerCase() === 'github')?.url ?? '';
-
-  const { webConfig: latest, technologyList, ...fields } = await saveSiteRequest({ ...site, social });
+  // github 已统一由 social 管理，不再作为独立字段提交，避免后端把它当成写入入口
+  const { github: _github, ...siteFields } = site;
+  const { webConfig: latest, technologyList, ...fields } = await saveSiteRequest({ ...siteFields, social });
   Object.assign(siteData.webConfig, latest);
-  Object.assign(site, fields);
+  const { github: _savedGithub, ...restFields } = fields;
+  Object.assign(site, restFields);
   // 后端对 link 类型不返回 type 字段，补默认值否则下拉框会变成空白（刷新后才正常）
   site.social.forEach((item) => {
     if (!item.type) item.type = 'link';
@@ -428,11 +419,6 @@ useSection('admin/settings');
           <label class="admin-field admin-form-grid--full">
             <span class="admin-field__label">COPYRIGHT / 版权信息</span>
             <input v-model="site.copyright" class="admin-input" placeholder="页脚站点描述" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">GITHUB / 社交链接</span>
-            <input :value="site.github" class="admin-input" readonly placeholder="在下方作者社交列表中设置" />
-            <span class="admin-field__hint">由「作者社交」中的 GitHub 项同步，请在下方修改或删除</span>
           </label>
           <label class="admin-field">
             <span class="admin-field__label">POWERED / 技术支持</span>

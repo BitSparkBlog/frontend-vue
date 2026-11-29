@@ -164,8 +164,8 @@ export interface SiteConfig {
   police: string;
   /** 页脚版权信息，写入 web_config.footer */
   copyright: string;
-  /** 页脚 GitHub 链接，写入 social[GitHub].url */
-  github: string;
+  /** 兼容字段：GitHub 链接统一由 social 管理，后台不单独提交；后端仍会在响应中返回 */
+  github?: string;
   /** 页脚技术支持，写入 web_config.powered */
   powered: string;
   /** 侧栏作者社交列表，完整替换 web_config.social */
