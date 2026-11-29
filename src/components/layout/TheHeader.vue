@@ -54,41 +54,44 @@ function onSystemTheme(e: MediaQueryListEvent) {
 onMounted(() => {
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', closeCate);
   mediaQuery.addEventListener('change', onSystemTheme);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll);
+  window.removeEventListener('resize', closeCate);
   mediaQuery.removeEventListener('change', onSystemTheme);
 });
 
 /* ---------------- 导航配置 ---------------- */
-const mainNav = [
-  { name: '首页', path: '/' },
+/** 桌面端全部页面菜单平铺，不再使用「更多」二级菜单；首页与分类在模板中单独渲染 */
+const pageNav = [
   { name: '标签', path: '/tags' },
   { name: '数据', path: '/data' },
   { name: '相册', path: '/album' },
   { name: '留言墙', path: '/wall' },
   { name: '闪念', path: '/record' },
-];
-
-const moreNav = [
-  { name: '友链', path: '/friend', icon: 'link' },
-  { name: '赞助', path: '/sponsors', icon: 'hand-heart-line' },
-  { name: '足迹', path: '/footprint', icon: 'location-dot' },
-  { name: '里程碑', path: '/milestone', icon: 'flag' },
-  { name: '鱼塘', path: '/fishpond', icon: 'connector-line' },
-  { name: '回声', path: '/echoes', icon: 'comment-dots' },
-  { name: '装备', path: '/equipment', icon: 'rfid-line' },
-  { name: '简历', path: '/resume', icon: 'contacts-book-3-line' },
-  { name: '关于我', path: '/my', icon: 'user' },
+  { name: '友链', path: '/friend' },
+  { name: '赞助', path: '/sponsors' },
+  { name: '足迹', path: '/footprint' },
+  { name: '里程碑', path: '/milestone' },
+  { name: '鱼塘', path: '/fishpond' },
+  { name: '回声', path: '/echoes' },
+  { name: '装备', path: '/equipment' },
+  { name: '简历', path: '/resume' },
+  { name: '关于我', path: '/my' },
 ];
 
 /** 编号 01 / 02 …，与参考图一致 */
 const num = (i: number) => String(i).padStart(2, '0');
-const moreNum = num(mainNav.length + 2);
+function isActive(path: string) {
+  return path === '/' ? route.path === '/' : route.path.startsWith(path);
+}
 
 /* ---------------- 分类下拉 ---------------- */
 const cateOpen = ref(false);
+const cateBtnRef = ref<HTMLButtonElement | null>(null);
+const catePos = ref({ top: 0, left: 0 });
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 const catePanelClass = computed(() => {
@@ -98,8 +101,14 @@ const catePanelClass = computed(() => {
   return 'w-[420px] grid-cols-3';
 });
 
+/** 下拉浮层挂到 body，按触发按钮定位，避免被导航横向滚动容器裁剪 */
+function positionCate() {
+  const rect = cateBtnRef.value?.getBoundingClientRect();
+  if (rect) catePos.value = { top: rect.bottom + 8, left: rect.left };
+}
 function openCate() {
   if (closeTimer) clearTimeout(closeTimer);
+  positionCate();
   cateOpen.value = true;
 }
 function delayCloseCate() {
@@ -109,21 +118,6 @@ function delayCloseCate() {
 function closeCate() {
   if (closeTimer) clearTimeout(closeTimer);
   cateOpen.value = false;
-}
-
-const moreOpen = ref(false);
-let moreTimer: ReturnType<typeof setTimeout> | null = null;
-function openMore() {
-  if (moreTimer) clearTimeout(moreTimer);
-  moreOpen.value = true;
-}
-function delayCloseMore() {
-  if (moreTimer) clearTimeout(moreTimer);
-  moreTimer = setTimeout(() => (moreOpen.value = false), 160);
-}
-function closeMore() {
-  if (moreTimer) clearTimeout(moreTimer);
-  moreOpen.value = false;
 }
 
 /* 键盘：Esc 关闭当前菜单，焦点回到触发按钮 */
@@ -136,14 +130,12 @@ function onMenuKeydown(e: KeyboardEvent, close: () => void, trigger: HTMLElement
 
 watch(() => route.path, () => {
   closeCate();
-  closeMore();
   sidebarOpen.value = false;
 });
 
 /* 卸载时清理悬停定时器，避免路由切换后回调落到已销毁组件 */
 onBeforeUnmount(() => {
   if (closeTimer) clearTimeout(closeTimer);
-  if (moreTimer) clearTimeout(moreTimer);
 });
 </script>
 
@@ -157,7 +149,7 @@ onBeforeUnmount(() => {
     <!-- 全宽背景 + 中间 1200px 可用区（顶栏保留 --padded 留白） -->
     <div class="container-page container-page--padded flex h-full items-center gap-4">
         <!-- 左：Logo + 桌面导航 -->
-        <div class="flex min-w-0 items-center gap-6">
+        <div class="flex min-w-0 items-center gap-4">
           <RouterLink to="/" class="brand flex items-center select-none" :aria-label="webConfig.title">
             <img
               :src="brandLogoSrc"
@@ -167,19 +159,20 @@ onBeforeUnmount(() => {
             />
           </RouterLink>
 
-          <nav class="nav hidden items-center md:flex">
+          <nav class="nav hidden items-center md:flex" @scroll="closeCate">
             <RouterLink
               to="/"
               class="nav-item"
-              :class="{ 'nav-item--active': route.path === '/' }"
+              :class="{ 'nav-item--active': isActive('/') }"
             >
               <span class="nav-item__num">01</span>
               <span class="nav-item__label">首页</span>
             </RouterLink>
 
             <!-- 分类下拉 -->
-            <div class="relative" @mouseenter="openCate" @mouseleave="delayCloseCate">
+            <div @mouseenter="openCate" @mouseleave="delayCloseCate">
               <button
+                ref="cateBtnRef"
                 type="button"
                 class="nav-item nav-item--button"
                 :aria-expanded="cateOpen"
@@ -192,84 +185,48 @@ onBeforeUnmount(() => {
                 <span class="nav-item__label">分类</span>
                 <AppIcon name="angle-down" size="10px" class="nav-item__caret" :class="{ 'rotate-180': cateOpen }" />
               </button>
-              <Transition name="dropdown">
-                <div
-                  v-show="cateOpen"
-                  class="dropdown hud-frame absolute left-0 top-full mt-2 grid gap-1 border border-[var(--hud-line)] bg-[var(--hud-panel)] p-2 pt-9"
-                  :class="catePanelClass"
-                  role="menu"
-                  @focusin="openCate"
-                  @focusout="delayCloseCate"
-                >
-                  <span class="dropdown__label" aria-hidden="true">// CATEGORIES</span>
-                  <RouterLink
-                    v-for="(cate, i) in cateList"
-                    :key="cate.id"
-                    :to="`/cate/${cate.id}`"
-                    class="dropdown__item"
-                    role="menuitem"
+              <Teleport to="body">
+                <Transition name="dropdown">
+                  <div
+                    v-show="cateOpen"
+                    class="dropdown hud-frame grid gap-1 border border-[var(--hud-line)] bg-[var(--hud-panel)] p-2 pt-9"
+                    :class="catePanelClass"
+                    :style="{ top: `${catePos.top}px`, left: `${catePos.left}px` }"
+                    role="menu"
+                    @focusin="openCate"
+                    @focusout="delayCloseCate"
                   >
-                    <span class="dropdown__num">{{ num(i + 1) }}</span>
-                    <span class="dropdown__text">{{ cate.name }}</span>
-                  </RouterLink>
-                </div>
-              </Transition>
+                    <span class="dropdown__label" aria-hidden="true">// CATEGORIES</span>
+                    <RouterLink
+                      v-for="(cate, i) in cateList"
+                      :key="cate.id"
+                      :to="`/cate/${cate.id}`"
+                      class="dropdown__item"
+                      role="menuitem"
+                    >
+                      <span class="dropdown__num">{{ num(i + 1) }}</span>
+                      <span class="dropdown__text">{{ cate.name }}</span>
+                    </RouterLink>
+                  </div>
+                </Transition>
+              </Teleport>
             </div>
 
             <RouterLink
-              v-for="(item, i) in mainNav.slice(1)"
+              v-for="(item, i) in pageNav"
               :key="item.path"
               :to="item.path"
               class="nav-item"
-              :class="{ 'nav-item--active': route.path.startsWith(item.path) }"
+              :class="{ 'nav-item--active': isActive(item.path) }"
             >
               <span class="nav-item__num">{{ num(i + 3) }}</span>
               <span class="nav-item__label">{{ item.name }}</span>
             </RouterLink>
-
-            <!-- 更多 -->
-            <div class="relative" @mouseenter="openMore" @mouseleave="delayCloseMore">
-              <button
-                type="button"
-                class="nav-item nav-item--button"
-                :aria-expanded="moreOpen"
-                aria-haspopup="true"
-                @focus="openMore"
-                @blur="delayCloseMore"
-                @keydown="onMenuKeydown($event, closeMore, $event.currentTarget as HTMLElement)"
-              >
-                <span class="nav-item__num">{{ moreNum }}</span>
-                <span class="nav-item__label">更多</span>
-                <AppIcon name="angle-down" size="10px" class="nav-item__caret" />
-              </button>
-              <Transition name="dropdown">
-                <div
-                  v-show="moreOpen"
-                  class="dropdown hud-frame dropdown--list absolute left-0 top-full mt-2 w-[210px] border border-[var(--hud-line)] bg-[var(--hud-panel)] p-2 pt-9"
-                  role="menu"
-                  @focusin="openMore"
-                  @focusout="delayCloseMore"
-                >
-                  <span class="dropdown__label" aria-hidden="true">// MORE</span>
-                  <RouterLink
-                    v-for="(item, i) in moreNav"
-                    :key="item.path"
-                    :to="item.path"
-                    class="dropdown__item"
-                    role="menuitem"
-                  >
-                    <span class="dropdown__num">{{ num(i + 1) }}</span>
-                    <AppIcon :name="item.icon" size="12px" class="dropdown__icon" />
-                    <span class="dropdown__text">{{ item.name }}</span>
-                  </RouterLink>
-                </div>
-              </Transition>
-            </div>
           </nav>
         </div>
 
         <!-- 右：方形边框工具按钮 -->
-        <div class="ml-auto flex flex-1 items-center justify-end gap-2">
+        <div class="ml-auto flex shrink-0 items-center justify-end gap-2">
           <button
             class="tool-btn"
             title="搜索"
@@ -302,36 +259,44 @@ onBeforeUnmount(() => {
   &__logo {
     display: block;
     width: auto;
-    max-width: 150px;
+    max-width: 120px;
     height: 28px;
     object-fit: contain;
   }
 }
 
+/* 全部菜单平铺：窄屏可横向滚动，滚动条隐藏不影响 HUD 观感 */
 .nav {
-  gap: 2px;
+  min-width: 0;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .nav-item {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 5px;
-  padding: 6px 9px;
+  gap: 4px;
+  padding: 6px;
   border-radius: 0;
   line-height: 1.4;
   white-space: nowrap;
   transition: color 0.2s ease, background-color 0.2s ease;
 
   &__num {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 600;
     color: var(--hud-red);
     font-variant-numeric: tabular-nums;
   }
 
   &__label {
-    font-size: 13px;
+    font-size: 12px;
     color: var(--hud-sub);
     transition: color 0.2s ease;
   }
@@ -380,19 +345,19 @@ onBeforeUnmount(() => {
   }
 
   @media (min-width: 1024px) {
-    padding: 6px 11px;
+    padding: 6px 7px;
 
     .nav-item__label {
-      font-size: 14px;
+      font-size: 13px;
     }
   }
 }
 
-/* 下拉面板：复用 .hud-frame 的网格底 + 四角红角标，与分类卡/侧边栏同源 */
+/* 下拉面板：Teleport 到 body 并按按钮坐标定位，避免被导航滚动容器裁剪 */
 .dropdown {
-  /* .hud-frame 设了 position:relative，会覆盖 Tailwind 的 absolute，需显式拉回 */
-  position: absolute;
-  z-index: 10;
+  /* .hud-frame 设了 position:relative，需显式拉回 fixed */
+  position: fixed;
+  z-index: 110;
   box-shadow: 0 8px 24px -12px rgb(0 0 0 / 28%);
 
   /* .hud-frame::before 的角标 inset 4px，标题栏放在其内侧不遮挡 */
@@ -449,19 +414,9 @@ onBeforeUnmount(() => {
     font-variant-numeric: tabular-nums;
   }
 
-  &__icon {
-    flex: none;
-    width: 14px;
-    color: var(--hud-sub);
-  }
-
   &__text {
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  &--list &__item {
-    padding-block: 7px;
   }
 }
 
