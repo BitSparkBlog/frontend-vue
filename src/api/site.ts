@@ -189,6 +189,14 @@ export function saveSiteRequest(payload: SiteConfig): Promise<SiteSaveResult> {
   });
 }
 
+/** 后台「关于我」按区块保存：区块名与前端 about 数据结构一致 */
+export function saveAboutRequest(sections: Record<string, unknown>): Promise<{ saved: string[]; about: Record<string, unknown> }> {
+  return request<{ saved: string[]; about: Record<string, unknown> }>('/admin/about', {
+    method: 'PUT',
+    body: JSON.stringify({ sections }),
+  });
+}
+
 export interface SettingsSaveResult {
   groups: AdminSettingGroup[];
   webConfig: WebConfig;

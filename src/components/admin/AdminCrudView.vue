@@ -41,6 +41,8 @@ const props = withDefaults(
     searchPlaceholder?: string;
     /** 精简模式：不渲染页面大标题，供组合页内嵌多个管理块 */
     bare?: boolean;
+    /** 可选持久化回调：由页面决定写哪个后端区块，未传时仅保留本地修改 */
+    onPersist?: (rows: Record<string, unknown>[]) => void | Promise<void>;
   }>(),
   {
     searchKeys: () => [],
@@ -108,6 +110,15 @@ function openEdit(row: Record<string, unknown>) {
   for (const f of props.fields) form[f.key] = String(row[f.key] ?? '');
   dialogOpen.value = true;
 }
+async function persistChanges() {
+  if (!props.onPersist) return;
+  try {
+    await props.onPersist(rows.value.map((row) => ({ ...row })));
+  } catch (error) {
+    show(error instanceof Error ? error.message : '保存失败，请重试');
+  }
+}
+
 function save() {
   const first = props.fields[0];
   if (first && !String(form[first.key] ?? '').trim()) {
@@ -128,10 +139,12 @@ function save() {
     show('记录已创建');
   }
   dialogOpen.value = false;
+  void persistChanges();
 }
 function remove(row: Record<string, unknown>) {
   rows.value = rows.value.filter((r) => r !== row);
   show('记录已删除');
+  void persistChanges();
 }
 </script>
 
