@@ -2,7 +2,7 @@
 import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { useConfigStore } from '@/stores/config';
-import { getHomeArticles, typedWords, statis, tagList, wallList } from '@/data';
+import { getHomeArticles, typedWords, statis, tagList, wallList, friendList } from '@/data';
 import Slide from '@/components/home/Slide.vue';
 import Swiper from '@/components/home/Swiper.vue';
 import TheContainer from '@/components/layout/TheContainer.vue';
@@ -43,6 +43,11 @@ const readouts = computed(() => [
 
 /** 留言速览：取最新 3 条 */
 const wallPeek = wallList.slice(0, 3);
+
+/** 友链索引：最多 6 条，真实数据为空时不渲染 */
+const friendPeek = friendList.slice(0, 6);
+const hostOf = (url: string) => url.replace(/^https?:\/\//, '').split('/')[0];
+const pad = (n: number) => String(n).padStart(2, '0');
 
 useSection('site/home');
 </script>
@@ -173,6 +178,44 @@ useSection('site/home');
               <span class="home-cta__text">如果文章对你有帮助，可以请作者喝杯咖啡</span>
               <span class="home-cta__arrow"><AppIcon name="ri-arrow-right-up-line" :size="16" /></span>
             </RouterLink>
+
+            <!-- 05 友链索引：与友链页的完整卡片不同，这里做紧凑终端目录 -->
+            <section class="home-block" v-reveal>
+              <RouterLink to="/friend" class="section-tag">
+                <span class="section-tag__square" aria-hidden="true" />
+                <span class="section-tag__title">友链索引</span>
+                <span class="section-tag__status">
+                  <span class="section-tag__dot" aria-hidden="true" />
+                  LINKS
+                </span>
+              </RouterLink>
+
+              <div v-if="friendPeek.length" class="home-links">
+                <a
+                  v-for="(friend, index) in friendPeek"
+                  :key="friend.id"
+                  :href="friend.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="home-links__item hud-frame"
+                >
+                  <span class="home-links__idx">[ {{ pad(index + 1) }} ]</span>
+                  <span class="home-links__body">
+                    <span class="home-links__name">{{ friend.name }}</span>
+                    <span class="home-links__desc">{{ friend.description }}</span>
+                  </span>
+                  <span class="home-links__meta">
+                    <span class="home-links__host">{{ hostOf(friend.url) }}</span>
+                    <AppIcon name="arrow-up-right" :size="13" class="home-links__arrow" />
+                  </span>
+                </a>
+              </div>
+              <Show v-else text="暂无友链" />
+
+              <RouterLink v-if="friendPeek.length" to="/friend" class="home-links__more">
+                [ 查看全部友链 / {{ pad(friendList.length) }} ]
+              </RouterLink>
+            </section>
           </div>
         </div>
 
@@ -343,6 +386,122 @@ useSection('site/home');
   }
 }
 
+/* 05 友链索引：紧凑终端目录，与友链页完整卡片形成密度对比 */
+.home-links {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+
+  &__item {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 15px;
+    border: 1px solid var(--hud-line);
+    background-color: var(--hud-panel); /* 用长写，避免覆盖 .hud-frame 的网格底 */
+    color: var(--hud-text);
+    text-decoration: none;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--hud-red);
+
+      .home-links__name,
+      .home-links__arrow {
+        color: var(--hud-red);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--hud-red);
+      outline-offset: 2px;
+    }
+  }
+
+  &__idx {
+    flex: none;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-red);
+  }
+
+  &__body {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  &__name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--hud-white);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.18s ease;
+  }
+
+  &__desc {
+    font-size: 11px;
+    color: var(--hud-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    max-width: 45%;
+  }
+
+  &__host {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__arrow {
+    display: inline-flex;
+    color: var(--hud-sub);
+    transition: color 0.18s ease, transform 0.18s ease;
+
+    .home-links__item:hover & {
+      transform: translate(2px, -2px);
+    }
+  }
+
+  &__more {
+    display: inline-block;
+    margin-top: 12px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    color: var(--hud-sub);
+    text-decoration: none;
+    transition: color 0.18s ease;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--hud-red);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--hud-red);
+      outline-offset: 2px;
+    }
+  }
+}
+
 /* 04 赞助 CTA 条：单行横幅，右箭头 hover 变红 */
 .home-cta {
   margin-top: 2px;
@@ -391,6 +550,10 @@ useSection('site/home');
   .home-wall {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .home-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 639px) {
@@ -417,6 +580,10 @@ useSection('site/home');
 @media (prefers-reduced-motion: reduce) {
   .home-tags__item,
   .home-wall__card,
+  .home-links__item,
+  .home-links__name,
+  .home-links__arrow,
+  .home-links__more,
   .home-cta,
   .home-cta__arrow {
     transition: none;
