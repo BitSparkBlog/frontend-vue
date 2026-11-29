@@ -202,6 +202,13 @@ export function uploadBrandRequest(field: BrandField, file: File): Promise<Uploa
   return request<UploadResult>(`/upload/${type}`, { method: 'POST', body });
 }
 
+/** 通用后台图片上传：type 必须是后端白名单中的类型 */
+export function uploadImageRequest(type: string, file: File): Promise<UploadResult> {
+  const body = new FormData();
+  body.append('file', file);
+  return request<UploadResult>(`/upload/${type}`, { method: 'POST', body });
+}
+
 export function saveBrandRequest(payload: BrandConfig): Promise<BrandConfig> {
   return request<BrandConfig>('/config/brand', {
     method: 'PUT',

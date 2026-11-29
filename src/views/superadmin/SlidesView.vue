@@ -12,7 +12,7 @@ const columns = [
 ];
 const fields = [
   { key: 'title', label: 'TITLE / 标题', placeholder: '轮播标题' },
-  { key: 'image', label: 'IMAGE / 图片地址', placeholder: 'https:// 或 /images/…' },
+  { key: 'image', label: 'IMAGE / 轮播图片', kind: 'upload' as const, uploadType: 'slide' },
   { key: 'url', label: 'LINK / 跳转链接', placeholder: '/article/1' },
 ];
 

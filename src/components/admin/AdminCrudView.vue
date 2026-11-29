@@ -4,6 +4,7 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { uploadImageRequest } from '@/api/site';
 
 interface CrudColumn {
   key: string;
@@ -15,10 +16,12 @@ interface CrudColumn {
 interface CrudField {
   key: string;
   label: string;
-  kind?: 'text' | 'textarea' | 'number' | 'select';
+  kind?: 'text' | 'textarea' | 'number' | 'select' | 'upload';
   options?: { label: string; value: string }[];
   placeholder?: string;
   full?: boolean;
+  /** kind=upload 时的后端上传类型（需在白名单内） */
+  uploadType?: string;
 }
 
 const props = withDefaults(
@@ -53,6 +56,29 @@ const keyword = ref('');
 const dialogOpen = ref(false);
 const editingId = ref<unknown>(null);
 const form = reactive<Record<string, string>>({});
+const uploadingKey = ref('');
+
+async function onImageUpload(field: CrudField, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  uploadingKey.value = field.key;
+  try {
+    const result = await uploadImageRequest(field.uploadType ?? field.key, file);
+    form[field.key] = result.url;
+    show('图片已上传');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '图片上传失败');
+  } finally {
+    uploadingKey.value = '';
+    input.value = '';
+  }
+}
+
+function clearImage(field: CrudField) {
+  form[field.key] = '';
+}
 
 const filtered = computed(() => {
   const k = keyword.value.trim().toLowerCase();
@@ -178,15 +204,46 @@ function remove(row: Record<string, unknown>) {
 
     <AdminModal v-model="dialogOpen" :title="editingId !== null ? '编辑记录' : '新建记录'" en="CRUD_EDITOR">
       <div class="admin-form-grid">
-        <label
+        <component
           v-for="f in fields"
           :key="f.key"
+          :is="f.kind === 'upload' ? 'div' : 'label'"
           class="admin-field"
-          :class="{ 'admin-form-grid--full': f.full || f.kind === 'textarea' }"
+          :class="{ 'admin-form-grid--full': f.full || f.kind === 'textarea' || f.kind === 'upload' }"
         >
           <span class="admin-field__label">{{ f.label }}</span>
+          <div v-if="f.kind === 'upload'" class="crud-upload">
+            <img v-if="form[f.key]" :src="form[f.key]" alt="图片预览" class="crud-upload__preview" />
+            <span v-else class="crud-upload__empty">[ NO_IMAGE ]</span>
+            <label class="admin-btn admin-btn--sm crud-upload__trigger">
+              <AppIcon name="ri-upload-2-line" :size="12" />
+              {{ uploadingKey === f.key ? '上传中…' : '上传图片' }}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                class="crud-upload__input"
+                :disabled="uploadingKey === f.key"
+                @change="onImageUpload(f, $event)"
+              />
+            </label>
+            <button
+              v-if="form[f.key]"
+              type="button"
+              class="admin-btn admin-btn--sm"
+              @click="clearImage(f)"
+            >
+              移除
+            </button>
+            <input
+              v-if="form[f.key]"
+              v-model="form[f.key]"
+              type="text"
+              class="admin-input crud-upload__url"
+              placeholder="图片地址"
+            />
+          </div>
           <textarea
-            v-if="f.kind === 'textarea'"
+            v-else-if="f.kind === 'textarea'"
             v-model="form[f.key]"
             class="admin-textarea"
             :placeholder="f.placeholder ?? ''"
@@ -201,7 +258,7 @@ function remove(row: Record<string, unknown>) {
             :type="f.kind === 'number' ? 'number' : 'text'"
             :placeholder="f.placeholder ?? ''"
           />
-        </label>
+        </component>
       </div>
       <template #footer>
         <button class="admin-btn" @click="dialogOpen = false">取消</button>
@@ -284,5 +341,62 @@ function remove(row: Record<string, unknown>) {
 .crud-actions {
   display: flex;
   gap: 4px;
+}
+
+/* 上传字段：沿用后台头像上传的 HUD 硬边风格 */
+.crud-upload {
+  display: flex;
+  min-height: 56px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 1px solid var(--hud-line-2);
+
+  &__preview,
+  &__empty {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+
+  &__preview {
+    border: 1px solid var(--hud-line-2);
+    object-fit: cover;
+    background: var(--hud-panel-2);
+  }
+
+  &__empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--hud-line-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-sub);
+  }
+
+  &__trigger {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+
+    &:focus-within {
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+  }
+
+  &__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  &__url {
+    flex: 1;
+    min-width: 180px;
+  }
 }
 </style>
