@@ -17,9 +17,9 @@ function read(): boolean {
 const loggedIn = ref<boolean>(read());
 
 export function useAdminAuth() {
-  async function login(username: string, password: string): Promise<boolean> {
+  async function login(username: string, password: string, captchaId: string, captcha: string): Promise<boolean> {
     try {
-      const user = await loginRequest(username.trim(), password);
+      const user = await loginRequest(username.trim(), password, captchaId, captcha);
       loggedIn.value = true;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(user));

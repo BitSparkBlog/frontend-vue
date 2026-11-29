@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '@/components/common/AppIcon.vue';
+import { fetchCaptcha } from '@/api/auth';
 import { useAdminAuth } from '@/composables/useAdminAuth';
 
 const router = useRouter();
@@ -12,23 +13,41 @@ const redirect = typeof route.query.redirect === 'string' ? route.query.redirect
 
 const username = ref('');
 const password = ref('');
+const captcha = ref('');
+const captchaId = ref('');
+const captchaImage = ref('');
 const error = ref('');
 const submitting = ref(false);
 
+async function refreshCaptcha() {
+  try {
+    const data = await fetchCaptcha();
+    captchaId.value = data.id;
+    captchaImage.value = data.image;
+  } catch {
+    error.value = '验证码加载失败';
+  }
+  captcha.value = '';
+}
+
 async function submit() {
   error.value = '';
-  if (!username.value.trim() || !password.value) {
-    error.value = '账号与口令不能为空';
+  if (!username.value.trim() || !password.value || !captcha.value.trim()) {
+    error.value = '账号、口令与验证码不能为空';
     return;
   }
   submitting.value = true;
-  if (await login(username.value, password.value)) {
+  if (await login(username.value, password.value, captchaId.value, captcha.value.trim())) {
     router.replace(redirect);
   } else {
-    error.value = '账号或口令错误';
+    error.value = '账号、口令或验证码错误';
     submitting.value = false;
+    captcha.value = '';
+    await refreshCaptcha();
   }
 }
+
+onMounted(refreshCaptcha);
 
 // 已登录直接进控制台
 if (loggedIn.value) router.replace(redirect);
@@ -88,6 +107,36 @@ if (loggedIn.value) router.replace(redirect);
           </span>
         </label>
 
+        <label class="login-form__field">
+          <span class="login-form__label">
+            <span class="login-form__no">03</span>
+            VERIFY CODE / 验证码
+          </span>
+          <span class="login-form__captcha">
+            <span class="login-form__input-wrap">
+              <AppIcon name="ri-shield-check-line" :size="15" />
+              <input
+                v-model="captcha"
+                class="login-form__input"
+                type="text"
+                autocomplete="off"
+                maxlength="4"
+                placeholder="输入图片验证码"
+                @keyup.enter="submit"
+              />
+            </span>
+            <button
+              type="button"
+              class="login-form__captcha-img"
+              title="点击刷新验证码"
+              :disabled="!captchaImage"
+              @click="refreshCaptcha"
+            >
+              <img v-if="captchaImage" :src="captchaImage" alt="图片验证码" />
+            </button>
+          </span>
+        </label>
+
         <p v-if="error" class="login-form__error">[ ERR ] {{ error }}</p>
 
         <button class="login-form__submit" type="submit" :disabled="submitting">
@@ -95,21 +144,6 @@ if (loggedIn.value) router.replace(redirect);
           <AppIcon name="ri-arrow-right-line" :size="15" />
         </button>
       </form>
-
-      <div class="login-box__meta">
-        <div class="login-box__meta-row">
-          <span>AUTH MODE</span>
-          <span class="login-box__meta-val">LOCAL / AUTH</span>
-        </div>
-        <div class="login-box__meta-row">
-          <span>SESSION</span>
-          <span class="login-box__meta-val">PERSISTENT</span>
-        </div>
-        <div class="login-box__meta-row">
-          <span>NOTE</span>
-          <span class="login-box__meta-val">账号 ≥ 3 位 · 口令 ≥ 6 位</span>
-        </div>
-      </div>
 
       <RouterLink to="/" class="login-box__back">
         <AppIcon name="ri-arrow-left-s-line" :size="13" />
@@ -222,27 +256,6 @@ if (loggedIn.value) router.replace(redirect);
     }
   }
 
-  &__meta {
-    margin: 0 24px;
-    padding: 12px 0;
-    border-top: 1px solid var(--hud-line);
-  }
-
-  &__meta-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 4px 0;
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
-    color: var(--hud-sub);
-  }
-
-  &__meta-val {
-    color: var(--hud-text);
-    text-align: right;
-  }
-
   &__back {
     display: flex;
     align-items: center;
@@ -298,6 +311,43 @@ if (loggedIn.value) router.replace(redirect);
     &:focus-within {
       border-color: var(--hud-red);
       color: var(--hud-red);
+    }
+  }
+
+  &__captcha {
+    display: flex;
+    gap: 8px;
+
+    .login-form__input-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__captcha-img {
+    flex: 0 0 132px;
+    width: 132px;
+    height: 42px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--hud-line-2);
+    background: transparent;
+    cursor: pointer;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    &:hover:not(:disabled),
+    &:focus-visible:not(:disabled) {
+      outline: none;
+      border-color: var(--hud-red);
+    }
+
+    &:disabled {
+      cursor: wait;
     }
   }
 

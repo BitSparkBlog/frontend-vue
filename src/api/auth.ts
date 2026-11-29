@@ -7,9 +7,18 @@ export interface AdminUser {
   token: string;
 }
 
-export function login(username: string, password: string): Promise<AdminUser> {
+export interface Captcha {
+  id: string;
+  image: string;
+}
+
+export function fetchCaptcha(): Promise<Captcha> {
+  return request<Captcha>('/captcha');
+}
+
+export function login(username: string, password: string, captchaId: string, captcha: string): Promise<AdminUser> {
   return request<AdminUser>('/login', {
     method: 'POST',
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, captchaId, captcha }),
   });
 }
