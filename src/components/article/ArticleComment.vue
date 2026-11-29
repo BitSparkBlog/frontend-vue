@@ -4,6 +4,7 @@ import type { Comment } from '@/types';
 import { commentList as seedComments } from '@/data';
 import { emojiBag } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
+import { createUuid } from '@/utils';
 import Pagination from '../common/Pagination.vue';
 import Show from '../common/Show.vue';
 
@@ -46,7 +47,7 @@ function submit() {
   submitting.value = true;
   setTimeout(() => {
     const newComment: Comment = {
-      id: crypto.randomUUID(),
+      id: createUuid(),
       content: replyTo.value ? `@${replyTo.value.nickname} ${form.value.content}` : form.value.content,
       createTime: new Date().toISOString().slice(0, 19).replace('T', ' '),
       nickname: form.value.nickname,

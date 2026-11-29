@@ -4,6 +4,7 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { createUuid } from '@/utils';
 import { adminCategories, type AdminCategory } from '@/data/admin';
 
 const { show } = useAdminToast();
@@ -40,7 +41,7 @@ function save() {
     if (target) Object.assign(target, payload);
     show('分类已更新');
   } else {
-    rows.value.push({ id: crypto.randomUUID(), count: 0, ...payload });
+    rows.value.push({ id: createUuid(), count: 0, ...payload });
     show('分类已创建');
   }
   dialogOpen.value = false;

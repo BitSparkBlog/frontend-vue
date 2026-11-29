@@ -115,3 +115,28 @@ export function readingTime(content = ''): number {
   const words = content.replace(/\s+/g, '').length;
   return Math.max(1, Math.round(words / 400));
 }
+
+/**
+ * 生成 UUID v4。
+ * crypto.randomUUID() 只在安全上下文（HTTPS / localhost）可用，
+ * 用局域网 HTTP 访问 dev server 时会缺失，因此统一走 getRandomValues，
+ * 极旧环境再用 Math.random 兜底。
+ */
+export function createUuid(): string {
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0'));
+  return [
+    hex.slice(0, 4).join(''),
+    hex.slice(4, 6).join(''),
+    hex.slice(6, 8).join(''),
+    hex.slice(8, 10).join(''),
+    hex.slice(10).join(''),
+  ].join('-');
+}

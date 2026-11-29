@@ -5,6 +5,7 @@ import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { createUuid } from '@/utils';
 import { adminArticles, type AdminArticle, type PublishStatus } from '@/data/admin';
 
 const { show } = useAdminToast();
@@ -70,7 +71,7 @@ function save() {
     show('文章已更新');
   } else {
     rows.value.unshift({
-      id: crypto.randomUUID(),
+      id: createUuid(),
       ...payload,
       author: 'Sam',
       views: 0,

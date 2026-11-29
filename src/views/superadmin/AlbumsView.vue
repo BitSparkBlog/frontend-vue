@@ -4,7 +4,7 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
-import { getCover } from '@/utils';
+import { createUuid, getCover } from '@/utils';
 import { adminAlbums, type AdminAlbum } from '@/data/admin';
 
 const { show } = useAdminToast();
@@ -37,7 +37,7 @@ function save() {
     show('相册已更新');
   } else {
     rows.value.unshift({
-      id: crypto.randomUUID(),
+      id: createUuid(),
       ...payload,
       cover: '',
       photos: 0,
