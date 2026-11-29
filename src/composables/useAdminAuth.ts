@@ -3,12 +3,38 @@ import { login as loginRequest } from '@/api/auth';
 
 const STORAGE_KEY = 'bitspark:admin-auth';
 
+function tokenFrom(raw: string): string {
+  try {
+    const parsed = JSON.parse(raw) as { token?: unknown };
+    return typeof parsed.token === 'string' ? parsed.token : '';
+  } catch {
+    return '';
+  }
+}
+
+function tokenValid(token: string): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    let base = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (base.length % 4) base += '=';
+    const payload = JSON.parse(atob(base)) as { exp?: unknown };
+    return typeof payload.exp === 'number' && payload.exp > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
+}
+
 function read(): boolean {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return false;
-    if (raw === '1') return true;
-    return Boolean(JSON.parse(raw).token);
+    const token = tokenFrom(raw);
+    if (!tokenValid(token)) {
+      localStorage.removeItem(STORAGE_KEY);
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }

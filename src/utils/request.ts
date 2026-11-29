@@ -6,13 +6,26 @@ interface ApiResponse<T> {
 
 const BASE_URL = import.meta.env.VITE_API_BASE ?? '/api';
 
+function storedToken(): string {
+  try {
+    const raw = localStorage.getItem('bitspark:admin-auth');
+    if (!raw || raw === '1') return '';
+    const parsed = JSON.parse(raw) as { token?: unknown };
+    return typeof parsed.token === 'string' ? parsed.token : '';
+  } catch {
+    return '';
+  }
+}
+
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = storedToken();
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...init.headers,
       },
     });
