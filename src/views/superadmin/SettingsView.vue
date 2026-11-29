@@ -47,9 +47,16 @@ async function onAvatarChange(event: Event) {
   }
 }
 
+/** v-model.number 在清空输入框时得到空字符串，写接口前统一转成 null */
+function coordinate(value: number | string | null): number | null {
+  return value === '' || value === null ? null : Number(value);
+}
+
 async function persistProfile() {
   const payload: Profile = {
     ...profile,
+    homeLongitude: coordinate(profile.homeLongitude as number | string | null),
+    homeLatitude: coordinate(profile.homeLatitude as number | string | null),
     tags: tagsText.value.split(/[、,，]/).map((s) => s.trim()).filter(Boolean),
   };
   const saved = await saveProfileRequest(payload);
@@ -433,7 +440,7 @@ useSection('admin/settings');
                 />
               </label>
             </div>
-            <span class="admin-field__hint">JPG / PNG / WebP / GIF，≤ 2MB；上传后点「保存资料」生效</span>
+            <span class="admin-field__hint">JPG / PNG / WebP / GIF，≤ 2MB；上传后点底部「保存配置」生效</span>
           </div>
           <label class="admin-field">
             <span class="admin-field__label">AGE / 年龄</span>
@@ -451,6 +458,35 @@ useSection('admin/settings');
             <span class="admin-field__label">LOCATION / 所在地</span>
             <input v-model="profile.location" class="admin-input" />
           </label>
+
+          <p class="settings-subhead admin-form-grid--full">// HOME · 家的坐标（足迹地图起点）</p>
+          <label class="admin-field">
+            <span class="admin-field__label">LONGITUDE / 经度</span>
+            <input
+              v-model.number="profile.homeLongitude"
+              type="number"
+              min="-180"
+              max="180"
+              step="0.0001"
+              class="admin-input"
+              placeholder="如：112.53"
+            />
+            <span class="admin-field__hint">范围 -180 ~ 180</span>
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">LATITUDE / 纬度</span>
+            <input
+              v-model.number="profile.homeLatitude"
+              type="number"
+              min="-90"
+              max="90"
+              step="0.0001"
+              class="admin-input"
+              placeholder="如：32.99"
+            />
+            <span class="admin-field__hint">范围 -90 ~ 90；留空则地图不显示 HOME 标记</span>
+          </label>
+
           <label class="admin-field">
             <span class="admin-field__label">EMAIL / 邮箱</span>
             <input v-model="profile.email" class="admin-input" />

@@ -329,6 +329,9 @@ export interface Profile {
   tags: string[];
   mbtiType: string;
   mbtiTitle: string;
+  /** 家的坐标，足迹地图飞线起点 */
+  homeLongitude: number | null;
+  homeLatitude: number | null;
 }
 
 export interface WebConfig {

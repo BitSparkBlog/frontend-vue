@@ -8,6 +8,7 @@ import { GeoComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import chinaJson from '@/assets/json/china.json';
 import { footprintList } from '@/data';
+import { siteData } from '@/stores/siteState';
 import { dayFormat } from '@/utils/dayFormat';
 import { useConfigStore } from '@/stores/config';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
@@ -18,8 +19,17 @@ echarts.registerMap('china', chinaJson as never);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/* 家的坐标：河南南阳（EXPLORATION ORIGIN） */
-const HOME = { name: '家 · 南阳', longitude: 112.53, latitude: 32.99 };
+/* 家的坐标：后台「个人资料设置」维护，足迹地图的飞线起点 */
+const home = computed(() => {
+  const { homeLongitude, homeLatitude } = siteData.profile;
+  if (
+    typeof homeLongitude !== 'number' || typeof homeLatitude !== 'number' ||
+    !Number.isFinite(homeLongitude) || !Number.isFinite(homeLatitude)
+  ) {
+    return null;
+  }
+  return { longitude: homeLongitude, latitude: homeLatitude };
+});
 
 /* ---------------- 详情 ---------------- */
 const active = ref<typeof footprintList[number] | null>(null);
@@ -51,10 +61,14 @@ function buildOption() {
   const AREA_HOVER = dark ? 'rgba(230,57,70,0.18)' : 'rgba(230,57,70,0.10)';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const origin = home.value;
+
   /* 飞线：从家发射到每个足迹点，方角尾迹 + 弧线，遵循 HUD 无圆角 */
-  const flights = footprintList.map((f) => ({
-    coords: [[HOME.longitude, HOME.latitude], [f.longitude, f.latitude]],
-  }));
+  const flights = origin
+    ? footprintList.map((f) => ({
+        coords: [[origin.longitude, origin.latitude], [f.longitude, f.latitude]],
+      }))
+    : [];
 
   return {
     backgroundColor: 'transparent',
@@ -113,7 +127,7 @@ function buildOption() {
           show: true,
           position: 'bottom',
           distance: 6,
-          formatter: '[ HOME ] 南阳',
+          formatter: '[ HOME ]',
           color: RED,
           fontFamily: 'monospace',
           fontSize: 10,
@@ -121,7 +135,7 @@ function buildOption() {
         },
         silent: true,
         zlevel: 2,
-        data: [{ value: [HOME.longitude, HOME.latitude] }],
+        data: origin ? [{ value: [origin.longitude, origin.latitude] }] : [],
       },
       /* 足迹点：实心红方块，点击打开详情 */
       {
@@ -180,7 +194,7 @@ onBeforeUnmount(() => {
   mapChart?.dispose();
   mapChart = null;
 });
-watch(isDark, renderMap);
+watch([isDark, home], renderMap);
 
 useSection('site/footprint');
 </script>
