@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { MdEditor } from 'md-editor-v3';
+import { MdEditor, NormalToolbar, allToolbar } from 'md-editor-v3';
+import type { ExposeParam, ToolbarNames } from 'md-editor-v3';
 import 'md-editor-v3/lib/style.css';
 import { useSection } from '@/composables/useSection';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
+import { aiWriteRequest, type AiWriteMode } from '@/api/site';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
+import AdminModal from '@/components/admin/AdminModal.vue';
 import { createUuid } from '@/utils';
 import { adminArticles, adminCategories, type AdminArticle, type PublishStatus } from '@/data/admin';
 
@@ -67,6 +70,53 @@ watch(
   },
   { immediate: true }
 );
+
+/** 工具栏 AI 按钮：保留编辑器全部内置工具，末尾追加自定义项 0 */
+const toolbars = [...(allToolbar as ToolbarNames[]), 0];
+const editorRef = ref<ExposeParam | null>(null);
+
+const aiOpen = ref(false);
+const aiMode = ref<AiWriteMode>('article');
+const aiPrompt = ref('');
+const aiLoading = ref(false);
+
+function openAi() {
+  aiPrompt.value = '';
+  aiMode.value = 'article';
+  aiOpen.value = true;
+}
+
+async function generateAi() {
+  const prompt = aiPrompt.value.trim();
+  if (!prompt) {
+    show('请输入写作要求');
+    return;
+  }
+  aiLoading.value = true;
+  try {
+    const result = await aiWriteRequest({
+      mode: aiMode.value,
+      prompt,
+      title: form.title,
+      content: aiMode.value === 'polish' || aiMode.value === 'continue' ? form.content : undefined,
+    });
+    const text = result.content.trim();
+    if (!text) throw new Error('AI 未返回内容');
+    if (aiMode.value === 'polish') {
+      form.content = text;
+    } else if (editorRef.value) {
+      editorRef.value.insert(() => ({ targetValue: text, select: false }));
+    } else {
+      form.content += `${form.content ? '\n\n' : ''}${text}`;
+    }
+    aiOpen.value = false;
+    show(aiMode.value === 'polish' ? '正文已润色' : 'AI 内容已插入编辑器');
+  } catch (error) {
+    show(error instanceof Error ? error.message : 'AI 生成失败');
+  } finally {
+    aiLoading.value = false;
+  }
+}
 
 function back() {
   router.push({ name: 'superadmin-articles' });
@@ -168,13 +218,21 @@ function save() {
         <div class="admin-field admin-form-grid--full article-editor">
           <span class="admin-field__label">CONTENT / 正文（Markdown）</span>
           <MdEditor
+            ref="editorRef"
             v-model="form.content"
             :theme="config.isDark ? 'dark' : 'light'"
             language="zh-CN"
             height="560px"
             preview-theme="github"
+            :toolbars="toolbars"
             class="article-editor__md"
-          />
+          >
+            <template #defToolbars>
+              <NormalToolbar title="AI 编写" @click="openAi">
+                <AppIcon name="ri-sparkling-2-line" :size="15" class="article-editor__ai-icon" />
+              </NormalToolbar>
+            </template>
+          </MdEditor>
         </div>
         <label class="admin-field admin-form-grid--full admin-check">
           <input v-model="form.top" type="checkbox" />
@@ -186,6 +244,37 @@ function save() {
         <button class="admin-btn admin-btn--primary" @click="save">[ 保存文章 ]</button>
       </div>
     </AdminPanel>
+
+    <AdminModal v-model="aiOpen" title="AI 编写" en="AI_ASSIST" width="560px">
+      <div class="admin-form-grid">
+        <label class="admin-field admin-form-grid--full">
+          <span class="admin-field__label">MODE / 写作模式</span>
+          <select v-model="aiMode" class="admin-select">
+            <option value="article">写完整文章</option>
+            <option value="outline">生成大纲</option>
+            <option value="continue">续写正文</option>
+            <option value="polish">润色全文</option>
+          </select>
+          <span class="admin-field__hint">润色替换全文；其余模式插入编辑器光标处</span>
+        </label>
+        <label class="admin-field admin-form-grid--full">
+          <span class="admin-field__label">PROMPT / 写作要求 <em>*</em></span>
+          <textarea
+            v-model="aiPrompt"
+            class="admin-textarea ai-prompt"
+            rows="6"
+            placeholder="例如：写一篇 Vue3 响应式原理入门文章，语气专业但易懂"
+          />
+          <span class="admin-field__hint">结合标题生成；续写 / 润色会带上当前正文</span>
+        </label>
+      </div>
+      <template #footer>
+        <button class="admin-btn" :disabled="aiLoading" @click="aiOpen = false">取消</button>
+        <button class="admin-btn admin-btn--primary" :disabled="aiLoading" @click="generateAi">
+          {{ aiLoading ? '生成中…' : '[ 开始生成 ]' }}
+        </button>
+      </template>
+    </AdminModal>
   </div>
 </template>
 
@@ -245,5 +334,14 @@ function save() {
       }
     }
   }
+
+  &__ai-icon {
+    color: var(--hud-red);
+  }
+}
+
+.ai-prompt {
+  min-height: 140px;
+  resize: vertical;
 }
 </style>

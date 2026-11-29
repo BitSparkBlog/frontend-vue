@@ -35,7 +35,14 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   }
 
   if (!response.ok) {
-    throw new Error(`接口请求失败（${response.status}）`);
+    let message = `接口请求失败（${response.status}）`;
+    try {
+      const body = (await response.json()) as Partial<ApiResponse<unknown>>;
+      if (body.message) message = body.message;
+    } catch {
+      // 上游返回非 JSON 时保留状态码提示
+    }
+    throw new Error(message);
   }
 
   const payload = (await response.json()) as ApiResponse<T>;
