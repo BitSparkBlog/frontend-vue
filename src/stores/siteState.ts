@@ -187,12 +187,6 @@ export function applyProfile(profile: SiteBootstrap['profile']): void {
     infoOne.signature = profile.signature;
     infoOne.tags = profile.tags;
   }
-  const mbti = siteData.about.mbti as Record<string, unknown> | undefined;
-  if (mbti && profile.mbtiType !== undefined) {
-    mbti.type = profile.mbtiType;
-    mbti.title = profile.mbtiTitle;
-  }
-
   const personal = (siteData.resumeData as unknown as Record<string, unknown>).personalInfo as Record<string, unknown> | undefined;
   if (personal && profile.title !== undefined) {
     personal.title = profile.title;

@@ -335,8 +335,6 @@ export interface Profile {
   signature: string;
   bio: string;
   tags: string[];
-  mbtiType: string;
-  mbtiTitle: string;
   /** 家的坐标，足迹地图飞线起点 */
   homeLongitude: number | null;
   homeLatitude: number | null;

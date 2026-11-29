@@ -707,14 +707,6 @@ useSection('admin/settings');
             <span class="admin-field__label">SIGNATURE / 签名</span>
             <input v-model="profile.signature" class="admin-input" />
           </label>
-          <label class="admin-field">
-            <span class="admin-field__label">MBTI / 类型</span>
-            <input v-model="profile.mbtiType" class="admin-input" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">MBTI / 名称</span>
-            <input v-model="profile.mbtiTitle" class="admin-input" />
-          </label>
           <label class="admin-field admin-form-grid--full">
             <span class="admin-field__label">TAGS / 标签（顿号分隔）</span>
             <input v-model="tagsText" class="admin-input" />
