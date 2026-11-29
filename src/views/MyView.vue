@@ -80,7 +80,7 @@ useSection('site/my');
     <!-- 固定背景 -->
     <div class="my-bg" />
 
-    <div class="container-page relative z-10 pb-16 pt-[120px]">
+    <div class="container-page relative z-10 pb-16 !pt-[120px]">
       <!-- 个人卡：HUD 取景框（网格底 + 四角角标 + 终端读数） -->
       <section class="info-card" v-reveal>
         <div class="info-card__main">
@@ -308,18 +308,6 @@ useSection('site/my');
   overflow: hidden;
   border: 1px solid var(--hud-line);
   background-color: var(--hud-panel);
-
-  /* 顶部红色刻度标尺 */
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    z-index: 3;
-    height: 3px;
-    background: repeating-linear-gradient(to right, var(--hud-red) 0 12px, transparent 12px 18px);
-  }
 
   /* 四角红色 L 角标：与全站 hud-frame 同款语言，覆盖在封面之上 */
   &::after {
