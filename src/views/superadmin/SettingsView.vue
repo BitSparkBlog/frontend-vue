@@ -822,6 +822,8 @@ useSection('admin/settings');
 
 .settings-save {
   position: sticky;
+  /* 高于面板内容（z-index:1），低于弹窗 600 / 图标选择器与提示 700 */
+  z-index: 10;
   bottom: 0;
   display: flex;
   align-items: center;
