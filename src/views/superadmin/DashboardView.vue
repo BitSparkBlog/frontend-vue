@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as echarts from 'echarts/core';
 import { LineChart, PieChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components';
@@ -34,13 +34,6 @@ const activityIcon = (type: string) =>
     link: 'ri-link',
     system: 'ri-settings-3-line',
   })[type] ?? 'ri-information-line';
-
-const systemRows = computed(() => [
-  { label: '运行环境', value: 'Vue 3 + Vite 6', state: 'OK' },
-  { label: '数据库', value: 'SQLite · 本地', state: 'OK' },
-  { label: '存储空间', value: '38.6 GB / 100 GB', state: 'OK' },
-  { label: '备用节点', value: '未连接', state: 'IDLE' },
-]);
 
 function palette() {
   const dark = config.isDark;
@@ -184,10 +177,6 @@ watch(() => config.isDark, render);
         <h1 class="dash-head__title">控制台</h1>
         <p class="dash-head__desc">站点运行概览与快捷操作 · {{ today }} / {{ weekday }}</p>
       </div>
-      <div class="dash-head__right">
-        <span class="dash-head__badge"><i /> ALL SYSTEMS NOMINAL</span>
-        <span class="dash-head__time">UPTIME 99.98%</span>
-      </div>
     </header>
 
     <!-- 指标 -->
@@ -207,10 +196,10 @@ watch(() => config.isDark, render);
 
     <!-- 图表 -->
     <div class="dash-charts">
-      <AdminPanel title="流量趋势" en="TRAFFIC_TREND" code="// 12 MONTHS">
+      <AdminPanel title="流量趋势" en="TRAFFIC_TREND" :code="`// ${trafficTrend.length} MONTHS`">
         <div ref="trendRef" class="dash-chart dash-chart--trend" />
       </AdminPanel>
-      <AdminPanel title="分类分布" en="CATEGORY_DIST" code="// 6 TYPES">
+      <AdminPanel title="分类分布" en="CATEGORY_DIST" :code="`// ${categoryDistribution.length} TYPES`">
         <div ref="pieRef" class="dash-chart dash-chart--pie" />
       </AdminPanel>
     </div>
@@ -229,20 +218,6 @@ watch(() => config.isDark, render);
             <time class="dash-activity__time">{{ a.time }}</time>
           </li>
         </ol>
-      </AdminPanel>
-
-      <AdminPanel title="系统状态" en="SYSTEM_STATUS" code="// LIVE">
-        <div class="dash-system">
-          <div v-for="row in systemRows" :key="row.label" class="dash-system__row">
-            <span class="dash-system__label">{{ row.label }}</span>
-            <span class="dash-system__value">{{ row.value }}</span>
-            <span class="dash-system__state" :class="{ 'is-idle': row.state === 'IDLE' }">{{ row.state }}</span>
-          </div>
-          <div class="dash-system__foot">
-            <span>// LAST_CHECK</span>
-            <span>{{ today }} {{ new Date().toTimeString().slice(0, 5) }}</span>
-          </div>
-        </div>
       </AdminPanel>
     </div>
   </div>
@@ -285,36 +260,6 @@ watch(() => config.isDark, render);
     color: var(--hud-sub);
   }
 
-  &__right {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 5px;
-  }
-
-  &__badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 8px;
-    border: 1px solid var(--hud-red);
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
-    letter-spacing: 0.06em;
-    color: var(--hud-red);
-
-    i {
-      width: 5px;
-      height: 5px;
-      background: var(--hud-red);
-    }
-  }
-
-  &__time {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
-    color: var(--hud-sub);
-  }
 }
 
 .dash-metrics {
@@ -408,8 +353,7 @@ watch(() => config.isDark, render);
 
 .dash-bottom {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .dash-activities {
@@ -469,51 +413,6 @@ watch(() => config.isDark, render);
 
   &__time {
     flex: none;
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
-    color: var(--hud-sub);
-  }
-}
-
-.dash-system {
-  &__row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--hud-line);
-    font-size: 11px;
-  }
-
-  &__label {
-    width: 68px;
-    flex: none;
-    color: var(--hud-sub);
-  }
-
-  &__value {
-    min-width: 0;
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--hud-text);
-  }
-
-  &__state {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
-    color: var(--hud-red);
-
-    &.is-idle {
-      color: var(--hud-sub);
-    }
-  }
-
-  &__foot {
-    display: flex;
-    justify-content: space-between;
-    padding: 12px 14px;
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 9px;
     color: var(--hud-sub);
