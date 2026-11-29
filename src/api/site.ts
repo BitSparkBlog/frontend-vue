@@ -96,6 +96,25 @@ export function saveProfileRequest(profile: Profile): Promise<Profile> {
   });
 }
 
+export interface CategoryPayload {
+  name: string;
+  slug: string;
+  desc: string;
+  status: 'active' | 'hidden';
+}
+
+export function createCategoryRequest(payload: CategoryPayload): Promise<AdminCategory> {
+  return request<AdminCategory>('/cate', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function updateCategoryRequest(id: string, payload: CategoryPayload): Promise<AdminCategory> {
+  return request<AdminCategory>(`/cate/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+}
+
+export function deleteCategoryRequest(id: string): Promise<{ id: string }> {
+  return request<{ id: string }>(`/cate/${id}`, { method: 'DELETE' });
+}
+
 export interface UploadResult {
   url: string;
 }

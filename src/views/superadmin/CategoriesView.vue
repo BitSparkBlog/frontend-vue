@@ -4,16 +4,17 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
-import { createUuid } from '@/utils';
 import { adminCategories, type AdminCategory } from '@/data/admin';
+import { createCategoryRequest, deleteCategoryRequest, updateCategoryRequest, type CategoryPayload } from '@/api/site';
 
 const { show } = useAdminToast();
-const rows = ref<AdminCategory[]>([...adminCategories]);
+const rows = adminCategories;
 const keyword = ref('');
-const filtered = computed(() => rows.value.filter((r) => !keyword.value || r.name.includes(keyword.value)));
+const filtered = computed(() => rows.filter((r) => !keyword.value || r.name.includes(keyword.value)));
 
 const dialogOpen = ref(false);
 const editingId = ref<string | null>(null);
+const saving = ref(false);
 const form = reactive({ name: '', slug: '', desc: '', status: 'active' as 'active' | 'hidden' });
 
 function openCreate() {
@@ -28,33 +29,64 @@ function openEdit(row: AdminCategory) {
   dialogOpen.value = true;
 }
 
-function save() {
-  if (!form.name.trim()) return show('分类名称不能为空');
-  const payload = {
-    name: form.name.trim(),
-    slug: form.slug.trim() || form.name.trim().toLowerCase(),
-    desc: form.desc.trim(),
-    status: form.status,
+function payloadOf(data: Pick<AdminCategory, 'name' | 'slug' | 'desc' | 'status'>): CategoryPayload {
+  return {
+    name: data.name.trim(),
+    slug: data.slug.trim() || data.name.trim().toLowerCase(),
+    desc: data.desc.trim(),
+    status: data.status,
   };
-  if (editingId.value !== null) {
-    const target = rows.value.find((r) => r.id === editingId.value);
-    if (target) Object.assign(target, payload);
-    show('分类已更新');
-  } else {
-    rows.value.push({ id: createUuid(), count: 0, ...payload });
-    show('分类已创建');
+}
+
+function replaceRow(updated: AdminCategory) {
+  const index = rows.findIndex((r) => r.id === updated.id);
+  if (index >= 0) rows[index] = updated;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : '操作失败';
+}
+
+async function save() {
+  if (!form.name.trim()) return show('分类名称不能为空');
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    const payload = payloadOf(form);
+    if (editingId.value !== null) {
+      replaceRow(await updateCategoryRequest(editingId.value, payload));
+      show('分类已更新');
+    } else {
+      rows.push(await createCategoryRequest(payload));
+      show('分类已创建');
+    }
+    dialogOpen.value = false;
+  } catch (error) {
+    show(errorMessage(error));
+  } finally {
+    saving.value = false;
   }
-  dialogOpen.value = false;
 }
 
-function toggle(row: AdminCategory) {
-  row.status = row.status === 'active' ? 'hidden' : 'active';
-  show(row.status === 'active' ? '分类已启用' : '分类已隐藏');
+async function toggle(row: AdminCategory) {
+  const status = row.status === 'active' ? 'hidden' : 'active';
+  try {
+    replaceRow(await updateCategoryRequest(row.id, payloadOf({ ...row, status })));
+    show(status === 'active' ? '分类已启用' : '分类已隐藏');
+  } catch (error) {
+    show(errorMessage(error));
+  }
 }
 
-function remove(row: AdminCategory) {
-  rows.value = rows.value.filter((r) => r.id !== row.id);
-  show('分类已删除');
+async function remove(row: AdminCategory) {
+  try {
+    await deleteCategoryRequest(row.id);
+    const index = rows.findIndex((r) => r.id === row.id);
+    if (index >= 0) rows.splice(index, 1);
+    show('分类已删除');
+  } catch (error) {
+    show(errorMessage(error));
+  }
 }
 </script>
 
@@ -158,7 +190,7 @@ function remove(row: AdminCategory) {
       </div>
       <template #footer>
         <button class="admin-btn" @click="dialogOpen = false">取消</button>
-        <button class="admin-btn admin-btn--primary" @click="save">[ 保存 ]</button>
+        <button class="admin-btn admin-btn--primary" :disabled="saving" @click="save">[ 保存 ]</button>
       </template>
     </AdminModal>
   </div>

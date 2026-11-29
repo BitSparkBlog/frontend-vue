@@ -6,7 +6,7 @@ import AdminPager from '@/components/admin/AdminPager.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { createUuid } from '@/utils';
-import { adminArticles, type AdminArticle, type PublishStatus } from '@/data/admin';
+import { adminArticles, adminCategories, type AdminArticle, type PublishStatus } from '@/data/admin';
 
 const { show } = useAdminToast();
 const rows = ref<AdminArticle[]>([...adminArticles]);
@@ -31,13 +31,15 @@ const filtered = computed(() =>
 );
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize));
 
+const categoryOptions = computed(() => adminCategories.filter((c) => c.status === 'active').map((c) => c.name));
+
 const dialogOpen = ref(false);
 const editingId = ref<string | null>(null);
-const form = reactive({ title: '', category: '前端开发', tags: '', status: 'published' as PublishStatus, top: false });
+const form = reactive({ title: '', category: '', tags: '', status: 'published' as PublishStatus, top: false });
 
 function openCreate() {
   editingId.value = null;
-  Object.assign(form, { title: '', category: '前端开发', tags: '', status: 'published', top: false });
+  Object.assign(form, { title: '', category: categoryOptions.value[0] ?? '', tags: '', status: 'published', top: false });
   dialogOpen.value = true;
 }
 
@@ -56,6 +58,10 @@ function openEdit(row: AdminArticle) {
 function save() {
   if (!form.title.trim()) {
     show('标题不能为空');
+    return;
+  }
+  if (!form.category) {
+    show('请先创建并启用分类');
     return;
   }
   const payload = {
@@ -197,7 +203,7 @@ function remove(row: AdminArticle) {
         <label class="admin-field">
           <span class="admin-field__label">CATEGORY / 分类</span>
           <select v-model="form.category" class="admin-select">
-            <option v-for="c in ['前端开发', '后端架构', '工具链', '随笔', '算法', '其他']" :key="c">{{ c }}</option>
+            <option v-for="c in categoryOptions" :key="c" :value="c">{{ c }}</option>
           </select>
         </label>
         <label class="admin-field">
