@@ -4,7 +4,9 @@ import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { cateList, getArticlesByCate } from '@/data';
 import { useConfigStore } from '@/stores/config';
-import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
+import Slide from '@/components/home/Slide.vue';
+import heroDark from '@/assets/image/hero_black.jpg';
+import heroLight from '@/assets/image/hero_white.jpg';
 import CardCard from '@/components/article/CardCard.vue';
 import Pagination from '@/components/common/Pagination.vue';
 import Empty from '@/components/common/Show.vue';
@@ -27,10 +29,14 @@ const parentCate = computed(() =>
   cateList.find((item) => item.children?.some((c) => c.id === cateId.value))
 );
 
-const HERO_IMAGE = '/images/bg/xueshan1.png';
+/* 分类页顶部 Hero（slide__bg）：后台按主题上传的分类背景优先，未配置回退内置 Hero 图 */
+const config = useConfigStore();
+const heroImage = computed(() => {
+  const configured = config.isDark ? cate.value?.bgDark : cate.value?.bgLight;
+  return configured || (config.isDark ? heroDark : heroLight);
+});
 
 /* 文章分页：每页条数由后台「显示设置」统一控制 */
-const config = useConfigStore();
 const PAGE_SIZE = computed(() => Math.max(1, config.listPageSize || 8));
 const page = ref(1);
 const articles = computed(() => getArticlesByCate(cateId.value));
@@ -46,19 +52,19 @@ useSection('site/cate');
 
 <template>
   <div>
-    <!-- Hero：与 TagsView 等页面统一走 PageHeroHeader -->
-    <PageHeroHeader
-      :title="cate?.name ?? '未知分类'"
-      :subtitle="cate?.description"
-      :image="HERO_IMAGE"
-    >
-      <template #extra>
-        <p class="cate-hero__count">
-          <span class="cate-hero__id">// CATE_{{ cateId.slice(0, 8).toUpperCase() }}</span>
-          {{ articles.length }} ARTICLES LOADED
-        </p>
-      </template>
-    </PageHeroHeader>
+    <!-- Hero：与首页同款 Slide（slide--ticker），背景按主题取分类配置 -->
+    <Slide :image="heroImage" :starry="true" :is-ripple="true">
+      <div class="cate-hero-inner">
+        <p class="cate-hero__eyebrow">// CATEGORY_FILE · NO.{{ cateId.slice(0, 8).toUpperCase() }}</p>
+        <h1 class="cate-hero__title">
+          <span class="cate-hero__bracket" aria-hidden="true">[</span>
+          {{ cate?.name ?? '未知分类' }}
+          <span class="cate-hero__bracket" aria-hidden="true">]</span>
+        </h1>
+        <p v-if="cate?.description" class="cate-hero__subtitle">{{ cate.description }}</p>
+        <p class="cate-hero__count">{{ articles.length }} ARTICLES LOADED</p>
+      </div>
+    </Slide>
 
     <div class="container-page">
       <div class="page-content page-content--narrow">
@@ -105,18 +111,62 @@ useSection('site/cate');
 </template>
 
 <style scoped lang="scss">
+/* Slide 内的分类 Hero：前景统一走 on-media token，深色图片上保持可读 */
+.cate-hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--hud-on-media);
+  text-align: center;
+}
+
+.cate-hero__eyebrow {
+  margin: 0;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--hud-on-media-sub);
+}
+
+.cate-hero__title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2em;
+  margin: 0;
+  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-shadow: var(--hud-on-media-shadow);
+
+  @media (min-width: 768px) {
+    font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+  }
+}
+
+.cate-hero__bracket {
+  color: var(--hud-on-media-red);
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-weight: 400;
+}
+
+.cate-hero__subtitle {
+  max-width: 34rem;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--hud-on-media-sub);
+}
+
 .cate-hero__count {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  margin: 0;
   font-family: 'SFMono-Regular', Consolas, monospace;
   font-size: 11px;
   letter-spacing: 0.1em;
-  color: var(--hud-sub);
-}
-
-.cate-hero__id {
-  color: var(--hud-red);
+  color: var(--hud-on-media-sub);
 }
 
 .cate-back {

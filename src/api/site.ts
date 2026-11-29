@@ -261,6 +261,8 @@ export interface CategoryPayload {
   slug: string;
   icon: string;
   desc: string;
+  bgLight: string;
+  bgDark: string;
   status: 'active' | 'hidden';
 }
 

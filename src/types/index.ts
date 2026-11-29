@@ -56,6 +56,9 @@ export interface Cate {
   url?: string;
   icon?: string;
   description?: string;
+  /** 分类页 Hero 背景：按主题区分 */
+  bgLight?: string;
+  bgDark?: string;
   articleCount?: number;
   order?: number;
   children?: Cate[];

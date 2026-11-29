@@ -126,8 +126,8 @@ useSection('site/home');
 
           <!-- 文章列表：长条文字卡，一行一条 -->
           <template v-if="pagedArticles.length">
-            <!-- 容器在 <768 不留边，这层自己补 10px；卡间距 14px 对齐参考图，桌面贴版心 -->
-            <div class="flex flex-col gap-3.5 md:px-0">
+            <!-- 手机单列、桌面两列；卡间距 14px 对齐参考图，桌面贴版心 -->
+            <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2 md:px-0">
               <CardCard
                 v-for="item in pagedArticles"
                 :key="item.id"

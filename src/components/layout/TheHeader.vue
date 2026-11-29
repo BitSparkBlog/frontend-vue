@@ -104,7 +104,9 @@ const catePanelClass = computed(() => {
 /** 下拉浮层挂到 body，按触发按钮定位，避免被导航横向滚动容器裁剪 */
 function positionCate() {
   const rect = cateBtnRef.value?.getBoundingClientRect();
-  if (rect) catePos.value = { top: rect.bottom + 8, left: rect.left };
+  // 紧贴按钮下沿，不留空隙：下拉面板是 Teleport 的独立元素，
+  // 中间的间隙会让鼠标先触发按钮的 mouseleave，移入面板前就开始倒计时关闭。
+  if (rect) catePos.value = { top: rect.bottom - 1, left: rect.left };
 }
 function openCate() {
   if (closeTimer) clearTimeout(closeTimer);
@@ -193,6 +195,8 @@ onBeforeUnmount(() => {
                     :class="catePanelClass"
                     :style="{ top: `${catePos.top}px`, left: `${catePos.left}px` }"
                     role="menu"
+                    @mouseenter="openCate"
+                    @mouseleave="delayCloseCate"
                     @focusin="openCate"
                     @focusout="delayCloseCate"
                   >

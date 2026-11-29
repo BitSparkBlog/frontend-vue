@@ -27,6 +27,8 @@ export interface AdminCategory {
   slug: string;
   icon: string;
   desc: string;
+  bgLight: string;
+  bgDark: string;
   count: number;
   status: 'active' | 'hidden';
 }
