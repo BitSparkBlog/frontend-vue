@@ -211,6 +211,14 @@ export function saveSlidesRequest(slides: Record<string, unknown>[]): Promise<{ 
   });
 }
 
+/** 通用资源整表同步：row 按 id upsert，缺失行软删 */
+export function syncResourceRequest(resource: string, rows: Record<string, unknown>[]): Promise<{ saved: number; resource: string }> {
+  return request<{ saved: number; resource: string }>(`/admin/sync/${resource}`, {
+    method: 'PUT',
+    body: JSON.stringify({ rows }),
+  });
+}
+
 export interface SettingsSaveResult {
   groups: AdminSettingGroup[];
   webConfig: WebConfig;

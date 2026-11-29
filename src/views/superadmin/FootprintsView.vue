@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
+import { useAdminToast } from '@/composables/useAdminToast';
+import { loadSection } from '@/stores/siteState';
+import { syncResourceRequest } from '@/api/site';
 import { footprintList } from '@/data/data';
 
 const columns = [
@@ -21,6 +24,16 @@ const fields = [
   { key: 'description', label: 'DESC / 描述', kind: 'textarea' as const, placeholder: '旅途记录…' },
 ];
 
+
+const { show } = useAdminToast();
+
+/** 整表同步到数据库，保存后刷新后台数据源 */
+async function persistRows(rows: Record<string, unknown>[]) {
+  await syncResourceRequest('footprint', rows);
+  await Promise.all([loadSection('site', 'footprint'), loadSection('admin', 'footprints')]);
+  show('已保存到数据库');
+}
+
 useSection('admin/footprints');
 </script>
 
@@ -38,5 +51,6 @@ useSection('admin/footprints');
     :fields="fields"
     :search-keys="['title', 'address', 'description']"
     :source="(footprintList as unknown as Record<string, unknown>[])"
+    :on-persist="persistRows"
   />
 </template>

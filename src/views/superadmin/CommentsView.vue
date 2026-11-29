@@ -8,6 +8,8 @@ import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { syncResourceRequest } from '@/api/site';
+import { loadSection } from '@/stores/siteState';
 import { useConfigStore } from '@/stores/config';
 import { adminComments, type AdminComment, type AuditStatus } from '@/data/admin';
 
@@ -45,12 +47,26 @@ function openDetail(row: AdminComment) {
 function audit(row: AdminComment, status: AuditStatus) {
   row.status = status;
   show(status === 'approved' ? '评论已通过' : status === 'spam' ? '已标记为垃圾' : '已转回待审核');
+  void persist();
 }
 
 function remove(row: AdminComment) {
   rows.value = rows.value.filter((r) => r.id !== row.id);
   detailOpen.value = false;
   show('评论已删除');
+  void persist();
+}
+
+
+async function persist() {
+  try {
+    const payload = rows.value.map((r) => ({ ...r }));
+    await syncResourceRequest('comment', payload as Record<string, unknown>[]);
+    await Promise.all([loadSection('site', 'shell'), loadSection('admin', 'comments')]);
+    show('已保存到数据库');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '保存失败，请重试');
+  }
 }
 
 useSection('admin/comments');

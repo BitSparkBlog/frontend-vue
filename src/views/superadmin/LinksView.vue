@@ -8,6 +8,8 @@ import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { createUuid } from '@/utils';
+import { syncResourceRequest } from '@/api/site';
+import { loadSection } from '@/stores/siteState';
 import { adminLinks, type AdminLink, type AuditStatus } from '@/data/admin';
 
 const { show } = useAdminToast();
@@ -57,16 +59,31 @@ function save() {
     show('友链已创建');
   }
   dialogOpen.value = false;
+  void persist();
 }
 
 function audit(row: AdminLink, status: AuditStatus) {
   row.status = status;
   show(status === 'approved' ? '友链已通过' : status === 'spam' ? '已拒绝' : '已转回待审核');
+  void persist();
 }
 
 function remove(row: AdminLink) {
   rows.value = rows.value.filter((r) => r.id !== row.id);
   show('友链已删除');
+  void persist();
+}
+
+
+async function persist() {
+  try {
+    const payload = rows.value.map((r) => ({ ...r }));
+    await syncResourceRequest('link', payload as Record<string, unknown>[]);
+    await Promise.all([loadSection('site', 'friend'), loadSection('admin', 'links')]);
+    show('已保存到数据库');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '保存失败，请重试');
+  }
 }
 
 useSection('admin/links');

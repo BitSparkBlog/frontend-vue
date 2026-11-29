@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
+import { useAdminToast } from '@/composables/useAdminToast';
+import { loadSection } from '@/stores/siteState';
+import { syncResourceRequest } from '@/api/site';
 import { sponsorTiers, sponsorRecords, brandPartners } from '@/data/data';
 
 const tierColumns = [
@@ -47,6 +50,14 @@ const brandFields = [
   { key: 'url', label: 'LINK / 链接', placeholder: 'https://' },
 ];
 
+const { show } = useAdminToast();
+
+async function persist(resource: string, rows: Record<string, unknown>[]) {
+  await syncResourceRequest(resource, rows);
+  await Promise.all([loadSection('site', 'sponsor'), loadSection('admin', 'sponsors')]);
+  show('已保存到数据库');
+}
+
 useSection('admin/sponsors');
 </script>
 
@@ -75,6 +86,7 @@ useSection('admin/sponsors');
         :fields="tierFields"
         :search-keys="['name', 'desc']"
         :source="(sponsorTiers as unknown as Record<string, unknown>[])"
+        :on-persist="(rows) => persist('sponsor_tier', rows)"
       />
       <AdminCrudView
         bare
@@ -86,6 +98,7 @@ useSection('admin/sponsors');
         :fields="recordFields"
         :search-keys="['name', 'tier', 'message']"
         :source="(sponsorRecords as unknown as Record<string, unknown>[])"
+        :on-persist="(rows) => persist('sponsor_record', rows)"
       />
       <AdminCrudView
         bare
@@ -97,6 +110,7 @@ useSection('admin/sponsors');
         :fields="brandFields"
         :search-keys="['name', 'url']"
         :source="(brandPartners as unknown as Record<string, unknown>[])"
+        :on-persist="(rows) => persist('brand_partner', rows)"
       />
     </div>
   </div>

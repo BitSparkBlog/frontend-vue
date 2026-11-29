@@ -6,7 +6,8 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
-import { uploadImageRequest } from '@/api/site';
+import { uploadImageRequest, syncResourceRequest } from '@/api/site';
+import { loadSection } from '@/stores/siteState';
 import { createUuid, getCover } from '@/utils';
 import { adminAlbums, type AdminAlbum } from '@/data/admin';
 
@@ -67,16 +68,31 @@ function save() {
     show('相册已创建');
   }
   dialogOpen.value = false;
+  void persist();
 }
 
 function toggle(row: AdminAlbum) {
   row.status = row.status === 'active' ? 'hidden' : 'active';
   show(row.status === 'active' ? '相册已公开' : '相册已隐藏');
+  void persist();
 }
 
 function remove(row: AdminAlbum) {
   rows.value = rows.value.filter((r) => r.id !== row.id);
   show('相册已删除');
+  void persist();
+}
+
+
+async function persist() {
+  try {
+    const payload = rows.value.map((r) => ({ ...r }));
+    await syncResourceRequest('album', payload as Record<string, unknown>[]);
+    await Promise.all([loadSection('site', 'album'), loadSection('admin', 'albums')]);
+    show('已保存到数据库');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '保存失败，请重试');
+  }
 }
 
 useSection('admin/albums');

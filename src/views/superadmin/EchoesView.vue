@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
+import { useAdminToast } from '@/composables/useAdminToast';
+import { loadSection } from '@/stores/siteState';
+import { syncResourceRequest } from '@/api/site';
 import { echoList } from '@/data/data';
 
 const columns = [
@@ -17,6 +20,16 @@ const fields = [
   { key: 'articleTitle', label: 'ARTICLE / 来源文章', placeholder: '文章标题' },
   { key: 'createTime', label: 'TIME / 时间', placeholder: 'YYYY-MM-DD HH:mm:ss' },
 ];
+
+
+const { show } = useAdminToast();
+
+/** 整表同步到数据库，保存后刷新后台数据源 */
+async function persistRows(rows: Record<string, unknown>[]) {
+  await syncResourceRequest('echo', rows);
+  await Promise.all([loadSection('site', 'echoes'), loadSection('admin', 'echoes')]);
+  show('已保存到数据库');
+}
 
 useSection('admin/echoes');
 </script>
@@ -35,5 +48,6 @@ useSection('admin/echoes');
     :fields="fields"
     :search-keys="['nickname', 'content', 'articleTitle']"
     :source="(echoList as unknown as Record<string, unknown>[])"
+    :on-persist="persistRows"
   />
 </template>

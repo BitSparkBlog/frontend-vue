@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
+import { useAdminToast } from '@/composables/useAdminToast';
+import { loadSection } from '@/stores/siteState';
+import { syncResourceRequest } from '@/api/site';
 import { rssList } from '@/data/data';
 
 const columns = [
@@ -19,6 +22,16 @@ const fields = [
   { key: 'description', label: 'DESC / 摘要', kind: 'textarea' as const, placeholder: '文章摘要…' },
 ];
 
+
+const { show } = useAdminToast();
+
+/** 整表同步到数据库，保存后刷新后台数据源 */
+async function persistRows(rows: Record<string, unknown>[]) {
+  await syncResourceRequest('rss', rows);
+  await Promise.all([loadSection('site', 'fishpond'), loadSection('admin', 'fishpond')]);
+  show('已保存到数据库');
+}
+
 useSection('admin/fishpond');
 </script>
 
@@ -36,5 +49,6 @@ useSection('admin/fishpond');
     :fields="fields"
     :search-keys="['title', 'source', 'author']"
     :source="(rssList as unknown as Record<string, unknown>[])"
+    :on-persist="persistRows"
   />
 </template>

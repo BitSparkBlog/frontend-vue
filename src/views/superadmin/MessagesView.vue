@@ -7,6 +7,8 @@ import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { syncResourceRequest } from '@/api/site';
+import { loadSection } from '@/stores/siteState';
 import { useConfigStore } from '@/stores/config';
 import { adminMessages, type AdminMessage, type AuditStatus } from '@/data/admin';
 
@@ -36,11 +38,25 @@ const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.va
 function audit(row: AdminMessage, status: AuditStatus) {
   row.status = status;
   show(status === 'approved' ? '留言已通过' : status === 'spam' ? '已标记为垃圾' : '已转回待审核');
+  void persist();
 }
 
 function remove(row: AdminMessage) {
   rows.value = rows.value.filter((r) => r.id !== row.id);
   show('留言已删除');
+  void persist();
+}
+
+
+async function persist() {
+  try {
+    const payload = rows.value.map((r) => ({ ...r }));
+    await syncResourceRequest('wall', payload as Record<string, unknown>[]);
+    await Promise.all([loadSection('site', 'wall'), loadSection('admin', 'messages')]);
+    show('已保存到数据库');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '保存失败，请重试');
+  }
 }
 
 useSection('admin/messages');

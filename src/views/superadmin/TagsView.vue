@@ -7,6 +7,8 @@ import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { createUuid } from '@/utils';
+import { syncResourceRequest } from '@/api/site';
+import { loadSection } from '@/stores/siteState';
 import { adminTags, type AdminTag } from '@/data/admin';
 
 const { show } = useAdminToast();
@@ -42,11 +44,25 @@ function save() {
     show('标签已创建');
   }
   dialogOpen.value = false;
+  void persist();
 }
 
 function remove(row: AdminTag) {
   rows.value = rows.value.filter((r) => r.id !== row.id);
   show('标签已删除');
+  void persist();
+}
+
+
+async function persist() {
+  try {
+    const payload = rows.value.map((r) => ({ ...r }));
+    await syncResourceRequest('tag', payload as Record<string, unknown>[]);
+    await Promise.all([loadSection('site', 'tags'), loadSection('admin', 'tags')]);
+    show('已保存到数据库');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '保存失败，请重试');
+  }
 }
 
 useSection('admin/tags');
