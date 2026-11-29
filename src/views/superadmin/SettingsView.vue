@@ -254,6 +254,10 @@ async function persistSite() {
   const { webConfig: latest, technologyList, ...fields } = await saveSiteRequest({ ...site, social });
   Object.assign(siteData.webConfig, latest);
   Object.assign(site, fields);
+  // 后端对 link 类型不返回 type 字段，补默认值否则下拉框会变成空白（刷新后才正常）
+  site.social.forEach((item) => {
+    if (!item.type) item.type = 'link';
+  });
   // 前台运行时间以 siteStartDate 为唯一数据源，保存后立即刷新
   siteData.siteStartDate = fields.siteStartDate;
   if (Array.isArray(technologyList) && Array.isArray(siteData.about.technologyList)) {
