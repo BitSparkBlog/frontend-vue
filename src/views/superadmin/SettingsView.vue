@@ -853,12 +853,12 @@ useSection('admin/settings');
     background-color: var(--hud-panel-2);
 
     &--social {
-      /* 链接型：编号 / 类型 / 名称 / 图标 / 删除（图片型时链接框不渲染） */
-      grid-template-columns: 34px 92px minmax(0, 1fr) 170px 32px;
+      /* 链接型：编号 / 类型 / 名称 / 链接 / 图标 / 删除，名称固定窄列，剩余宽度给链接 */
+      grid-template-columns: 34px 92px 130px minmax(0, 1fr) 170px 32px;
 
       &-image {
         /* 图片型：编号 / 类型 / 名称 / 悬停图上传 / 图标 / 删除 */
-        grid-template-columns: 34px 92px minmax(0, 1fr) minmax(0, 0.8fr) 170px 32px;
+        grid-template-columns: 34px 92px 130px minmax(0, 1fr) 170px 32px;
       }
     }
 
