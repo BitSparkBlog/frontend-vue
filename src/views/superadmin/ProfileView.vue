@@ -140,13 +140,13 @@ const characterColumns = [
   { key: 'no', label: 'NO', width: '52px' },
   { key: 'name', label: '特征', width: '180px' },
   { key: 'value', label: '数值', width: '90px', kind: 'num' as const },
-  { key: 'color', label: '颜色', width: '140px', kind: 'mono' as const },
+  { key: 'color', label: '颜色', width: '180px', kind: 'color' as const },
   { key: 'actions', label: '操作', width: '110px', kind: 'actions' as const },
 ];
 const characterFields = [
   { key: 'name', label: 'NAME / 特征', placeholder: '如 专注' },
   { key: 'value', label: 'VALUE / 数值', kind: 'number' as const },
-  { key: 'color', label: 'COLOR / 颜色', placeholder: 'var(--hud-red)' },
+  { key: 'color', label: 'COLOR / 颜色', kind: 'color' as const, placeholder: 'var(--hud-red)' },
 ];
 
 const goalColumns = [

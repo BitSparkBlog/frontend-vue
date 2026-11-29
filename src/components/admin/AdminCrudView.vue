@@ -11,13 +11,13 @@ interface CrudColumn {
   key: string;
   label: string;
   width?: string;
-  kind?: 'no' | 'num' | 'mono' | 'text' | 'truncate' | 'badge' | 'actions';
+  kind?: 'no' | 'num' | 'mono' | 'text' | 'truncate' | 'badge' | 'actions' | 'color';
   badgeMap?: Record<string, { label: string; cls: string }>;
 }
 interface CrudField {
   key: string;
   label: string;
-  kind?: 'text' | 'textarea' | 'number' | 'select' | 'upload';
+  kind?: 'text' | 'textarea' | 'number' | 'select' | 'upload' | 'color';
   options?: { label: string; value: string }[];
   placeholder?: string;
   full?: boolean;
@@ -93,6 +93,29 @@ const filtered = computed(() => {
 
 function display(v: unknown): string {
   return v === undefined || v === null || v === '' ? '—' : String(v);
+}
+
+/** 把任意 CSS 颜色（含 var(--x) / rgb() / 命名色）解析成 input[type=color] 需要的 #rrggbb */
+function colorToHex(value: string): string {
+  const raw = value.trim();
+  if (!raw) return '#e63946';
+  if (/^#[0-9a-f]{6}$/i.test(raw)) return raw.toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(raw)) {
+    return '#' + [...raw.slice(1)].map((c) => c + c).join('').toLowerCase();
+  }
+  if (typeof document === 'undefined') return '#e63946';
+  const probe = document.createElement('div');
+  probe.style.color = raw;
+  document.body.appendChild(probe);
+  const computed = getComputedStyle(probe).color;
+  probe.remove();
+  const match = computed.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!match) return '#e63946';
+  return '#' + match.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+}
+/** 颜色选择器改动同步回文本框（保留原始值写法的能力由文本框承担） */
+function onColorInput(field: CrudField, event: Event) {
+  form[field.key] = (event.target as HTMLInputElement).value;
 }
 function badge(row: Record<string, unknown>, col: CrudColumn) {
   const raw = String(row[col.key] ?? '');
@@ -203,6 +226,10 @@ function remove(row: Record<string, unknown>) {
                   {{ badge(row, col).label }}
                 </span>
                 <span v-else-if="col.kind === 'num'" class="crud-num">{{ display(row[col.key]) }}</span>
+                <span v-else-if="col.kind === 'color'" class="crud-color">
+                  <i class="crud-color__chip" :style="{ backgroundColor: String(row[col.key] || 'transparent') }" />
+                  <span class="crud-mono crud-truncate">{{ display(row[col.key]) }}</span>
+                </span>
                 <span v-else-if="col.kind === 'mono'" class="crud-mono crud-truncate">{{ display(row[col.key]) }}</span>
                 <span v-else-if="col.kind === 'truncate'" class="crud-truncate">{{ display(row[col.key]) }}</span>
                 <span v-else>{{ display(row[col.key]) }}</span>
@@ -265,6 +292,21 @@ function remove(row: Record<string, unknown>) {
           <select v-else-if="f.kind === 'select'" v-model="form[f.key]" class="admin-select">
             <option v-for="o in f.options ?? []" :key="o.value" :value="o.value">{{ o.label }}</option>
           </select>
+          <div v-else-if="f.kind === 'color'" class="crud-color-field">
+            <input
+              class="crud-color-field__picker"
+              type="color"
+              :value="colorToHex(form[f.key])"
+              :aria-label="`${f.label} 颜色选择器`"
+              @input="onColorInput(f, $event)"
+            />
+            <input
+              v-model="form[f.key]"
+              class="admin-input"
+              type="text"
+              :placeholder="f.placeholder ?? 'var(--hud-red)'"
+            />
+          </div>
           <input
             v-else
             v-model="form[f.key]"
@@ -411,6 +453,52 @@ function remove(row: Record<string, unknown>) {
   &__url {
     flex: 1;
     min-width: 180px;
+  }
+}
+
+/* 颜色字段：原生取色器 + 文本框并存，兼容 var(--token) 写法 */
+.crud-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  &__chip {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--hud-line-2);
+  }
+}
+
+.crud-color-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  &__picker {
+    flex-shrink: 0;
+    width: 40px;
+    height: 36px;
+    padding: 2px;
+    border: 1px solid var(--hud-line-2);
+    border-radius: 0;
+    background: var(--hud-panel-2);
+    cursor: pointer;
+
+    &::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    &::-webkit-color-swatch {
+      border: none;
+    }
+  }
+
+  .admin-input {
+    flex: 1;
+    min-width: 0;
   }
 }
 </style>
