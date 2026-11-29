@@ -638,6 +638,8 @@ useSection('admin/settings');
               v-else-if="item.type === 'number'"
               v-model.number="item.value"
               type="number"
+              min="1"
+              max="20"
               class="admin-input"
             />
             <textarea

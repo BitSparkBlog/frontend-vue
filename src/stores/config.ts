@@ -8,7 +8,7 @@ interface ConfigState {
   homeLayout: 'classics' | 'card' | 'waterfall';
   /** 主题切换过渡动画是否开启 */
   themeTransition: boolean;
-  /** 首页每页文章数（后台显示设置） */
+  /** 首页文章数（后台显示设置，移动端固定 5 条） */
   pageSize: number;
   /** 移动端抽屉 */
   sidebarOpen: boolean;
