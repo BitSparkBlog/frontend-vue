@@ -476,8 +476,13 @@ useSection('admin/settings');
                 <option value="image">图片上传</option>
               </select>
               <input v-model="item.name" class="admin-input" placeholder="名称，如 GitHub" aria-label="社交名称" />
-              <input v-model="item.url" class="admin-input" placeholder="https://…" aria-label="社交链接" />
-              <IconPicker v-model="item.icon" aria-label="选择社交图标" />
+              <input
+                v-if="item.type !== 'image'"
+                v-model="item.url"
+                class="admin-input"
+                placeholder="https://…"
+                aria-label="社交链接"
+              />
               <div v-if="item.type === 'image'" class="social-icon-field" title="前台鼠标经过图标时展示这张图片">
                 <img
                   v-if="item.image"
@@ -498,6 +503,7 @@ useSection('admin/settings');
                   />
                 </label>
               </div>
+              <IconPicker v-model="item.icon" aria-label="选择社交图标" />
               <button
                 type="button"
                 class="admin-btn admin-btn--sm admin-btn--danger"
@@ -847,10 +853,12 @@ useSection('admin/settings');
     background-color: var(--hud-panel-2);
 
     &--social {
-      grid-template-columns: 34px 92px minmax(0, 1fr) minmax(0, 1.2fr) 170px 32px;
+      /* 链接型：编号 / 类型 / 名称 / 图标 / 删除（图片型时链接框不渲染） */
+      grid-template-columns: 34px 92px minmax(0, 1fr) 170px 32px;
 
       &-image {
-        grid-template-columns: 34px 92px minmax(0, 1fr) minmax(0, 1.2fr) 170px minmax(0, 0.8fr) 32px;
+        /* 图片型：编号 / 类型 / 名称 / 悬停图上传 / 图标 / 删除 */
+        grid-template-columns: 34px 92px minmax(0, 1fr) minmax(0, 0.8fr) 170px 32px;
       }
     }
 
