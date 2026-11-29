@@ -1,14 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { statis, webConfig } from '@/data';
 import SocialIconLink from '@/components/common/SocialIconLink.vue';
 const brandIcons = ['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'];
 
-/* 复用站点统计，避免卡片里硬编码与数据源脱节 */
-const stats = [
-  { value: String(statis.articleCount), label: '文章' },
-  { value: String(statis.friendCount), label: '友链' },
-  { value: String(statis.runDays), label: '运行天' },
-];
+/* 复用站点统计：跟随实时数据，接口未到位时显示 0 而不是 undefined */
+const stats = computed(() => [
+  { value: String(statis.articleCount ?? 0), label: '文章' },
+  { value: String(statis.friendCount ?? 0), label: '友链' },
+  { value: String(statis.runDays ?? 0), label: '运行天' },
+]);
 </script>
 
 <template>

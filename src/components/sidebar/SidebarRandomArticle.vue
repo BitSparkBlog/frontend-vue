@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { articleList } from '@/data';
 import Panel from '../common/Panel.vue';
+import EmptyState from '../common/EmptyState.vue';
 function pickRandom() {
   const copy = [...articleList];
   const result = [];
@@ -10,12 +12,12 @@ function pickRandom() {
   return result;
 }
 
-const list = pickRandom();
+const list = computed(() => pickRandom());
 </script>
 
 <template>
   <Panel title="随机文章" en="RANDOM POSTS">
-    <ul class="flex flex-col gap-3">
+    <ul v-if="list.length" class="flex flex-col gap-3">
       <li v-for="item in list" :key="item.id">
         <RouterLink :to="`/article/${item.id}`" class="random-title">
           <AppIcon name="angle-right" size="12px" class="mr-1.5 text-primary" />
@@ -23,6 +25,7 @@ const list = pickRandom();
         </RouterLink>
       </li>
     </ul>
+    <EmptyState v-else compact text="暂无可推荐文章" hint="发布文章后随机抽取" />
   </Panel>
 </template>
 

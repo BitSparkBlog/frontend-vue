@@ -1,19 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { getHotArticles } from '@/data';
-import type { Article } from '@/types';
 import { dayFormat } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
+import EmptyState from '../common/EmptyState.vue';
 
-/** 预生成，保证稳定 */
-const articles: Article[] = (() => {
-  const raw = getHotArticles(5);
-  return raw.length ? raw : [];
-})();
+/* 数据异步到位后要跟着刷新，不能在 setup 时快照空数组 */
+const articles = computed(() => getHotArticles(5));
 </script>
 
 <template>
   <Panel title="热门文章" en="HOT ARTICLES" :padding="false">
-    <ul class="hot-list">
+    <ul v-if="articles.length" class="hot-list">
       <li v-for="(item, index) in articles" :key="item.id" class="hot-item">
         <!-- 序号方块：前 3 名红底白字，其余描边底灰字 -->
         <span class="hot-rank" :class="index < 3 ? 'hot-rank--top' : 'hot-rank--rest'">
@@ -32,6 +30,7 @@ const articles: Article[] = (() => {
         </div>
       </li>
     </ul>
+    <EmptyState v-else compact text="暂无热门文章" hint="有阅读记录后自动排序" />
   </Panel>
 </template>
 

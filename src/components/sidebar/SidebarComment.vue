@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { commentList } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
+import EmptyState from '../common/EmptyState.vue';
 
-const list = commentList.slice(0, 5);
+const list = computed(() => commentList.slice(0, 5));
 
 function pad(n: number) {
   return String(n).padStart(2, '0');
@@ -12,7 +14,7 @@ function pad(n: number) {
 
 <template>
   <Panel title="最新评论" en="LATEST COMMENTS" :padding="false">
-    <ul class="comment-list">
+    <ul v-if="list.length" class="comment-list">
       <li v-for="(item, index) in list" :key="item.id" class="comment-item">
         <div class="comment-item__avatar">
           <img :src="item.avatar" alt="" width="32" height="32" loading="lazy" draggable="false" />
@@ -27,6 +29,7 @@ function pad(n: number) {
         </div>
       </li>
     </ul>
+    <EmptyState v-else compact text="暂无最新评论" hint="有评论后按时间倒序展示" />
   </Panel>
 </template>
 

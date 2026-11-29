@@ -11,6 +11,7 @@ import CardCard from '@/components/article/CardCard.vue';
 import CateCards from '@/components/home/CateCards.vue';
 import Pagination from '@/components/common/Pagination.vue';
 import Show from '@/components/common/Show.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import heroDark from '@/assets/image/hero_black.jpg';
 import heroLight from '@/assets/image/hero_white.jpg';
@@ -41,13 +42,14 @@ onMounted(() => {
 });
 onUnmounted(() => mediaQuery?.removeEventListener('change', syncMobile));
 
-const allArticles = getHomeArticles();
-const total = computed(() => allArticles.length);
+/* 异步 section 到位前 articleList 为空，必须用 computed 跟随，不能一次性快照 */
+const allArticles = computed(() => getHomeArticles());
+const total = computed(() => allArticles.value.length);
 
 const pagedArticles = computed(() => {
   const size = PAGE_SIZE.value;
   const start = (page.value - 1) * size;
-  return allArticles.slice(start, start + size);
+  return allArticles.value.slice(start, start + size);
 });
 
 /** 数据读数条：方括号终端读数，收尾用 */
@@ -60,11 +62,20 @@ const readouts = computed(() => [
   { label: '运行', value: statis.runDays },
 ]);
 
+/** 站点读数：统计全为 0 时不再展示一排假零 */
+const hasStats = computed(
+  () =>
+    statis.articleCount > 0 ||
+    statis.commentCount > 0 ||
+    statis.tagCount > 0 ||
+    statis.friendCount > 0
+);
+
 /** 留言速览：取最新 3 条 */
-const wallPeek = wallList.slice(0, 3);
+const wallPeek = computed(() => wallList.slice(0, 3));
 
 /** 友链索引：最多 6 条，真实数据为空时不渲染 */
-const friendPeek = friendList.slice(0, 6);
+const friendPeek = computed(() => friendList.slice(0, 6));
 const hostOf = (url: string) => url.replace(/^https?:\/\//, '').split('/')[0];
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -137,12 +148,13 @@ useSection('site/home');
                   TELEMETRY
                 </span>
               </div>
-              <div class="home-readout">
+              <div v-if="hasStats" class="home-readout">
                 <div v-for="r in readouts" :key="r.label" class="home-readout__cell">
                   <span class="home-readout__num">[ {{ r.value }} ]</span>
                   <span class="home-readout__label">{{ r.label }}</span>
                 </div>
               </div>
+              <EmptyState v-else compact text="站点读数尚未生成" hint="发布内容后自动汇总" />
             </section>
 
             <!-- 02 标签索引 -->
@@ -155,7 +167,7 @@ useSection('site/home');
                   INDEX
                 </span>
               </RouterLink>
-              <div class="home-tags">
+              <div v-if="tagList.length" class="home-tags">
                 <RouterLink
                   v-for="t in tagList"
                   :key="t.id"
@@ -166,6 +178,7 @@ useSection('site/home');
                   <span class="home-tags__count">{{ t.articleCount }}</span>
                 </RouterLink>
               </div>
+              <EmptyState v-else compact text="暂无标签索引" hint="给文章添加标签后自动汇总" />
             </section>
 
             <!-- 03 留言速览 -->

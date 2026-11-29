@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { recordList } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
+import EmptyState from '../common/EmptyState.vue';
 
-const list = recordList.slice(0, 5);
+const list = computed(() => recordList.slice(0, 5));
 const current = ref(0);
 const paused = ref(false);
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -13,8 +14,8 @@ onMounted(() => {
   /* 尊重减少动态效果：系统开启后不自动轮播，仅手动切换 */
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   timer = setInterval(() => {
-    if (paused.value) return;
-    current.value = (current.value + 1) % list.length;
+    if (paused.value || list.value.length === 0) return;
+    current.value = (current.value + 1) % list.value.length;
   }, 4000);
 });
 onBeforeUnmount(() => {
@@ -28,8 +29,9 @@ function pad(n: number) {
 
 <template>
   <Panel title="闪念速览" en="QUICK NOTES">
+    <EmptyState v-if="!list.length" compact text="暂无闪念记录" hint="写下第一条闪念后展示" />
     <!-- 高度收一点，避免只有一行闪念时上下留白过大；hover 暂停自动轮播 -->
-    <div class="notes" @mouseenter="paused = true" @mouseleave="paused = false">
+    <div v-else class="notes" @mouseenter="paused = true" @mouseleave="paused = false">
       <TransitionGroup name="record-fade">
         <article
           v-for="(item, index) in list"
