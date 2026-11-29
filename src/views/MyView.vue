@@ -10,7 +10,6 @@ import {
   getTechnologyList,
   getProjectList,
   getCalendarData,
-  getMapMarkers,
 } from '@/data';
 import EmptyState from '@/components/common/EmptyState.vue';
 
@@ -25,7 +24,6 @@ const mbti = computed(() => getMbti() ?? {});
 const goalList = computed(() => getGoalList() ?? []);
 const technologyList = computed(() => getTechnologyList() ?? []);
 const projectList = computed(() => getProjectList() ?? {});
-const mapMarkers = computed(() => getMapMarkers() ?? []);
 
 /* ---------------- 日历热力图 ---------------- */
 const calendarData = computed(() => getCalendarData() ?? []);
@@ -268,21 +266,6 @@ useSection('site/my');
               </div>
             </div>
           </article>
-        </div>
-      </section>
-
-      <!-- 位置 -->
-      <section class="my-panel mt-6" v-reveal>
-        <h2 class="my-panel__title">
-          <AppIcon name="location-dot" class="text-[var(--hud-red)]" /> 位置
-          <span class="ml-2 text-xs font-normal text-[var(--hud-sub)]">抽象示意图</span>
-        </h2>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div v-for="m in mapMarkers" :key="m.name" class="loc-card">
-            <span class="loc-card__pulse" />
-            <p class="text-sm font-semibold text-[var(--hud-white)]">{{ m.name }}</p>
-            <p class="mt-1 text-[11.5px] text-[var(--hud-sub)]">{{ m.desc }}</p>
-          </div>
         </div>
       </section>
     </div>
@@ -607,22 +590,6 @@ useSection('site/my');
     height: 100%;
     object-fit: cover;
     transition: transform 0.55s;
-  }
-}
-
-.loc-card {
-  position: relative;
-  padding: 16px 16px 16px 40px;
-  border: 1px solid var(--hud-line);
-  background-color: var(--hud-panel-2);
-
-  &__pulse {
-    position: absolute;
-    left: 16px;
-    top: 20px;
-    width: 10px;
-    height: 10px;
-    background-color: var(--hud-red);
   }
 }
 
