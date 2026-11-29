@@ -1,19 +1,32 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { RouterLink } from 'vue-router';
 import { swiperList } from '@/data';
 import Show from '@/components/common/Show.vue';
 /**
  * HUD Banner：读取后台「轮播图管理」配置的图片 / 标题 / 跳转链接，
  * 图片作为整张 slide 的背景，文字信息压在左下角。无配置时显示空状态。
  */
+/** 外链交给原生 <a>，站内路径才交给 RouterLink，避免被拼成 /https://xxx */
+function isExternalUrl(url: string): boolean {
+  return /^(https?:)?\/\//i.test(url) || /^(mailto:|tel:)/i.test(url);
+}
+
 const list = computed(() =>
-  swiperList.map((item, index) => ({
-    id: item.id,
-    title: item.title || '',
-    image: item.image || '',
-    url: item.url || '/',
-    no: String(index + 1).padStart(2, '0'),
-  }))
+  swiperList.map((item, index) => {
+    const url = (item.url || '/').trim();
+    const external = isExternalUrl(url);
+    return {
+      id: item.id,
+      title: item.title || '',
+      image: item.image || '',
+      external,
+      linkProps: external
+        ? { href: url, target: '_blank', rel: 'noopener noreferrer' }
+        : { to: url },
+      no: String(index + 1).padStart(2, '0'),
+    };
+  })
 );
 
 const current = ref(0);
@@ -74,10 +87,11 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
     @touchend.passive="onTouchEnd"
   >
     <div class="swiper__track" :style="trackStyle">
-      <RouterLink
+      <component
         v-for="item in list"
+        :is="item.external ? 'a' : RouterLink"
         :key="item.id"
-        :to="item.url"
+        v-bind="item.linkProps"
         class="swiper__slide"
         :style="item.image ? { backgroundImage: `url(${item.image})` } : undefined"
       >
@@ -86,7 +100,7 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
           <h3 class="swiper__title">{{ item.title }}</h3>
           <span class="swiper__meta">[ VIEW_SLIDE ] <AppIcon name="arrow-up-right" size="11px" /></span>
         </div>
-      </RouterLink>
+      </component>
     </div>
 
     <!-- 桌面右下角竖排按钮 + 索引；移动端右下角横排按钮、不展示索引 -->
