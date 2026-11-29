@@ -125,7 +125,7 @@ useSection('site/home');
 
           <Show v-else text="还没有文章哦" />
 
-          <!-- ===== 收尾版块：读数 → 标签 → 留言 → 赞助 ===== -->
+          <!-- ===== 收尾版块：读数 → 标签 → 留言 → 友链 → 赞助 ===== -->
           <div class="mt-9 flex flex-col gap-9 md:px-0">
             <!-- 01 数据读数条 -->
             <section class="home-block" v-reveal>
@@ -191,14 +191,7 @@ useSection('site/home');
               <Show v-else text="暂无留言" height="200px" />
             </section>
 
-            <!-- 04 赞助 CTA 条 -->
-            <RouterLink to="/sponsors" class="home-cta hud-frame" v-reveal>
-              <span class="home-cta__tag">[ SUPPORT ]</span>
-              <span class="home-cta__text">如果文章对你有帮助，可以请作者喝杯咖啡</span>
-              <span class="home-cta__arrow"><AppIcon name="ri-arrow-right-up-line" :size="16" /></span>
-            </RouterLink>
-
-            <!-- 05 友链索引：与友链页的完整卡片不同，这里做紧凑终端目录 -->
+            <!-- 04 友链索引：与友链页的完整卡片不同，这里做紧凑终端目录 -->
             <section class="home-block" v-reveal>
               <RouterLink to="/friend" class="section-tag">
                 <span class="section-tag__square" aria-hidden="true" />
@@ -235,6 +228,13 @@ useSection('site/home');
                 [ 查看全部友链 / {{ pad(friendList.length) }} ]
               </RouterLink>
             </section>
+
+            <!-- 05 赞助 CTA 条 -->
+            <RouterLink to="/sponsors" class="home-cta hud-frame" v-reveal>
+              <span class="home-cta__tag">[ SUPPORT ]</span>
+              <span class="home-cta__text">如果文章对你有帮助，可以请作者喝杯咖啡</span>
+              <span class="home-cta__arrow"><AppIcon name="ri-arrow-right-up-line" :size="16" /></span>
+            </RouterLink>
           </div>
         </div>
 
