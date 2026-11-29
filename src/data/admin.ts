@@ -6,6 +6,7 @@ export type AuditStatus = 'approved' | 'pending' | 'spam';
 export interface AdminArticle {
   id: string;
   title: string;
+  content: string;
   category: string;
   tags: string[];
   author: string;

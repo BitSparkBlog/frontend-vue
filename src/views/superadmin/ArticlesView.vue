@@ -2,16 +2,20 @@
 import { useSection } from '@/composables/useSection';
 import { useSyncedRows } from '@/composables/useSyncedRows';
 import { computed, reactive, ref } from 'vue';
+import { MdEditor } from 'md-editor-v3';
+import 'md-editor-v3/lib/style.css';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { useConfigStore } from '@/stores/config';
 import { createUuid } from '@/utils';
 import { adminArticles, adminCategories, type AdminArticle, type PublishStatus } from '@/data/admin';
 
 const { show } = useAdminToast();
+const config = useConfigStore();
 const rows = useSyncedRows(adminArticles);
 const keyword = ref('');
 const statusFilter = ref<'all' | PublishStatus>('all');
@@ -38,11 +42,11 @@ const categoryOptions = computed(() => adminCategories.filter((c) => c.status ==
 
 const dialogOpen = ref(false);
 const editingId = ref<string | null>(null);
-const form = reactive({ title: '', category: '', tags: '', status: 'published' as PublishStatus, top: false });
+const form = reactive({ title: '', content: '', category: '', tags: '', status: 'published' as PublishStatus, top: false });
 
 function openCreate() {
   editingId.value = null;
-  Object.assign(form, { title: '', category: categoryOptions.value[0] ?? '', tags: '', status: 'published', top: false });
+  Object.assign(form, { title: '', content: '', category: categoryOptions.value[0] ?? '', tags: '', status: 'published', top: false });
   dialogOpen.value = true;
 }
 
@@ -50,6 +54,7 @@ function openEdit(row: AdminArticle) {
   editingId.value = row.id;
   Object.assign(form, {
     title: row.title,
+    content: row.content ?? '',
     category: row.category,
     tags: row.tags.join('、'),
     status: row.status,
@@ -69,6 +74,7 @@ function save() {
   }
   const payload = {
     title: form.title.trim(),
+    content: form.content,
     category: form.category,
     tags: form.tags.split(/[、,，]/).map((t) => t.trim()).filter(Boolean),
     status: form.status,
@@ -199,7 +205,7 @@ useSection('admin/articles');
       <AdminPager v-model="page" :total="filtered.length" :page-size="pageSize" />
     </AdminPanel>
 
-    <AdminModal v-model="dialogOpen" :title="editingId ? '编辑文章' : '新建文章'" en="ARTICLE_EDITOR">
+    <AdminModal v-model="dialogOpen" :title="editingId ? '编辑文章' : '新建文章'" en="ARTICLE_EDITOR" width="980px">
       <div class="admin-form-grid">
         <label class="admin-field admin-form-grid--full">
           <span class="admin-field__label">TITLE / 文章标题 <em>*</em></span>
@@ -224,6 +230,17 @@ useSection('admin/articles');
           <input v-model="form.tags" class="admin-input" placeholder="Vue3、工程化" />
           <span class="admin-field__hint">顿号或逗号分隔，保存时自动拆分</span>
         </label>
+        <div class="admin-field admin-form-grid--full article-editor">
+          <span class="admin-field__label">CONTENT / 正文（Markdown）</span>
+          <MdEditor
+            v-model="form.content"
+            :theme="config.isDark ? 'dark' : 'light'"
+            language="zh-CN"
+            height="420px"
+            preview-theme="github"
+            class="article-editor__md"
+          />
+        </div>
         <label class="admin-field admin-form-grid--full admin-check">
           <input v-model="form.top" type="checkbox" />
           <span>置顶展示</span>
@@ -265,5 +282,41 @@ useSection('admin/articles');
 .row-actions {
   display: flex;
   gap: 4px;
+}
+
+/* md-editor-v3 换肤：映射到 HUD token，去掉圆角与阴影 */
+.article-editor {
+  min-width: 0;
+
+  &__md {
+    border: 1px solid var(--hud-line-2);
+  }
+}
+
+.article-editor__md {
+  :deep(.md-editor) {
+    --md-color: var(--hud-text);
+    --md-bk-color: var(--hud-panel);
+    --md-bk-color-outstand: var(--hud-panel-2);
+    --md-bk-hover-color: var(--hud-panel-2);
+    --md-border-color: var(--hud-line-2);
+    --md-border-hover-color: var(--hud-line-2);
+    --md-border-active-color: var(--hud-red);
+    --md-hover-color: var(--hud-red);
+    --md-scrollbar-bg-color: var(--hud-panel-2);
+    --md-scrollbar-thumb-color: var(--hud-line-2);
+
+    font-family: inherit;
+
+    * {
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+
+    .md-editor-toolbar-wrapper,
+    .md-editor-content {
+      background-color: var(--hud-panel);
+    }
+  }
 }
 </style>
