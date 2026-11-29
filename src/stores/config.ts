@@ -72,7 +72,7 @@ export const useConfigStore = defineStore('config_storage', {
       this.fullImage = !this.fullImage;
       this.persist();
     },
-    /** 首次访问用后端「显示设置」做默认值；本地已有偏好时不覆盖 */
+    /** 以服务端「显示设置」为准同步站点级配置（深色 / 过渡 / 全屏 / 分页）。 */
     applyServerDefaults(settings: {
       dark?: boolean;
       transition?: boolean;
@@ -80,12 +80,12 @@ export const useConfigStore = defineStore('config_storage', {
       pageSize?: number;
     }) {
       const local = loadState();
+      // 深色属于个人偏好：本地显式切换过就尊重本地，否则用站点默认值
       if (settings.dark !== undefined && local.isDark === undefined) this.isDark = settings.dark;
-      if (settings.transition !== undefined && local.themeTransition === undefined) {
-        this.themeTransition = settings.transition;
-      }
-      if (settings.fullImage !== undefined && local.fullImage === undefined) this.fullImage = settings.fullImage;
-      if (settings.pageSize !== undefined && local.pageSize === undefined) this.pageSize = settings.pageSize;
+      // 过渡 / 全屏 / 分页是站点配置：始终以服务端为准，避免本地残留旧值把动画锁死
+      if (settings.transition !== undefined) this.themeTransition = settings.transition;
+      if (settings.fullImage !== undefined) this.fullImage = settings.fullImage;
+      if (settings.pageSize !== undefined) this.pageSize = settings.pageSize;
       this.applyTheme();
     },
     /** 后台「显示设置」保存后同步：站点默认值立即生效并持久化 */
