@@ -90,12 +90,14 @@ export interface AdminSettingGroup {
   items: {
     key: string;
     label: string;
-    type: 'text' | 'textarea' | 'switch' | 'number' | 'select' | 'color';
+    type: 'text' | 'textarea' | 'switch' | 'number' | 'select' | 'color' | 'image';
     value: string | boolean | number;
     hint?: string;
     min?: number;
     max?: number;
     options?: { label: string; value: string }[];
+    /** 同组其他字段满足条件时才显示，用于水印类型切换 */
+    visibleWhen?: { key: string; value: string | boolean | number };
   }[];
 }
 

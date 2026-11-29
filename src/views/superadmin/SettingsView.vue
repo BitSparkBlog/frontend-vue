@@ -272,6 +272,36 @@ const homeBgFields: { mode: HomeBgMode; label: string; hint: string }[] = [
   { mode: 'dark', label: 'DARK / 深色模式背景图', hint: '深色主题首页铺底；留空时沿用内置背景' },
 ];
 
+type SettingItem = AdminSettingGroup['items'][number];
+
+/** 水印类型等字段按需显示：按同组其他字段的当前值判断 */
+function isItemVisible(group: AdminSettingGroup, item: SettingItem): boolean {
+  const rule = item.visibleWhen;
+  if (!rule) return true;
+  return group.items.find((candidate) => candidate.key === rule.key)?.value === rule.value;
+}
+
+/** 水印图片：上传到 watermark 目录，底部「保存配置」时随水印配置一起写入 */
+const uploadingWatermark = ref(false);
+
+async function onWatermarkImageChange(item: SettingItem, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  uploadingWatermark.value = true;
+  try {
+    const result = await uploadImageRequest('watermark', file);
+    item.value = result.url;
+    show('水印图片已上传，点击底部「保存配置」后生效');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '水印图片上传失败');
+  } finally {
+    uploadingWatermark.value = false;
+    input.value = '';
+  }
+}
+
 async function persistSite() {
   const social = site.social.map((item) => ({ ...item }));
   // github 已统一由 social 管理，不再作为独立字段提交，避免后端把它当成写入入口
@@ -784,55 +814,84 @@ useSection('admin/settings');
         :code="`[ ${String(gi + 1).padStart(2, '0')} ]`"
       >
         <div class="settings-fields">
-          <label v-for="item in group.items" :key="item.key" class="settings-field">
-            <span class="settings-field__label">
-              {{ item.label }}
-              <i>// {{ item.key }}</i>
-            </span>
+          <template v-for="item in group.items" :key="item.key">
+            <div v-if="isItemVisible(group, item)" class="settings-field">
+              <span class="settings-field__label">
+                {{ item.label }}
+                <i>// {{ item.key }}</i>
+              </span>
 
-            <input
-              v-if="item.type === 'switch'"
-              v-model="item.value"
-              type="checkbox"
-              class="settings-switch"
-            />
-            <input
-              v-else-if="item.type === 'number'"
-              v-model.number="item.value"
-              type="number"
-              :min="item.min ?? 1"
-              :max="item.max ?? 20"
-              class="admin-input"
-            />
-            <textarea
-              v-else-if="item.type === 'textarea'"
-              v-model="item.value as string"
-              class="admin-textarea"
-            />
-            <select
-              v-else-if="item.type === 'select'"
-              v-model="item.value as string"
-              class="admin-select"
-            >
-              <option v-for="option in item.options ?? []" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
-            <input
-              v-else-if="item.type === 'color'"
-              v-model="item.value as string"
-              type="color"
-              class="settings-color"
-            />
-            <input
-              v-else
-              v-model="item.value as string"
-              type="text"
-              class="admin-input"
-            />
+              <input
+                v-if="item.type === 'switch'"
+                v-model="item.value"
+                type="checkbox"
+                class="settings-switch"
+              />
+              <input
+                v-else-if="item.type === 'number'"
+                v-model.number="item.value"
+                type="number"
+                :min="item.min ?? 1"
+                :max="item.max ?? 20"
+                class="admin-input"
+              />
+              <textarea
+                v-else-if="item.type === 'textarea'"
+                v-model="item.value as string"
+                class="admin-textarea"
+              />
+              <select
+                v-else-if="item.type === 'select'"
+                v-model="item.value as string"
+                class="admin-select"
+              >
+                <option v-for="option in item.options ?? []" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <input
+                v-else-if="item.type === 'color'"
+                v-model="item.value as string"
+                type="color"
+                class="settings-color"
+              />
+              <div v-else-if="item.type === 'image'" class="settings-image-field">
+                <div class="settings-image-field__preview">
+                  <img v-if="item.value" :src="String(item.value)" :alt="`${item.label} 预览`" />
+                  <span v-else>[ NO_WATERMARK ]</span>
+                </div>
+                <div class="settings-image-field__actions">
+                  <label class="admin-btn admin-btn--sm avatar-upload__trigger">
+                    <AppIcon name="ri-upload-2-line" :size="12" />
+                    {{ uploadingWatermark ? '上传中…' : '上传图片' }}
+                    <input
+                      class="avatar-upload__input"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      :disabled="uploadingWatermark"
+                      @change="onWatermarkImageChange(item, $event)"
+                    />
+                  </label>
+                  <button
+                    v-if="item.value"
+                    type="button"
+                    class="admin-btn admin-btn--sm admin-btn--danger"
+                    @click="item.value = ''"
+                  >
+                    [ 移除 ]
+                  </button>
+                </div>
+              </div>
+              <input
+                v-else
+                v-model="item.value as string"
+                type="text"
+                class="admin-input"
+              />
 
-            <span v-if="item.hint" class="settings-field__hint">{{ item.hint }}</span>
-          </label>
+              <span v-if="item.hint" class="settings-field__hint">{{ item.hint }}</span>
+            </div>
+          </template>
         </div>
       </AdminPanel>
     </div>
@@ -1044,6 +1103,39 @@ useSection('admin/settings');
   &__hint {
     font-size: 10px;
     color: var(--hud-sub);
+  }
+}
+
+/* 水印图片上传：1px 硬边预览框，沿用后台按钮，不加圆角与阴影 */
+.settings-image-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  &__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 110px;
+    height: 46px;
+    border: 1px solid var(--hud-line-2);
+    overflow: hidden;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-sub);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 }
 
