@@ -6,6 +6,8 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import { useConfigStore } from '@/stores/config';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useAdminAuth } from '@/composables/useAdminAuth';
+import { useSection } from '@/composables/useSection';
+import { adminComments } from '@/data/admin';
 
 const { message: toastMessage, visible: toastVisible } = useAdminToast();
 const { logout } = useAdminAuth();
@@ -86,7 +88,9 @@ const navGroups: NavGroup[] = [
 ];
 
 const currentTitle = computed(() => (route.meta.title as string) ?? '控制台');
-const pendingCount = computed(() => 3);
+/* 后台布局常驻，进入后台即加载评论，菜单/铃铛的待审数始终来自真实数据 */
+useSection('admin/comments');
+const pendingCount = computed(() => adminComments.filter((item) => item.status === 'pending').length);
 
 /* 子页面（如文章编辑）沿用父菜单高亮；控制台根路径要求精确匹配，避免全部菜单同时亮起 */
 function isNavActive(path: string) {
