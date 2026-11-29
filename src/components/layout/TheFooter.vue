@@ -101,7 +101,14 @@ function pad(n: number) {
               :title="item.name"
               class="social-link"
             >
+              <img
+                v-if="item.type === 'image' && item.image"
+                :src="item.image"
+                :alt="item.name"
+                class="social-img"
+              />
               <AppIcon
+                v-else
                 :name="item.icon"
                 :type="['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'].includes(item.icon) ? 'brand' : 'solid'"
               />
@@ -368,6 +375,14 @@ function pad(n: number) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* 图片型社交图标：在 40px 硬边方框内等比 contain，移动端自然放大到 44px 容器 */
+.social-img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
 }
 
 .social-link {

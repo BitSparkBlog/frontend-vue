@@ -120,6 +120,10 @@ export interface SocialLinkPayload {
   name: string;
   url: string;
   icon: string;
+  /** link = 图标 + 链接（缺省兼容旧配置）；image = 上传图片代替图标 */
+  type?: 'link' | 'image';
+  /** type=image 时展示的图片地址 */
+  image?: string;
 }
 
 export interface TechItemPayload {

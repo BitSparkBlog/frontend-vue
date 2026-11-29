@@ -63,7 +63,13 @@ const stats = [
           :aria-label="item.name"
           class="author__social-item"
         >
-          <AppIcon :name="item.icon" :type="brandIcons.includes(item.icon) ? 'brand' : 'solid'" />
+          <img
+            v-if="item.type === 'image' && item.image"
+            :src="item.image"
+            :alt="item.name"
+            class="author__social-img"
+          />
+          <AppIcon v-else :name="item.icon" :type="brandIcons.includes(item.icon) ? 'brand' : 'solid'" />
         </a>
       </div>
     </div>
@@ -261,6 +267,14 @@ const stats = [
       outline: 2px solid var(--hud-red);
       outline-offset: 2px;
     }
+  }
+
+  /* 图片型社交图标：保持方框硬边，图片在框内等比 contain */
+  &__social-img {
+    display: block;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
   }
 
   &__stats {

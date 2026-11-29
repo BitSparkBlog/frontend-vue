@@ -363,7 +363,7 @@ export interface WebConfig {
   /** 备案信息（工信部备案 / 公安备案） */
   beian: BeianItem[];
   powered: string;
-  social: { name: string; url: string; icon: string }[];
+  social: { name: string; url: string; icon: string; type?: 'link' | 'image'; image?: string }[];
 }
 
 export interface Statis {

@@ -16,6 +16,7 @@ import {
   uploadBrandRequest,
   saveSiteRequest,
   saveSettingsRequest,
+  uploadImageRequest,
 } from '@/api/site';
 import type { BrandConfig, BrandField, SiteConfig } from '@/api/site';
 import type { Profile } from '@/types';
@@ -170,7 +171,7 @@ function siteFromConfig(): SiteConfig {
     copyright: siteData.webConfig.footer ?? '',
     github: siteData.webConfig.social?.find((item) => item.name.toLowerCase() === 'github')?.url ?? '',
     powered: siteData.webConfig.powered ?? '',
-    social: JSON.parse(JSON.stringify(siteData.webConfig.social ?? [])),
+    social: (siteData.webConfig.social ?? []).map((item) => ({ ...item, type: item.type ?? 'link' })),
     technologyList: JSON.parse(JSON.stringify(siteData.about.technologyList ?? [])),
   };
 }
@@ -186,11 +187,32 @@ function removeTech(index: number) {
 }
 
 function addSocial() {
-  site.social.push({ name: '', url: '', icon: 'github' });
+  site.social.push({ name: '', url: '', icon: 'github', type: 'link' });
 }
 
 function removeSocial(index: number) {
   site.social.splice(index, 1);
+}
+
+/** 图片型社交图标：上传到 social 目录，URL 由底部「保存配置」统一写入 */
+const uploadingSocial = ref<number | null>(null);
+
+async function onSocialImageChange(index: number, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  uploadingSocial.value = index;
+  try {
+    const result = await uploadImageRequest('social', file);
+    site.social[index].image = result.url;
+    show('图标图片已上传，点击底部「保存配置」后生效');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '图标上传失败');
+  } finally {
+    uploadingSocial.value = null;
+    input.value = '';
+  }
 }
 
 async function persistSite() {
@@ -200,7 +222,7 @@ async function persistSite() {
   if (githubItem) {
     githubItem.url = site.github;
   } else if (site.github) {
-    social.unshift({ name: 'GitHub', url: site.github, icon: 'github' });
+    social.unshift({ name: 'GitHub', url: site.github, icon: 'github', type: 'link' });
   }
 
   const { webConfig: latest, technologyList, ...fields } = await saveSiteRequest({ ...site, social });
@@ -409,9 +431,33 @@ useSection('admin/settings');
               class="settings-list__row settings-list__row--social"
             >
               <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
+              <select v-model="item.type" class="admin-select" aria-label="图标类型">
+                <option value="link">链接图标</option>
+                <option value="image">图片上传</option>
+              </select>
               <input v-model="item.name" class="admin-input" placeholder="名称，如 GitHub" aria-label="社交名称" />
               <input v-model="item.url" class="admin-input" placeholder="https://…" aria-label="社交链接" />
-              <IconPicker v-model="item.icon" aria-label="选择社交图标" />
+              <IconPicker v-if="item.type === 'link'" v-model="item.icon" aria-label="选择社交图标" />
+              <div v-else class="social-icon-field">
+                <img
+                  v-if="item.image"
+                  :src="item.image"
+                  :alt="`${item.name} 图标预览`"
+                  class="social-icon-field__preview"
+                />
+                <span v-else class="social-icon-field__empty">[ NO_IMG ]</span>
+                <label class="admin-btn admin-btn--sm avatar-upload__trigger">
+                  <AppIcon name="ri-upload-2-line" :size="12" />
+                  {{ uploadingSocial === index ? '上传中…' : '上传图片' }}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    class="avatar-upload__input"
+                    :disabled="uploadingSocial === index"
+                    @change="onSocialImageChange(index, $event)"
+                  />
+                </label>
+              </div>
               <button
                 type="button"
                 class="admin-btn admin-btn--sm admin-btn--danger"
@@ -701,14 +747,36 @@ useSection('admin/settings');
     background-color: var(--hud-panel-2);
 
     &--social {
-      grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.2fr) 170px 32px;
+      grid-template-columns: 34px 92px minmax(0, 1fr) minmax(0, 1.2fr) 170px 32px;
     }
 
     @media (max-width: 900px) {
       grid-template-columns: 34px minmax(0, 1fr) 32px;
 
       &--social {
-        grid-template-columns: 34px minmax(0, 1fr) 32px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+
+        .settings-list__no {
+          flex: 0 0 34px;
+        }
+
+        .admin-select {
+          flex: 1 1 96px;
+        }
+
+        .admin-btn--danger {
+          margin-left: auto;
+        }
+
+        .admin-input,
+        .icon-picker,
+        .social-icon-field {
+          flex: 1 1 100%;
+          min-width: 0;
+        }
       }
 
       .icon-picker {
@@ -836,6 +904,33 @@ useSection('admin/settings');
 
   &__note {
     margin-right: auto;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-sub);
+  }
+}
+
+/* 图片型社交图标：与硬边输入框等高，图片在框内等比 contain */
+.social-icon-field {
+  display: flex;
+  min-width: 0;
+  height: 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  border: 1px solid var(--hud-line-2);
+  background-color: var(--hud-panel);
+
+  &__preview {
+    display: block;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+
+  &__empty {
+    flex: 1;
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 9px;
     color: var(--hud-sub);
