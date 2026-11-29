@@ -17,11 +17,34 @@ const absoluteUrl = (value: string) => {
   }
 };
 
-const siteInfo = computed(() => [
+interface SiteInfoField {
+  label: string;
+  en: string;
+  value: string;
+  /** 品牌标识预览图；空值表示后台未上传，不做虚拟兜底 */
+  image?: string;
+  /** 浅色标识用亮底、深色标识用暗底，固定色以便两种素材都能辨识 */
+  tone?: 'light' | 'dark';
+}
+
+const siteInfo = computed<SiteInfoField[]>(() => [
   { label: '站点名称', en: 'SITE_NAME', value: webConfig.title || '' },
   { label: '站点描述', en: 'SITE_DESC', value: webConfig.subtitle || '' },
   { label: '站点地址', en: 'SITE_URL', value: webConfig.siteUrl || '' },
-  { label: '头像地址', en: 'AVATAR_URL', value: absoluteUrl(webConfig.avatar || '') },
+  {
+    label: '浅色 Logo',
+    en: 'LOGO_LIGHT',
+    value: absoluteUrl(webConfig.logo || ''),
+    image: absoluteUrl(webConfig.logo || ''),
+    tone: 'light',
+  },
+  {
+    label: '深色 Logo',
+    en: 'LOGO_DARK',
+    value: absoluteUrl(webConfig.logoDark || ''),
+    image: absoluteUrl(webConfig.logoDark || ''),
+    tone: 'dark',
+  },
 ]);
 
 const copiedIndex = ref(-1);
@@ -92,6 +115,15 @@ useSection('site/friend');
           <div class="site-panel__grid">
             <div v-for="(item, index) in siteInfo" :key="item.label" class="site-field">
               <span class="site-field__no">[ {{ pad(index + 1) }} ]</span>
+              <span
+                v-if="item.tone"
+                class="site-field__logo"
+                :class="`site-field__logo--${item.tone}`"
+                :title="item.image ? `${item.label}预览` : `${item.label}未上传`"
+              >
+                <img v-if="item.image" :src="item.image" :alt="`${item.label}预览`" loading="lazy" />
+                <span v-else aria-hidden="true">—</span>
+              </span>
               <div class="site-field__main">
                 <span class="site-field__label">{{ item.en }} / {{ item.label }}</span>
                 <span class="site-field__value" :title="item.value">{{ item.value }}</span>
@@ -346,6 +378,35 @@ useSection('site/friend');
     font-size: 10px;
     font-weight: 700;
     color: var(--hud-red);
+  }
+
+  /* 品牌标识预览：固定亮/暗底，确保两种素材在任意主题下都能辨识 */
+  &__logo {
+    display: inline-flex;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid #ccc;
+    background: #f2f2f2;
+    color: #888;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px;
+
+    img {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    &--dark {
+      border-color: #333;
+      background: #101010;
+      color: #777;
+    }
   }
 
   &__main {
