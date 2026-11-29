@@ -81,27 +81,37 @@ useSection('site/my');
     <div class="my-bg" />
 
     <div class="container-page relative z-10 pb-16 pt-[120px]">
-      <!-- 个人卡 -->
+      <!-- 个人卡：HUD 取景框（网格底 + 四角角标 + 终端读数） -->
       <section class="info-card" v-reveal>
-        <div class="info-card__cover" :style="{ backgroundImage: `url(${myInfoOne.bg})` }" />
+        <div
+          class="info-card__cover"
+          :class="{ 'info-card__cover--empty': !myInfoOne.bg }"
+          :style="myInfoOne.bg ? { backgroundImage: `url(${myInfoOne.bg})` } : undefined"
+        >
+          <span class="info-card__ruler-id" aria-hidden="true">// IDENTITY_01</span>
+        </div>
         <div class="info-card__main">
           <div class="info-card__head">
             <div class="info-card__avatar-wrap">
-              <img :src="myInfoOne.avatar" alt="avatar" class="info-card__avatar" />
+              <img
+                :src="myInfoOne.avatar"
+                :alt="`${myInfoOne.name || '站长'}的头像`"
+                class="info-card__avatar"
+              />
             </div>
 
             <div class="info-card__identity">
               <h1 class="text-2xl font-bold text-[var(--hud-white)]">{{ myInfoOne.name }}</h1>
-              <p class="mt-1 text-sm text-[var(--hud-sub)]">{{ myInfoOne.signature }}</p>
+              <p v-if="myInfoOne.signature" class="mt-1 text-sm text-[var(--hud-sub)]">{{ myInfoOne.signature }}</p>
 
-              <div class="mt-3 flex flex-wrap gap-2 max-md:justify-center">
+              <div v-if="myInfoOne.tags?.length" class="mt-3 flex flex-wrap gap-2 max-md:justify-center">
                 <span v-for="t in myInfoOne.tags" :key="t" class="hud-tag">
                   {{ t }}
                 </span>
               </div>
             </div>
 
-            <div class="info-card__social">
+            <div v-if="myInfoOne.social?.length" class="info-card__social">
               <a
                 v-for="s in myInfoOne.social"
                 :key="s.name"
@@ -109,6 +119,7 @@ useSection('site/my');
                 target="_blank"
                 rel="noopener noreferrer"
                 :title="s.name"
+                :aria-label="s.name"
                 class="social-btn"
               >
                 <AppIcon :name="s.icon" :type="['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'].includes(s.icon) ? 'brand' : 'solid'" />
@@ -117,8 +128,9 @@ useSection('site/my');
           </div>
 
           <!-- 数据：横向数据条，不再是一组嵌套小卡片 -->
-          <div class="stat-strip">
-            <div v-for="s in myInfoTwo.stats" :key="s.label" class="stat-strip__item">
+          <div v-if="myInfoTwo.stats?.length" class="stat-strip">
+            <div v-for="(s, i) in myInfoTwo.stats" :key="s.label" class="stat-strip__item">
+              <span class="stat-strip__idx" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
               <p class="stat-strip__val">{{ s.value }}<span>{{ s.suffix }}</span></p>
               <p class="stat-strip__label">{{ s.label }}</p>
             </div>
@@ -316,10 +328,55 @@ useSection('site/my');
     background: repeating-linear-gradient(to right, var(--hud-red) 0 12px, transparent 12px 18px);
   }
 
+  /* 四角红色 L 角标：与全站 hud-frame 同款语言，覆盖在封面之上 */
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 4;
+    inset: 5px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--hud-red), var(--hud-red)) top left / 10px 2px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) top left / 2px 10px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) top right / 10px 2px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) top right / 2px 10px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) bottom left / 10px 2px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) bottom left / 2px 10px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) bottom right / 10px 2px no-repeat,
+      linear-gradient(var(--hud-red), var(--hud-red)) bottom right / 2px 10px no-repeat;
+  }
+
   &__cover {
+    position: relative;
     height: 148px;
     background-size: cover;
     background-position: center;
+    background-color: var(--hud-panel-2);
+
+    /* 后台未配封面时落回 HUD 网格底，不留一块死白/死黑 */
+    &--empty {
+      background-image:
+        linear-gradient(to right, var(--hud-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--hud-grid) 1px, transparent 1px);
+      background-size: 14px 14px;
+    }
+  }
+
+  /* 封面终端读数：硬边小标签，压在封面左上，呼应侧栏 // PROFILE_01 */
+  &__ruler-id {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    z-index: 2;
+    padding: 3px 7px;
+    border: 1px solid var(--hud-red);
+    background: var(--hud-panel);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    color: var(--hud-red);
+    font-variant-numeric: tabular-nums;
   }
 
   &__main {
@@ -342,11 +399,25 @@ useSection('site/my');
   }
 
   &__avatar-wrap {
+    position: relative;
     flex-shrink: 0;
     margin-top: -40px;
+
+    /* 右下红角标，与侧栏作者头像同一语言 */
+    &::after {
+      content: '';
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      width: 10px;
+      height: 10px;
+      background: var(--hud-red);
+      pointer-events: none;
+    }
   }
 
   &__avatar {
+    display: block;
     width: 96px;
     height: 96px;
     object-fit: cover;
@@ -395,6 +466,14 @@ useSection('site/my');
   &:hover {
     border-color: var(--hud-red);
     color: var(--hud-red) !important;
+  }
+
+  /* 键盘焦点：与 hover 同款硬边反馈，不用 outline 破坏方角 */
+  &:focus-visible {
+    border-color: var(--hud-red);
+    color: var(--hud-red) !important;
+    outline: 1px solid var(--hud-red);
+    outline-offset: 2px;
   }
 }
 
@@ -450,6 +529,18 @@ useSection('site/my');
       font-size: 11px;
       font-weight: 400;
     }
+  }
+
+  /* 序号读数：压在格子左上角，终端编号语言 */
+  &__idx {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    font-size: 9px;
+    line-height: 1;
+    color: var(--hud-sub);
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
   }
 
   &__label {
