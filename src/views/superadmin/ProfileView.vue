@@ -333,6 +333,7 @@ useSection('admin/profile');
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  padding: 16px 18px 18px;
 
   @media (max-width: 767px) {
     grid-template-columns: minmax(0, 1fr);
