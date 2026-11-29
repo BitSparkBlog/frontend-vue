@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
+import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { adminMessages, type AdminMessage, type AuditStatus } from '@/data/admin';

@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
+import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { adminCategories, type AdminCategory } from '@/data/admin';

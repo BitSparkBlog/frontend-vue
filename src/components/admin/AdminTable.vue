@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends object">
 export interface AdminColumn {
   key: string;
   label: string;
@@ -8,12 +8,17 @@ export interface AdminColumn {
 
 defineProps<{
   columns: AdminColumn[];
-  rows: Record<string, unknown>[];
+  rows: T[];
   rowKey?: string;
   empty?: string;
 }>();
 
-const emit = defineEmits<{ (e: 'row-click', row: Record<string, unknown>): void }>();
+const emit = defineEmits<{ (e: 'row-click', row: T): void }>();
+
+/** 泛型行没有索引签名，动态取列值时统一在这里收窄 */
+function cell(row: T, key: string): unknown {
+  return (row as Record<string, unknown>)[key];
+}
 </script>
 
 <template>
@@ -31,14 +36,14 @@ const emit = defineEmits<{ (e: 'row-click', row: Record<string, unknown>): void 
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(row, i) in rows" :key="String(row[rowKey ?? 'id'] ?? i)" @click="emit('row-click', row)">
+        <tr v-for="(row, i) in rows" :key="String(cell(row, rowKey ?? 'id') ?? i)" @click="emit('row-click', row)">
           <td
             v-for="col in columns"
             :key="col.key"
             :style="{ textAlign: col.align ?? 'left' }"
           >
-            <slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]">
-              {{ row[col.key] }}
+            <slot :name="`cell-${col.key}`" :row="row" :value="cell(row, col.key)">
+              {{ cell(row, col.key) }}
             </slot>
           </td>
         </tr>
