@@ -3,6 +3,7 @@ import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { cateList, getArticlesByCate } from '@/data';
+import { useConfigStore } from '@/stores/config';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import CardCard from '@/components/article/CardCard.vue';
 import Pagination from '@/components/common/Pagination.vue';
@@ -28,13 +29,14 @@ const parentCate = computed(() =>
 
 const HERO_IMAGE = '/images/bg/xueshan1.png';
 
-/* 文章分页 */
-const PAGE_SIZE = 8;
+/* 文章分页：每页条数由后台「显示设置」统一控制 */
+const config = useConfigStore();
+const PAGE_SIZE = computed(() => Math.max(1, config.listPageSize || 8));
 const page = ref(1);
 const articles = computed(() => getArticlesByCate(cateId.value));
 const pagedArticles = computed(() => {
-  const start = (page.value - 1) * PAGE_SIZE;
-  return articles.value.slice(start, start + PAGE_SIZE);
+  const start = (page.value - 1) * PAGE_SIZE.value;
+  return articles.value.slice(start, start + PAGE_SIZE.value);
 });
 
 const pad = (n: number) => String(n).padStart(2, '0');

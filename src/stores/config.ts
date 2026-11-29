@@ -8,8 +8,12 @@ interface ConfigState {
   homeLayout: 'classics' | 'card' | 'waterfall';
   /** 主题切换过渡动画是否开启 */
   themeTransition: boolean;
-  /** 首页文章数（后台显示设置，移动端固定 5 条） */
+  /** 首页文章数（桌面，后台显示设置） */
   pageSize: number;
+  /** 首页文章数（移动端，后台显示设置） */
+  mobilePageSize: number;
+  /** 列表分页每页条数（分类页 / 标签页 / 后台列表） */
+  listPageSize: number;
   /** 移动端抽屉 */
   sidebarOpen: boolean;
   /** 浮动按钮展开 */
@@ -38,6 +42,8 @@ export const useConfigStore = defineStore('config_storage', {
     homeLayout: 'classics',
     themeTransition: true,
     pageSize: 5,
+    mobilePageSize: 5,
+    listPageSize: 8,
     sidebarOpen: false,
     floatOpen: false,
     searchOpen: false,
@@ -78,6 +84,8 @@ export const useConfigStore = defineStore('config_storage', {
       transition?: boolean;
       fullImage?: boolean;
       pageSize?: number;
+      mobilePageSize?: number;
+      listPageSize?: number;
     }) {
       const local = loadState();
       // 深色属于个人偏好：本地显式切换过就尊重本地，否则用站点默认值
@@ -86,6 +94,8 @@ export const useConfigStore = defineStore('config_storage', {
       if (settings.transition !== undefined) this.themeTransition = settings.transition;
       if (settings.fullImage !== undefined) this.fullImage = settings.fullImage;
       if (settings.pageSize !== undefined) this.pageSize = settings.pageSize;
+      if (settings.mobilePageSize !== undefined) this.mobilePageSize = settings.mobilePageSize;
+      if (settings.listPageSize !== undefined) this.listPageSize = settings.listPageSize;
       this.applyTheme();
     },
     /** 后台「显示设置」保存后同步：站点默认值立即生效并持久化 */
@@ -94,6 +104,8 @@ export const useConfigStore = defineStore('config_storage', {
       themeTransition?: boolean;
       fullImage?: boolean;
       pageSize?: number;
+      mobilePageSize?: number;
+      listPageSize?: number;
     }) {
       if (settings.dark !== undefined) {
         this.isDark = settings.dark;
@@ -102,6 +114,8 @@ export const useConfigStore = defineStore('config_storage', {
       if (settings.themeTransition !== undefined) this.themeTransition = settings.themeTransition;
       if (settings.fullImage !== undefined) this.fullImage = settings.fullImage;
       if (settings.pageSize !== undefined) this.pageSize = settings.pageSize;
+      if (settings.mobilePageSize !== undefined) this.mobilePageSize = settings.mobilePageSize;
+      if (settings.listPageSize !== undefined) this.listPageSize = settings.listPageSize;
       this.persist();
     },
   },

@@ -90,6 +90,8 @@ export interface AdminSettingGroup {
     type: 'text' | 'textarea' | 'switch' | 'number';
     value: string | boolean | number;
     hint?: string;
+    min?: number;
+    max?: number;
   }[];
 }
 

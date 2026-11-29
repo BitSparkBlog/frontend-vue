@@ -19,13 +19,13 @@ const config = useConfigStore();
 /** Hero 背景按主题切换：深色用 hero_black.jpg，浅色用 hero_white.jpg */
 const heroImage = computed(() => (config.isDark ? heroDark : heroLight));
 
-/** 长条文字卡一行一条：移动端固定 5 条，桌面端由后台「显示设置」驱动 */
-const MOBILE_PAGE_SIZE = 5;
+/** 最新文章条数：桌面 / 移动端分别由后台「显示设置」驱动 */
 const mobileQuery = '(max-width: 767px)';
 const isMobile = ref(typeof window !== 'undefined' && window.matchMedia(mobileQuery).matches);
-const PAGE_SIZE = computed(() =>
-  isMobile.value ? MOBILE_PAGE_SIZE : Math.max(1, config.pageSize || MOBILE_PAGE_SIZE)
-);
+const PAGE_SIZE = computed(() => {
+  const size = isMobile.value ? config.mobilePageSize : config.pageSize;
+  return Math.max(1, size || 5);
+});
 
 const page = ref(1);
 watch(PAGE_SIZE, () => (page.value = 1));

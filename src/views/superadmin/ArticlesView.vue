@@ -8,6 +8,7 @@ import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { useConfigStore } from '@/stores/config';
 import { adminArticles, adminCategories, type AdminArticle, type PublishStatus } from '@/data/admin';
 
 const router = useRouter();
@@ -16,7 +17,8 @@ const rows = useSyncedRows(adminArticles);
 const keyword = ref('');
 const statusFilter = ref<'all' | PublishStatus>('all');
 const page = ref(1);
-const pageSize = 8;
+const config = useConfigStore();
+const pageSize = computed(() => Math.max(1, config.listPageSize || 8));
 
 const statusMap: Record<PublishStatus, { label: string; cls: string }> = {
   published: { label: '已发布', cls: 'admin-badge--ok' },
@@ -32,7 +34,7 @@ const filtered = computed(() =>
     return hit && state;
   })
 );
-const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize));
+const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
 
 const categoryOptions = computed(() => adminCategories.filter((c) => c.status === 'active').map((c) => c.name));
 

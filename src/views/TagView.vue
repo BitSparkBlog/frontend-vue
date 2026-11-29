@@ -3,6 +3,7 @@ import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { tagList, getArticlesByTag } from '@/data';
+import { useConfigStore } from '@/stores/config';
 import Slide from '@/components/home/Slide.vue';
 import ClassicsCard from '@/components/article/ClassicsCard.vue';
 import Pagination from '@/components/common/Pagination.vue';
@@ -12,12 +13,13 @@ const route = useRoute();
 const tagId = computed(() => String(route.params.id ?? ''));
 const tag = computed(() => tagList.find((t) => t.id === tagId.value));
 
-const PAGE_SIZE = 8;
+const config = useConfigStore();
+const PAGE_SIZE = computed(() => Math.max(1, config.listPageSize || 8));
 const page = ref(1);
 const articles = computed(() => getArticlesByTag(tagId.value));
 const pagedArticles = computed(() => {
-  const start = (page.value - 1) * PAGE_SIZE;
-  return articles.value.slice(start, start + PAGE_SIZE);
+  const start = (page.value - 1) * PAGE_SIZE.value;
+  return articles.value.slice(start, start + PAGE_SIZE.value);
 });
 
 const heroImage = computed(() => `https://picsum.photos/seed/tag-hero-${tagId.value}/1920/1080`);

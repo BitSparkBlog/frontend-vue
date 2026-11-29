@@ -253,6 +253,8 @@ async function persistGroups() {
       themeTransition: values.themeTransition as boolean,
       fullImage: values.fullImage as boolean,
       pageSize: values.pageSize as number,
+      mobilePageSize: values.mobilePageSize as number,
+      listPageSize: values.listPageSize as number,
     });
   }
 }
@@ -639,8 +641,8 @@ useSection('admin/settings');
               v-else-if="item.type === 'number'"
               v-model.number="item.value"
               type="number"
-              min="1"
-              max="20"
+              :min="item.min ?? 1"
+              :max="item.max ?? 20"
               class="admin-input"
             />
             <textarea

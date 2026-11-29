@@ -8,6 +8,7 @@ import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { useConfigStore } from '@/stores/config';
 import { adminComments, type AdminComment, type AuditStatus } from '@/data/admin';
 
 const { show } = useAdminToast();
@@ -15,7 +16,8 @@ const rows = useSyncedRows(adminComments);
 const keyword = ref('');
 const statusFilter = ref<'all' | AuditStatus>('all');
 const page = ref(1);
-const pageSize = 8;
+const config = useConfigStore();
+const pageSize = computed(() => Math.max(1, config.listPageSize || 8));
 
 const statusMap: Record<AuditStatus, { label: string; cls: string }> = {
   approved: { label: '已通过', cls: 'admin-badge--ok' },
@@ -30,7 +32,7 @@ const filtered = computed(() =>
     return hit && state;
   })
 );
-const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize));
+const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
 
 const detailOpen = ref(false);
 const detail = ref<AdminComment | null>(null);
