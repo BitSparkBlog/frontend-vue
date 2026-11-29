@@ -24,7 +24,8 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     response = await fetch(`${BASE_URL}${path}`, {
       ...init,
       headers: {
-        'Content-Type': 'application/json',
+        // FormData 必须由浏览器自动设置带 boundary 的 Content-Type
+        ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...init.headers,
       },

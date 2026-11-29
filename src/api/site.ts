@@ -95,3 +95,13 @@ export function saveProfileRequest(profile: Profile): Promise<Profile> {
     body: JSON.stringify(profile),
   });
 }
+
+export interface UploadResult {
+  url: string;
+}
+
+export function uploadAvatarRequest(file: File): Promise<UploadResult> {
+  const body = new FormData();
+  body.append('file', file);
+  return request<UploadResult>('/upload/avatar', { method: 'POST', body });
+}

@@ -20,6 +20,10 @@ export default defineConfig({
         target: 'http://127.0.0.4',
         changeOrigin: true,
       },
+      '/uploads': {
+        target: 'http://127.0.0.4',
+        changeOrigin: true,
+      },
     },
   },
   build: {

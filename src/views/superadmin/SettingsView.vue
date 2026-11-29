@@ -6,7 +6,7 @@ import { useAdminToast } from '@/composables/useAdminToast';
 import { adminSettings } from '@/data/admin';
 import type { AdminSettingGroup } from '@/data/admin';
 import { siteData, applyProfile } from '@/stores/siteState';
-import { saveProfileRequest } from '@/api/site';
+import { saveProfileRequest, uploadAvatarRequest } from '@/api/site';
 import type { Profile } from '@/types';
 
 const { show } = useAdminToast();
@@ -15,7 +15,26 @@ const groups = reactive<AdminSettingGroup[]>(JSON.parse(JSON.stringify(adminSett
 /* 个人资料：统一数据源 profile，保存后同步前台各展示位 */
 const profile = reactive<Profile>({ ...siteData.profile });
 const savingProfile = ref(false);
+const uploadingAvatar = ref(false);
 const tagsText = ref(profile.tags?.join('、') ?? '');
+
+async function onAvatarChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  uploadingAvatar.value = true;
+  try {
+    const result = await uploadAvatarRequest(file);
+    profile.avatar = result.url;
+    show('头像已上传，保存资料后生效');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '头像上传失败');
+  } finally {
+    uploadingAvatar.value = false;
+    input.value = '';
+  }
+}
 
 function resetProfile() {
   Object.assign(profile, siteData.profile);
@@ -74,10 +93,25 @@ function reset() {
             <span class="admin-field__label">NAME / 姓名</span>
             <input v-model="profile.name" class="admin-input" />
           </label>
-          <label class="admin-field">
-            <span class="admin-field__label">AVATAR / 头像地址</span>
-            <input v-model="profile.avatar" class="admin-input" />
-          </label>
+          <div class="admin-field">
+            <span class="admin-field__label">AVATAR / 头像</span>
+            <div class="avatar-upload">
+              <img v-if="profile.avatar" :src="profile.avatar" alt="头像预览" class="avatar-upload__preview" />
+              <span v-else class="avatar-upload__empty">[ NO_AVATAR ]</span>
+              <label class="admin-btn admin-btn--sm avatar-upload__trigger">
+                <AppIcon name="ri-upload-2-line" :size="12" />
+                {{ uploadingAvatar ? '上传中…' : '上传头像' }}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  class="avatar-upload__input"
+                  :disabled="uploadingAvatar"
+                  @change="onAvatarChange"
+                />
+              </label>
+            </div>
+            <span class="admin-field__hint">JPG / PNG / WebP / GIF，≤ 2MB；上传后点「保存资料」生效</span>
+          </div>
           <label class="admin-field">
             <span class="admin-field__label">AGE / 年龄</span>
             <input v-model="profile.age" class="admin-input" />
@@ -303,6 +337,56 @@ function reset() {
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 9px;
     color: var(--hud-sub);
+  }
+}
+
+.avatar-upload {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  border: 1px solid var(--hud-line-2);
+
+  &__preview,
+  &__empty {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+
+  &__preview {
+    border: 1px solid var(--hud-line-2);
+    object-fit: cover;
+    background: var(--hud-panel-2);
+  }
+
+  &__empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--hud-line-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-sub);
+  }
+
+  &__trigger {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+
+    &:focus-within {
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+  }
+
+  &__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
   }
 }
 
