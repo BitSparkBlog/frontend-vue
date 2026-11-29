@@ -2,6 +2,7 @@
 import { useSection } from '@/composables/useSection';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useConfigStore } from '@/stores/config';
+import { siteData } from '@/stores/siteState';
 import { getHomeArticles, typedWords, statis, tagList, wallList, friendList } from '@/data';
 import Slide from '@/components/home/Slide.vue';
 import Swiper from '@/components/home/Swiper.vue';
@@ -18,6 +19,11 @@ import heroLight from '@/assets/image/hero_white.jpg';
 const config = useConfigStore();
 /** Hero 背景按主题切换：深色用 hero_black.jpg，浅色用 hero_white.jpg */
 const heroImage = computed(() => (config.isDark ? heroDark : heroLight));
+
+/** 首页铺底背景图：后台「网站设置」按浅色 / 深色分别配置，未设置时不渲染 */
+const homeBackground = computed(() =>
+  config.isDark ? siteData.webConfig.homeBgDark ?? '' : siteData.webConfig.homeBgLight ?? ''
+);
 
 /** 最新文章条数：桌面 / 移动端分别由后台「显示设置」驱动 */
 const mobileQuery = '(max-width: 767px)';
@@ -83,6 +89,15 @@ useSection('site/home');
 
 <template>
   <div>
+    <!-- 首页铺底背景：按主题切换，叠一层点阵网格保持 HUD 一致性 -->
+    <div
+      v-if="homeBackground"
+      class="home-background"
+      :class="{ 'home-background--dark': config.isDark }"
+      :style="{ backgroundImage: `url(${homeBackground})` }"
+      aria-hidden="true"
+    />
+
     <!-- Hero -->
     <Slide
       :image="heroImage"
@@ -258,6 +273,30 @@ useSection('site/home');
 </template>
 
 <style scoped lang="scss">
+/* 首页背景图固定在视口底层，再叠一层点阵网格；不拦截任何交互 */
+.home-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.14;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, var(--hud-dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  &--dark {
+    opacity: 0.2;
+  }
+}
+
 /* 收尾版块统一头：section-tag 作为 RouterLink 时去掉全局链接装饰 */
 .home-block > .section-tag {
   text-decoration: none;

@@ -188,6 +188,8 @@ function siteFromConfig(): SiteConfig {
     siteUrl: siteData.webConfig.siteUrl ?? '',
     seoDescription: siteData.webConfig.seoDescription ?? '',
     keywords: siteData.webConfig.keywords ?? '',
+    homeBgLight: siteData.webConfig.homeBgLight ?? '',
+    homeBgDark: siteData.webConfig.homeBgDark ?? '',
     siteStartDate: toDateTimeLocal(siteData.siteStartDate),
     icp: beian.find((item) => item.type === 'icp')?.label ?? '',
     police: beian.find((item) => item.type === 'police')?.label ?? '',
@@ -236,6 +238,39 @@ async function onSocialImageChange(index: number, event: Event) {
     input.value = '';
   }
 }
+
+/** 首页背景图：上传到 home-bg 目录，底部「保存配置」统一写入 web_config */
+type HomeBgMode = 'light' | 'dark';
+const uploadingHomeBg = ref<HomeBgMode | ''>('');
+
+async function onHomeBgChange(mode: HomeBgMode, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  uploadingHomeBg.value = mode;
+  try {
+    const result = await uploadImageRequest('home-bg', file);
+    if (mode === 'light') site.homeBgLight = result.url;
+    else site.homeBgDark = result.url;
+    show('背景图已上传，点击底部「保存配置」后生效');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '背景图上传失败');
+  } finally {
+    uploadingHomeBg.value = '';
+    input.value = '';
+  }
+}
+
+function clearHomeBg(mode: HomeBgMode) {
+  if (mode === 'light') site.homeBgLight = '';
+  else site.homeBgDark = '';
+}
+
+const homeBgFields: { mode: HomeBgMode; label: string; hint: string }[] = [
+  { mode: 'light', label: 'LIGHT / 浅色模式背景图', hint: '浅色主题首页铺底；留空时沿用内置背景' },
+  { mode: 'dark', label: 'DARK / 深色模式背景图', hint: '深色主题首页铺底；留空时沿用内置背景' },
+];
 
 async function persistSite() {
   const social = site.social.map((item) => ({ ...item }));
@@ -414,6 +449,45 @@ useSection('admin/settings');
             <input v-model="site.police" class="admin-input" placeholder="如：豫公网安备41138102000380号" />
             <span class="admin-field__hint">页脚公安备案标识与官方查询链接</span>
           </label>
+
+          <p class="settings-subhead admin-form-grid--full">// HOME · 首页背景图</p>
+          <div class="home-bg-upload admin-form-grid--full">
+            <div v-for="item in homeBgFields" :key="item.mode" class="home-bg-upload__item">
+              <div class="home-bg-upload__preview">
+                <img
+                  v-if="item.mode === 'light' ? site.homeBgLight : site.homeBgDark"
+                  :src="item.mode === 'light' ? site.homeBgLight : site.homeBgDark"
+                  :alt="item.label"
+                />
+                <span v-else>[ NO_{{ item.mode.toUpperCase() }}_BG ]</span>
+              </div>
+              <div class="home-bg-upload__meta">
+                <span class="admin-field__label">{{ item.label }}</span>
+                <span class="admin-field__hint">{{ item.hint }}；JPG / PNG / WebP / GIF，≤ 2MB，不加水印</span>
+                <div class="home-bg-upload__actions">
+                  <label class="admin-btn admin-btn--sm avatar-upload__trigger">
+                    <AppIcon name="ri-upload-2-line" :size="12" />
+                    {{ uploadingHomeBg === item.mode ? '上传中…' : `上传${item.mode === 'light' ? '浅色' : '深色'}背景` }}
+                    <input
+                      class="avatar-upload__input"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      :disabled="uploadingHomeBg === item.mode"
+                      @change="onHomeBgChange(item.mode, $event)"
+                    />
+                  </label>
+                  <button
+                    v-if="item.mode === 'light' ? site.homeBgLight : site.homeBgDark"
+                    type="button"
+                    class="admin-btn admin-btn--sm admin-btn--danger"
+                    @click="clearHomeBg(item.mode)"
+                  >
+                    [ 移除 ]
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
 
           <p class="settings-subhead admin-form-grid--full">// FOOTER · 页脚信息</p>
           <label class="admin-field admin-form-grid--full">
@@ -1161,6 +1235,62 @@ useSection('admin/settings');
     width: 1px;
     height: 1px;
     opacity: 0;
+  }
+}
+
+.home-bg-upload {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  &__item {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid var(--hud-line-2);
+  }
+
+  &__preview {
+    display: inline-flex;
+    flex: none;
+    width: 120px;
+    height: 68px;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--hud-line-2);
+    background: var(--hud-panel-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    color: var(--hud-sub);
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-bg-upload {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -349,6 +349,9 @@ export interface WebConfig {
   seoDescription: string;
   /** SEO 关键词，写入 meta[name="keywords"] */
   keywords: string;
+  /** 首页背景图：浅色 / 深色主题各一张，未设置时沿用内置背景 */
+  homeBgLight?: string;
+  homeBgDark?: string;
   logo: string;
   logoDark: string;
   /** 站点 favicon，空值时沿用 index.html 的默认 /favicon.ico */

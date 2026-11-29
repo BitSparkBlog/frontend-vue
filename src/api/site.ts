@@ -158,6 +158,9 @@ export interface SiteConfig {
   keywords: string;
   /** 建站时间，YYYY-MM-DDTHH:mm，写入 bs_config.site_start_date */
   siteStartDate: string;
+  /** 首页背景图：分别对应浅色 / 深色主题，写入 web_config */
+  homeBgLight: string;
+  homeBgDark: string;
   /** 工信部 ICP 备案号，写入 beian[0].label */
   icp: string;
   /** 公安网备案号，写入 beian[1].label */
