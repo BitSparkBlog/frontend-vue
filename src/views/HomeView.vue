@@ -69,13 +69,13 @@ useSection('site/home');
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_320px]">
         <!-- 主内容 -->
         <div class="min-w-0">
-          <!-- 轮播：移动端（<768）不展示，仅桌面保留；640~767 容器不留边、这里补 10px -->
-          <div class="mb-5 hidden px-0 sm:px-2.5 md:block md:px-0">
+          <!-- 轮播：全端展示；640~767 容器不留边、这里补 10px -->
+          <div class="mb-5 px-0 sm:px-2.5 md:px-0">
             <Swiper />
           </div>
 
-          <!-- 分类入口：放在最新文章之前，桌面 3 列 / 手机 2 列；移动端顶替轮播的位置补上边距 -->
-          <div class="mt-5 md:mt-0 md:px-0">
+          <!-- 分类入口：放在最新文章之前，桌面 3 列 / 手机 2 列 -->
+          <div class="md:px-0">
             <CateCards />
           </div>
 

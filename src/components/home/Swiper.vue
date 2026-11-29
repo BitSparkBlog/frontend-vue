@@ -1,35 +1,44 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { articleList } from '@/data';
-import { dayFormat } from '@/utils/dayFormat';
+import { swiperList } from '@/data';
+import Show from '@/components/common/Show.vue';
 /**
- * HUD Banner（参考图）：网格底 + 左红竖条 + 左下文字信息 + 右下翻页。
- * 复用文章数据，分类/摘要/日期/浏览量都从 articleList 取。
+ * HUD Banner：读取后台「轮播图管理」配置的图片 / 标题 / 跳转链接，
+ * 图片作为整张 slide 的背景，文字信息压在左下角。无配置时显示空状态。
  */
 const list = computed(() =>
-  articleList.slice(0, 5).map((item) => ({
+  swiperList.map((item, index) => ({
     id: item.id,
-    title: item.title,
-    abstract: item.abstract ?? '',
-    category: item.cateList?.[0]?.name ?? '未分类',
-    date: dayFormat(item.createTime),
-    readCount: item.readCount ?? 0,
-    url: `/article/${item.id}`,
+    title: item.title || '',
+    image: item.image || '',
+    url: item.url || '/',
+    no: String(index + 1).padStart(2, '0'),
   }))
 );
 
 const current = ref(0);
 let timer: ReturnType<typeof setInterval> | null = null;
 const paused = ref(false);
+let touchStartX = 0;
 
 function next() {
+  if (!list.value.length) return;
   current.value = (current.value + 1) % list.value.length;
 }
 function prev() {
+  if (!list.value.length) return;
   current.value = (current.value - 1 + list.value.length) % list.value.length;
 }
-function go(i: number) {
-  current.value = i;
+function onTouchStart(event: TouchEvent) {
+  touchStartX = event.changedTouches[0]?.clientX ?? 0;
+  paused.value = true;
+}
+function onTouchEnd(event: TouchEvent) {
+  const delta = (event.changedTouches[0]?.clientX ?? 0) - touchStartX;
+  if (Math.abs(delta) > 40) {
+    delta < 0 ? next() : prev();
+  }
+  paused.value = false;
 }
 
 function startAuto() {
@@ -46,17 +55,23 @@ function stopAuto() {
 onMounted(startAuto);
 onBeforeUnmount(stopAuto);
 
+/* 配置条数变化时把索引夹回有效范围，避免空白滑道 */
+const activeIndex = computed(() => (list.value.length ? current.value % list.value.length : 0));
 const trackStyle = computed(() => ({
-  transform: `translateX(-${current.value * 100}%)`,
+  transform: `translateX(-${activeIndex.value * 100}%)`,
 }));
-const indexLabel = computed(() => String(current.value + 1).padStart(2, '0'));
+const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0'));
 </script>
 
 <template>
+  <Show v-if="!list.length" text="暂无轮播图" height="230px" />
   <div
+    v-else
     class="swiper"
     @mouseenter="paused = true"
     @mouseleave="paused = false"
+    @touchstart.passive="onTouchStart"
+    @touchend.passive="onTouchEnd"
   >
     <div class="swiper__track" :style="trackStyle">
       <RouterLink
@@ -64,21 +79,12 @@ const indexLabel = computed(() => String(current.value + 1).padStart(2, '0'));
         :key="item.id"
         :to="item.url"
         class="swiper__slide"
+        :style="item.image ? { backgroundImage: `url(${item.image})` } : undefined"
       >
         <div class="swiper__info">
-          <p class="swiper__featured">FEATURED · {{ item.category }}</p>
+          <p class="swiper__featured">FEATURED · {{ item.no }} / {{ list.length }}</p>
           <h3 class="swiper__title">{{ item.title }}</h3>
-          <p class="swiper__desc">{{ item.abstract }}</p>
-          <div class="swiper__meta">
-            <span class="swiper__stat">
-              <AppIcon name="clock" size="11px" />
-              {{ item.date }}
-            </span>
-            <span class="swiper__stat">
-              <AppIcon name="eye" size="11px" />
-              {{ item.readCount }}
-            </span>
-          </div>
+          <span class="swiper__meta">[ VIEW_SLIDE ] <AppIcon name="arrow-up-right" size="11px" /></span>
         </div>
       </RouterLink>
     </div>
@@ -129,10 +135,23 @@ const indexLabel = computed(() => String(current.value + 1).padStart(2, '0'));
     position: relative;
     flex: 0 0 100%;
     height: 100%;
+    background-color: var(--hud-panel-2);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+
+    /* 图片上压一层实色暗罩，保证 HUD 文字可读；不用渐变 */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+    }
   }
 
   &__info {
     position: absolute;
+    z-index: 1;
     right: 2rem;
     bottom: 1.75rem;
     left: 2rem;
@@ -161,16 +180,6 @@ const indexLabel = computed(() => String(current.value + 1).padStart(2, '0'));
     }
   }
 
-  &__desc {
-    overflow: hidden;
-    margin-top: 8px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--hud-sub);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   &__meta {
     display: flex;
     align-items: center;
@@ -188,6 +197,7 @@ const indexLabel = computed(() => String(current.value + 1).padStart(2, '0'));
 
   &__nav {
     position: absolute;
+    z-index: 2;
     right: 20px;
     bottom: 1.75rem;
     display: flex;
@@ -229,12 +239,32 @@ const indexLabel = computed(() => String(current.value + 1).padStart(2, '0'));
   .swiper {
     &__info {
       right: 1rem;
+      bottom: 1.25rem;
       left: 1rem;
       max-width: calc(100% - 2rem);
     }
 
     &__title {
       font-size: 18px;
+    }
+
+    /* 移动端把翻页移到右上角，避免与左下标题重叠 */
+    &__nav {
+      top: 12px;
+      right: 12px;
+      bottom: auto;
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+    }
+
+    &__arrow {
+      width: 30px;
+      height: 28px;
+    }
+
+    &__index {
+      margin-top: 0;
     }
   }
 }
