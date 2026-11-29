@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useConfigStore } from '@/stores/config';
 import { getHomeArticles, typedWords, statis, tagList, wallList, friendList } from '@/data';
 import Slide from '@/components/home/Slide.vue';
@@ -19,11 +19,27 @@ const config = useConfigStore();
 /** Hero 背景按主题切换：深色用 hero_black.jpg，浅色用 hero_white.jpg */
 const heroImage = computed(() => (config.isDark ? heroDark : heroLight));
 
-/** 长条文字卡一行一条：每页条数由后台「显示设置」驱动 */
-const PAGE_SIZE = computed(() => Math.max(1, config.pageSize || 5));
+/** 长条文字卡一行一条：移动端固定 5 条，桌面端由后台「显示设置」驱动 */
+const MOBILE_PAGE_SIZE = 5;
+const mobileQuery = '(max-width: 767px)';
+const isMobile = ref(typeof window !== 'undefined' && window.matchMedia(mobileQuery).matches);
+const PAGE_SIZE = computed(() =>
+  isMobile.value ? MOBILE_PAGE_SIZE : Math.max(1, config.pageSize || MOBILE_PAGE_SIZE)
+);
 
 const page = ref(1);
 watch(PAGE_SIZE, () => (page.value = 1));
+
+let mediaQuery: MediaQueryList | undefined;
+const syncMobile = (event: MediaQueryListEvent | MediaQueryList) => {
+  isMobile.value = event.matches;
+};
+onMounted(() => {
+  mediaQuery = window.matchMedia(mobileQuery);
+  syncMobile(mediaQuery);
+  mediaQuery.addEventListener('change', syncMobile);
+});
+onUnmounted(() => mediaQuery?.removeEventListener('change', syncMobile));
 
 const allArticles = getHomeArticles();
 const total = computed(() => allArticles.length);
