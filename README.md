@@ -2,11 +2,11 @@
 
 <img src="./bitspark.png" alt="BitSpark Logo"/>
 
-# BitSpark
-
-**让每一比特都迸发火花**
-
-一个基于 Vue 3 + Vite 构建的个人内容与展示站点，采用统一的终端 HUD 硬工业风设计语言。
+![Vue 3](https://img.shields.io/badge/Vue%203-35495E?logo=vuedotjs&logoColor=4FC08D)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![PHP 8](https://img.shields.io/badge/PHP%208-777BB4?logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
 
 </div>
 
@@ -27,16 +27,6 @@ BitSpark 是 Sam 的个人博客站点，用于记录前端工程化、交互设
 - **GitHub 地址**：[https://github.com/LiuYuYang01/ThriveX-Blog](https://github.com/LiuYuYang01/ThriveX-Blog)
 
 ## 技术栈
-
-<div align="center">
-
-![Vue 3](https://img.shields.io/badge/Vue%203-35495E?logo=vuedotjs&logoColor=4FC08D)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
-![PHP 8](https://img.shields.io/badge/PHP%208-777BB4?logo=php&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
-
-</div>
 
 | 分类 | 技术 |
 | --- | --- |
