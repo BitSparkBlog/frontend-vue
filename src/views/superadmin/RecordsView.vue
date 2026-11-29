@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { recordList } from '@/data/data';
 
@@ -18,6 +19,8 @@ const fields = [
   { key: 'likeCount', label: 'LIKES / 点赞数', kind: 'number' as const },
   { key: 'createTime', label: 'TIME / 时间', placeholder: 'YYYY-MM-DD HH:mm:ss' },
 ];
+
+useSection('admin/records');
 </script>
 
 <template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { recordList, webConfig } from '@/data';
 import { getRelativeTimeLabel, dayFormat } from '@/utils/dayFormat';
@@ -93,6 +94,8 @@ function imageGridClass(count: number) {
   if (count === 4) return 'record-images--4';
   return 'record-images--9';
 }
+
+useSection('site/record');
 </script>
 
 <template>

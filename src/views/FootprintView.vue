@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import * as echarts from 'echarts/core';
@@ -180,6 +181,8 @@ onBeforeUnmount(() => {
   mapChart = null;
 });
 watch(isDark, renderMap);
+
+useSection('site/footprint');
 </script>
 
 <template>

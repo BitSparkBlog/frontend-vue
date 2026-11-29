@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { resumeData } from '@/data';
 
@@ -47,6 +48,8 @@ const workFields = [
   { key: 'period', label: 'PERIOD / 时间', placeholder: 'YYYY.MM - YYYY.MM' },
   { key: 'duties', label: 'DUTIES / 职责', kind: 'textarea' as const, placeholder: '主要职责，用；分隔' },
 ];
+
+useSection('admin/resume');
 </script>
 
 <template>

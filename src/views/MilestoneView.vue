@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { milestoneList } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
@@ -17,6 +18,8 @@ const items = computed(() =>
 );
 
 const activeId = ref<string | null>(null);
+
+useSection('site/milestone');
 </script>
 
 <template>

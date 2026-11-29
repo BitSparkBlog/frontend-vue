@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import * as echarts from 'echarts/core';
@@ -111,7 +112,7 @@ onBeforeUnmount(() => {
   chart?.dispose();
   chart = null;
 });
-watch(isDark, applyChartOption);
+watch([isDark, cateStats], applyChartOption);
 
 /* ---------------- 标签统计 ---------------- */
 const tagStats = computed(() => tagList.slice(0, 24));
@@ -135,6 +136,8 @@ const vitals = computed(() => [
   { value: tagList.length, label: 'TAGS / 标签数量' },
   { value: archive.value.length, label: 'ARCHIVES / 归档月份' },
 ]);
+
+useSection('site/data');
 </script>
 
 <template>

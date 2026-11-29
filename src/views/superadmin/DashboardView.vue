@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as echarts from 'echarts/core';
 import { LineChart, PieChart } from 'echarts/charts';
@@ -166,7 +167,9 @@ onBeforeUnmount(() => {
   pieChart?.dispose();
 });
 
-watch(() => config.isDark, render);
+watch([() => config.isDark, trafficTrend, categoryDistribution], render, { deep: true });
+
+useSection('admin/dashboard');
 </script>
 
 <template>

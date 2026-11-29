@@ -4,7 +4,7 @@ import App from './App.vue';
 import router from './router';
 import { revealDirective } from './directives/reveal';
 import { useConfigStore } from './stores/config';
-import { loadSiteData } from './stores/siteState';
+import { loadBase } from './stores/siteState';
 import AppIcon from './components/common/AppIcon.vue';
 
 import 'remixicon/fonts/remixicon.css';
@@ -27,7 +27,8 @@ app.component('AppIcon', AppIcon);
 const config = useConfigStore();
 config.applyTheme();
 
-// 数据全部来自接口；接口不可用或返回空时保持空状态，不使用虚拟数据兜底
-await loadSiteData();
+// 启动只加载全站公共数据；各页面挂载时单独请求自己的 section
+// 接口不可用或返回空时保持空状态，不使用虚拟数据兜底
+await loadBase();
 
 app.mount('#app');

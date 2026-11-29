@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
@@ -101,6 +102,8 @@ function remove(row: AdminArticle) {
   rows.value = rows.value.filter((r) => r.id !== row.id);
   show('文章已删除');
 }
+
+useSection('admin/articles');
 </script>
 
 <template>

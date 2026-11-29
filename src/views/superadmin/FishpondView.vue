@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { rssList } from '@/data/data';
 
@@ -17,6 +18,8 @@ const fields = [
   { key: 'createTime', label: 'TIME / 时间', placeholder: 'YYYY-MM-DD HH:mm:ss' },
   { key: 'description', label: 'DESC / 摘要', kind: 'textarea' as const, placeholder: '文章摘要…' },
 ];
+
+useSection('admin/fishpond');
 </script>
 
 <template>

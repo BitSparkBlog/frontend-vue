@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { echoList } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
@@ -11,6 +12,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const loaded = ref(12);
 const visible = computed(() => echoList.slice(0, loaded.value));
 const hasMore = computed(() => loaded.value < echoList.length);
+
+useSection('site/echoes');
 </script>
 
 <template>

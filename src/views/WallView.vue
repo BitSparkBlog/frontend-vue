@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { wallList as seedWalls } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
@@ -56,6 +57,8 @@ function submit() {
   formError.value = '';
   activeTab.value = '全部';
 }
+
+useSection('site/wall');
 </script>
 
 <template>

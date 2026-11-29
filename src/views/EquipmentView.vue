@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { equipmentList } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
@@ -13,6 +14,8 @@ const filtered = computed(() =>
 );
 
 const totalPrice = computed(() => equipmentList.reduce((sum, e) => sum + e.price, 0));
+
+useSection('site/equipment');
 </script>
 
 <template>

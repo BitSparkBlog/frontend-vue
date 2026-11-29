@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { swiperList } from '@/data';
 
@@ -14,6 +15,8 @@ const fields = [
   { key: 'image', label: 'IMAGE / 图片地址', placeholder: 'https:// 或 /images/…' },
   { key: 'url', label: 'LINK / 跳转链接', placeholder: '/article/1' },
 ];
+
+useSection('admin/slides');
 </script>
 
 <template>

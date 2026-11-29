@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { tagList, getArticlesByTag } from '@/data';
@@ -20,6 +21,8 @@ const pagedArticles = computed(() => {
 });
 
 const heroImage = computed(() => `https://picsum.photos/seed/tag-hero-${tagId.value}/1920/1080`);
+
+useSection('site/tag');
 </script>
 
 <template>

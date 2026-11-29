@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { useSection } from '@/composables/useSection';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { getArticleById, getAdjacentArticle } from '@/data';
 import { extractArticleHeadings } from '@/utils/markdown';
@@ -27,6 +28,12 @@ const headings = computed(() => extractArticleHeadings(article.value?.content ??
 const likeCount = ref(article.value?.likeCount ?? 0);
 const shareCount = ref(article.value?.shareCount ?? 0);
 
+/* section 异步到达后同步计数，避免停留在初始的 0 */
+watch(article, (value) => {
+  likeCount.value = value?.likeCount ?? 0;
+  shareCount.value = value?.shareCount ?? 0;
+});
+
 function onLike() {
   likeCount.value += 1;
 }
@@ -42,6 +49,8 @@ function formatDateTime(value: string | number) {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+
+useSection('site/article');
 </script>
 
 <template>

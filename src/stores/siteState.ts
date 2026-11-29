@@ -1,5 +1,12 @@
 import { reactive } from 'vue';
-import { fetchBootstrap, type SiteBootstrap } from '@/api/site';
+import {
+  fetchSiteSection,
+  fetchAdminSection,
+  type AdminSection,
+  type SectionPayload,
+  type SiteBootstrap,
+  type SiteSection,
+} from '@/api/site';
 
 function emptyData(): SiteBootstrap {
   return {
@@ -64,44 +71,64 @@ export const siteState = reactive({
   error: '',
 });
 
-export async function loadSiteData(): Promise<void> {
+/** 把接口片段并入单一数据源；数组用 splice 保持 @/data 导出的引用不变 */
+function mergeSection(data: SectionPayload): void {
+  const target = siteData as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(data)) {
+    const current = target[key];
+    if (Array.isArray(current) && Array.isArray(value)) {
+      current.splice(0, current.length, ...value);
+      continue;
+    }
+    if ((key === 'admin' || key === 'about') && current && value && typeof current === 'object' && typeof value === 'object') {
+      const currentGroup = current as Record<string, unknown>;
+      for (const [subKey, subValue] of Object.entries(value as Record<string, unknown>)) {
+        const subCurrent = currentGroup[subKey];
+        if (Array.isArray(subCurrent) && Array.isArray(subValue)) {
+          subCurrent.splice(0, subCurrent.length, ...subValue);
+        } else if (subCurrent && typeof subCurrent === 'object' && subValue && typeof subValue === 'object' && !Array.isArray(subValue)) {
+          Object.assign(subCurrent, subValue);
+        } else {
+          currentGroup[subKey] = subValue;
+        }
+      }
+      continue;
+    }
+    if (current && typeof current === 'object' && value && typeof value === 'object' && !Array.isArray(value)) {
+      Object.assign(current, value);
+    } else {
+      target[key] = value;
+    }
+  }
+}
+
+/** 全站启动：只取壳层组件（页头/侧栏/页脚/搜索）需要的公共数据 */
+export async function loadBase(): Promise<void> {
   siteState.loading = true;
   siteState.error = '';
   try {
-    const data = await fetchBootstrap();
-    const target = siteData as unknown as Record<string, unknown>;
-    for (const [key, value] of Object.entries(data)) {
-      const current = target[key];
-      if (Array.isArray(current) && Array.isArray(value)) {
-        current.splice(0, current.length, ...value);
-        continue;
-      }
-      if ((key === 'admin' || key === 'about') && current && value && typeof current === 'object' && typeof value === 'object') {
-        const currentGroup = current as Record<string, unknown>;
-        for (const [subKey, subValue] of Object.entries(value as Record<string, unknown>)) {
-          const subCurrent = currentGroup[subKey];
-          if (Array.isArray(subCurrent) && Array.isArray(subValue)) {
-            subCurrent.splice(0, subCurrent.length, ...subValue);
-          } else if (subCurrent && typeof subCurrent === 'object' && subValue && typeof subValue === 'object' && !Array.isArray(subValue)) {
-            Object.assign(subCurrent, subValue);
-          } else {
-            currentGroup[subKey] = subValue;
-          }
-        }
-        continue;
-      }
-      if (current && typeof current === 'object' && value && typeof value === 'object' && !Array.isArray(value)) {
-        Object.assign(current, value);
-      } else {
-        target[key] = value;
-      }
-    }
+    const [base, shell] = await Promise.all([
+      fetchSiteSection('base'),
+      fetchSiteSection('shell'),
+    ]);
+    mergeSection(base);
+    mergeSection(shell);
     siteState.loaded = true;
   } catch (error) {
     siteState.error = error instanceof Error ? error.message : '数据加载失败';
   } finally {
     siteState.loading = false;
   }
+}
+
+/** 页面/版块按需取数；每次进入页面都会拉取，保证与数据库一致 */
+export async function loadSection(group: 'site', section: SiteSection): Promise<void>;
+export async function loadSection(group: 'admin', section: AdminSection): Promise<void>;
+export async function loadSection(group: 'site' | 'admin', section: string): Promise<void> {
+  const data = group === 'site'
+    ? await fetchSiteSection(section as SiteSection)
+    : await fetchAdminSection(section as AdminSection);
+  mergeSection(data);
 }
 
 /** 保存个人资料后，同步前台各展示位（与后端 bootstrap 的覆盖规则保持一致） */

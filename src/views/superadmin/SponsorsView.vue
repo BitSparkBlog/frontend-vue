@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { sponsorTiers, sponsorRecords, brandPartners } from '@/data/data';
 
@@ -45,6 +46,8 @@ const brandFields = [
   { key: 'logo', label: 'LOGO / 图标地址', placeholder: '/images/sponsors/xxx.svg' },
   { key: 'url', label: 'LINK / 链接', placeholder: 'https://' },
 ];
+
+useSection('admin/sponsors');
 </script>
 
 <template>

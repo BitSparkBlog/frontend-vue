@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { echoList } from '@/data/data';
 
@@ -16,6 +17,8 @@ const fields = [
   { key: 'articleTitle', label: 'ARTICLE / 来源文章', placeholder: '文章标题' },
   { key: 'createTime', label: 'TIME / 时间', placeholder: 'YYYY-MM-DD HH:mm:ss' },
 ];
+
+useSection('admin/echoes');
 </script>
 
 <template>

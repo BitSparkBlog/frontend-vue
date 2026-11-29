@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { getGoalList, getProjectList } from '@/data';
 
@@ -32,6 +33,8 @@ const projectFields = [
   { key: 'desc', label: 'DESC / 描述', placeholder: '一句话描述' },
   { key: 'url', label: 'LINK / 链接', placeholder: 'https://' },
 ];
+
+useSection('admin/profile');
 </script>
 
 <template>

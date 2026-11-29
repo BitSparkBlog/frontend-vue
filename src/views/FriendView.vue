@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { friendList, webConfig } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
@@ -53,6 +54,8 @@ function submit() {
   form.value = { name: '', url: '', avatar: '', description: '', email: '' };
   setTimeout(() => (applyNotice.value = ''), 4000);
 }
+
+useSection('site/friend');
 </script>
 
 <template>

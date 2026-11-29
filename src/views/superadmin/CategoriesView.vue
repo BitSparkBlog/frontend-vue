@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
@@ -89,6 +90,8 @@ async function remove(row: AdminCategory) {
     show(errorMessage(error));
   }
 }
+
+useSection('admin/categories');
 </script>
 
 <template>

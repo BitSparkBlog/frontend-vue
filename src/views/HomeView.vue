@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { useConfigStore } from '@/stores/config';
 import { getHomeArticles, typedWords, statis, tagList, wallList } from '@/data';
@@ -42,6 +43,8 @@ const readouts = computed(() => [
 
 /** 留言速览：取最新 3 条 */
 const wallPeek = wallList.slice(0, 3);
+
+useSection('site/home');
 </script>
 
 <template>

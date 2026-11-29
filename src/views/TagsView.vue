@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { tagList, articleList } from '@/data';
 import { getArticlesByTag } from '@/data';
@@ -21,6 +22,8 @@ function loadMore() {
 
 const totalArticles = articleList.length;
 const pad = (n: number) => String(n).padStart(2, '0');
+
+useSection('site/tags');
 </script>
 
 <template>

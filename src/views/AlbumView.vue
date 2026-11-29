@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { albumList, getPhotos } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
@@ -33,6 +34,8 @@ const preview = ref<{ src: string; title: string; index: number } | null>(null);
 function openPreview(url: string, title: string, index: number) {
   preview.value = { src: url, title, index };
 }
+
+useSection('site/album');
 </script>
 
 <template>

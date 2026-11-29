@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
@@ -66,6 +67,8 @@ function remove(row: AdminLink) {
   rows.value = rows.value.filter((r) => r.id !== row.id);
   show('友链已删除');
 }
+
+useSection('admin/links');
 </script>
 
 <template>

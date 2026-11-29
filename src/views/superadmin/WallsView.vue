@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { wallList } from '@/data/data';
 
@@ -16,6 +17,8 @@ const fields = [
   { key: 'address', label: 'ADDRESS / 归属地', placeholder: '如 四川 成都' },
   { key: 'createTime', label: 'TIME / 时间', placeholder: 'YYYY-MM-DD HH:mm:ss' },
 ];
+
+useSection('admin/wall');
 </script>
 
 <template>

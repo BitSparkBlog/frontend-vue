@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { resumeData } from '@/data';
 const {
   personalInfo,
@@ -21,6 +22,8 @@ const skillTags = skills.map((s) => {
   }
   return { name, level };
 });
+
+useSection('site/resume');
 </script>
 
 <template>

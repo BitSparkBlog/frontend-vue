@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import {
   getMyInfoOne,
@@ -67,6 +68,8 @@ const filteredProjects = computed(() =>
 );
 
 const preview = ref<string>('');
+
+useSection('site/my');
 </script>
 
 <template>

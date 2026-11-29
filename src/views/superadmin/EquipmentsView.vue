@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { equipmentList } from '@/data/data';
 
@@ -18,6 +19,8 @@ const fields = [
   { key: 'buyTime', label: 'BUY_TIME / 购入日期', placeholder: 'YYYY-MM-DD' },
   { key: 'description', label: 'DESC / 描述', kind: 'textarea' as const, placeholder: '一句话说明…' },
 ];
+
+useSection('admin/equipments');
 </script>
 
 <template>

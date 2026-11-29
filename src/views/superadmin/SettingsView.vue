@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
@@ -70,6 +71,8 @@ function reset() {
   groups.splice(0, groups.length, ...fresh);
   show('已恢复默认配置');
 }
+
+useSection('admin/settings');
 </script>
 
 <template>

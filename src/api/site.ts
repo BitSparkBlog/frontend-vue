@@ -85,8 +85,28 @@ export interface SiteBootstrap {
   admin: AdminBootstrap;
 }
 
-export function fetchBootstrap(): Promise<SiteBootstrap> {
-  return request<SiteBootstrap>('/bootstrap');
+/** 前台 section：base/shell 全站启动加载，其余由各页面单独请求 */
+export type SiteSection =
+  | 'base' | 'shell' | 'home' | 'article' | 'cate' | 'tags' | 'tag' | 'data'
+  | 'album' | 'wall' | 'record' | 'friend' | 'sponsor' | 'footprint'
+  | 'milestone' | 'fishpond' | 'echoes' | 'equipment' | 'resume' | 'my';
+
+/** 后台 section：与 superadmin 各管理页面一一对应 */
+export type AdminSection =
+  | 'dashboard' | 'articles' | 'categories' | 'tags' | 'comments' | 'messages'
+  | 'albums' | 'links' | 'settings' | 'slides' | 'resume' | 'profile'
+  | 'records' | 'wall' | 'fishpond' | 'echoes' | 'footprints' | 'milestones'
+  | 'equipments' | 'sponsors';
+
+/** section 返回片段：admin 后台接口统一包在 admin 键下 */
+export type SectionPayload = Partial<SiteBootstrap> & { admin?: Partial<AdminBootstrap> };
+
+export function fetchSiteSection(section: SiteSection): Promise<SectionPayload> {
+  return request<SectionPayload>(`/site/${section}`);
+}
+
+export function fetchAdminSection(section: AdminSection): Promise<SectionPayload> {
+  return request<SectionPayload>(`/admin/${section}`);
 }
 
 export function saveProfileRequest(profile: Profile): Promise<Profile> {

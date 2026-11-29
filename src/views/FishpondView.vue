@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { rssList } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
@@ -24,6 +25,8 @@ function changeSource(s: string) {
   activeSource.value = s;
   loaded.value = 12;
 }
+
+useSection('site/fishpond');
 </script>
 
 <template>

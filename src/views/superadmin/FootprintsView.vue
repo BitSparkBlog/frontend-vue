@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSection } from '@/composables/useSection';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
 import { footprintList } from '@/data/data';
 
@@ -19,6 +20,8 @@ const fields = [
   { key: 'createTime', label: 'DATE / 日期', placeholder: 'YYYY-MM-DD' },
   { key: 'description', label: 'DESC / 描述', kind: 'textarea' as const, placeholder: '旅途记录…' },
 ];
+
+useSection('admin/footprints');
 </script>
 
 <template>
