@@ -104,7 +104,6 @@ onBeforeUnmount(() => {
   <div class="toc-host">
     <!-- 宽屏：与正文并列的 sticky 目录列 -->
     <aside v-if="enoughHeadings" class="toc-side" aria-label="文章目录">
-      <div class="toc-side__label" aria-hidden="true">// TOC</div>
       <nav>
         <ul class="toc-list">
           <li v-for="h in headings" :key="h.slug">
@@ -176,7 +175,7 @@ onBeforeUnmount(() => {
 /* ---------------- 宽屏目录列 ---------------- */
 .toc-side {
   position: sticky;
-  top: 60px;
+  top: 76px;
   flex: 0 0 var(--toc-width);
   width: var(--toc-width);
   align-self: flex-start;
@@ -187,15 +186,6 @@ onBeforeUnmount(() => {
 
   @media (min-width: 1280px) {
     display: block;
-  }
-
-  &__label {
-    margin-bottom: 10px;
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    color: var(--hud-sub);
   }
 }
 
@@ -209,7 +199,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: calc(100vh - 140px);
+  max-height: calc(100vh - 80px);
   overflow-y: auto;
   padding-right: 4px;
 }
