@@ -5,6 +5,8 @@ import { useRoute } from 'vue-router';
 import { cateList, getArticlesByCate } from '@/data';
 import { useConfigStore } from '@/stores/config';
 import Slide from '@/components/home/Slide.vue';
+import TheContainer from '@/components/layout/TheContainer.vue';
+import TheSidebar from '@/components/sidebar/TheSidebar.vue';
 import heroDark from '@/assets/image/hero_black.jpg';
 import heroLight from '@/assets/image/hero_white.jpg';
 import CardCard from '@/components/article/CardCard.vue';
@@ -66,47 +68,55 @@ useSection('site/cate');
       </div>
     </Slide>
 
-    <div class="container-page">
-      <div class="page-content page-content--narrow">
-        <!-- 子分类页：返回父分类 -->
-        <RouterLink v-if="parentCate" :to="`/cate/${parentCate.id}`" class="cate-back">
-          <span class="cate-back__arrow" aria-hidden="true">[&larr;]</span>
-          {{ parentCate.name }}
-        </RouterLink>
+    <TheContainer>
+      <div class="page-content">
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_320px]">
+          <!-- 主内容 -->
+          <div class="min-w-0">
+            <!-- 子分类页：返回父分类 -->
+            <RouterLink v-if="parentCate" :to="`/cate/${parentCate.id}`" class="cate-back">
+              <span class="cate-back__arrow" aria-hidden="true">[&larr;]</span>
+              {{ parentCate.name }}
+            </RouterLink>
 
-        <!-- 子分类导航 -->
-        <div v-if="cate?.children?.length" class="cate-chips">
-          <span class="cate-chips__label">
-            <span class="cate-chips__square" aria-hidden="true" />
-            SUB_CATEGORIES
-          </span>
-          <RouterLink
-            v-for="(child, i) in cate.children"
-            :key="child.id"
-            :to="`/cate/${child.id}`"
-            class="cate-chip"
-          >
-            <span class="cate-chip__no">{{ pad(i + 1) }}</span>
-            <span class="cate-chip__name">{{ child.name }}</span>
-            <span class="cate-chip__arrow" aria-hidden="true">&#8599;</span>
-          </RouterLink>
-        </div>
+            <!-- 子分类导航 -->
+            <div v-if="cate?.children?.length" class="cate-chips">
+              <span class="cate-chips__label">
+                <span class="cate-chips__square" aria-hidden="true" />
+                SUB_CATEGORIES
+              </span>
+              <RouterLink
+                v-for="(child, i) in cate.children"
+                :key="child.id"
+                :to="`/cate/${child.id}`"
+                class="cate-chip"
+              >
+                <span class="cate-chip__no">{{ pad(i + 1) }}</span>
+                <span class="cate-chip__name">{{ child.name }}</span>
+                <span class="cate-chip__arrow" aria-hidden="true">&#8599;</span>
+              </RouterLink>
+            </div>
 
-        <!-- 文章列表：复用首页同款 HUD 长条卡 -->
-        <template v-if="pagedArticles.length">
-          <div class="flex flex-col gap-3.5">
-            <CardCard
-              v-for="item in pagedArticles"
-              :key="item.id"
-              v-reveal
-              :article="item"
-            />
+            <!-- 文章列表：复用首页同款 HUD 长条卡，桌面一行两个 -->
+            <template v-if="pagedArticles.length">
+              <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                <CardCard
+                  v-for="item in pagedArticles"
+                  :key="item.id"
+                  v-reveal
+                  :article="item"
+                />
+              </div>
+              <Pagination :current="page" :total="articles.length" :page-size="PAGE_SIZE" @change="(p) => (page = p)" />
+            </template>
+            <Empty v-else text="该分类下暂无文章" />
           </div>
-          <Pagination :current="page" :total="articles.length" :page-size="PAGE_SIZE" @change="(p) => (page = p)" />
-        </template>
-        <Empty v-else text="该分类下暂无文章" />
+
+          <!-- 侧边栏：与首页一致 -->
+          <TheSidebar />
+        </div>
       </div>
-    </div>
+    </TheContainer>
   </div>
 </template>
 

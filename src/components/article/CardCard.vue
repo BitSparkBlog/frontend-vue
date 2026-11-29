@@ -43,7 +43,7 @@ const isPinned = computed(() => Number(props.article.isTop) === 1);
   flex-direction: column;
   gap: 10px;
   min-height: 118px;
-  padding: 22px 40px;
+  padding: 16px;
   border: 1px solid var(--hud-line);
   border-radius: 0;
   background-color: var(--hud-panel);
@@ -119,7 +119,6 @@ const isPinned = computed(() => Number(props.article.isTop) === 1);
 @media (max-width: 640px) {
   .post-card {
     gap: 8px;
-    padding: 18px 20px;
 
     &__title {
       font-size: 15px;
