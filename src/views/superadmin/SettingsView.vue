@@ -307,7 +307,7 @@ useSection('admin/settings');
             <input v-model="site.subtitle" class="admin-input" placeholder="一句话描述站点" />
             <span class="admin-field__hint">侧栏身份区展示，独立维护，不再由个人签名覆盖</span>
           </label>
-          <label class="admin-field admin-form-grid--full">
+          <label class="admin-field">
             <span class="admin-field__label">SITE URL / 站点地址</span>
             <input v-model="site.siteUrl" class="admin-input" placeholder="https://example.com" />
             <span class="admin-field__hint">友链页「本站信息」对外公布的站点地址</span>
