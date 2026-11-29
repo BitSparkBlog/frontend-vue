@@ -76,9 +76,8 @@ function remove(row: AdminTag) {
       </div>
 
       <div class="tag-grid">
-        <article v-for="(tag, i) in filtered" :key="tag.id" class="tag-card hud-frame">
+        <article v-for="tag in filtered" :key="tag.id" class="tag-card hud-frame">
           <div class="tag-card__top">
-            <span class="tag-card__no">[ {{ String(i + 1).padStart(2, '0') }} ]</span>
             <div class="tag-card__actions">
               <button class="admin-btn admin-btn--sm admin-btn--icon" title="编辑" @click="openEdit(tag)">
                 <AppIcon name="ri-pencil-line" :size="12" />
@@ -144,13 +143,7 @@ function remove(row: AdminTag) {
   &__top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-  }
-
-  &__no {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
-    color: var(--hud-red);
+    justify-content: flex-end;
   }
 
   &__actions {
