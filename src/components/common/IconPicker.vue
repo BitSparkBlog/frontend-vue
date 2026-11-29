@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
           <AppIcon name="search" :size="13" />
           <input
             v-model="keyword"
-            class="admin-input"
+            class="icon-picker__input"
             type="text"
             placeholder="搜索图标名…"
             aria-label="搜索图标"
@@ -215,6 +215,30 @@ onBeforeUnmount(() => {
     gap: 8px;
     padding: 8px;
     border-bottom: 1px solid var(--hud-line);
+
+    /* 面板 Teleport 到 body，不继承后台 .admin-shell 下的 .admin-input 样式 */
+    &:focus-within {
+      border-bottom-color: var(--hud-red);
+    }
+  }
+
+  &__input {
+    width: 100%;
+    min-width: 0;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--hud-text);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    outline: none;
+
+    &::placeholder {
+      color: var(--hud-sub);
+      opacity: 0.65;
+    }
   }
 
   &__scroll {
