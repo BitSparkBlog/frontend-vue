@@ -54,9 +54,9 @@ const items = cateList.slice(0, 6).map((cate) => ({
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  /* 桌面一行 6 张：容器 900px，每约 141px */
+  /* 桌面一行 6 张：容器 1200px，每约 141px */
   @media (min-width: 768px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 10px;
   }
 }

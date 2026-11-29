@@ -60,10 +60,10 @@
   }
 }
 
-/* HUD 规范 §3：版心 900px，水平留白由版心自己管 */
+/* HUD 规范 §3：版心 1600px，水平留白由版心自己管 */
 .container-page {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1600px;
   margin-inline: auto;
   padding: 1rem;
 }
