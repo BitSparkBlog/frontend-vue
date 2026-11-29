@@ -261,15 +261,7 @@ useSection('site/article');
 .article-body {
   position: relative;
   width: 100%;
-  padding: 10px;
-
-  /*
-   * 宽屏让出左侧目录轨道：ArticleTOC 的 TOC_WIDTH(220) + TOC_OFFSET(48)。
-   * 正文不再被压成半宽靠左，右侧由首页同款 TheSidebar 接管。
-   */
-  @media (min-width: 1280px) {
-    padding-left: 268px;
-  }
+  min-width: 0;
 }
 
 .article-tail {
