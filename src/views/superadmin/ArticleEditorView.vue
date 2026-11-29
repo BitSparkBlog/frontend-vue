@@ -7,11 +7,15 @@ import 'md-editor-v3/lib/style.css';
 import { useSection } from '@/composables/useSection';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
-import { aiWriteRequest, saveArticleSeoRequest, type AiWriteMode } from '@/api/site';
+import {
+  aiWriteRequest,
+  createArticleRequest,
+  updateArticleRequest,
+  type AiWriteMode,
+} from '@/api/site';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
-import { createUuid } from '@/utils';
 import { adminArticles, adminCategories, type AdminArticle, type PublishStatus } from '@/data/admin';
 
 const route = useRoute();
@@ -147,27 +151,23 @@ async function save() {
     status: form.status,
     top: form.top,
   };
-  const seo = { seoDescription: payload.seoDescription, keywords: payload.keywords };
-
   try {
     if (isNew.value) {
-      adminArticles.unshift({
-        id: createUuid(),
-        ...payload,
-        author: 'Sam',
-        views: 0,
-        likes: 0,
-        comments: 0,
-        date: new Date().toISOString().slice(0, 10),
-      });
+      const { article } = await createArticleRequest(payload);
+      adminArticles.unshift(article);
       show('文章已创建');
     } else if (target.value) {
-      await saveArticleSeoRequest(target.value.id, seo);
-      Object.assign(target.value, payload);
+      const { article } = await updateArticleRequest(target.value.id, payload);
+      const index = adminArticles.findIndex((item) => item.id === article.id);
+      if (index >= 0) {
+        adminArticles.splice(index, 1, article);
+      } else {
+        adminArticles.unshift(article);
+      }
       show('文章已更新');
     }
   } catch (error) {
-    show(error instanceof Error ? error.message : 'SEO 信息保存失败');
+    show(error instanceof Error ? error.message : '文章保存失败');
     return;
   }
   back();

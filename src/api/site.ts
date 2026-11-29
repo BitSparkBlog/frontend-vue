@@ -31,6 +31,7 @@ import type {
   AdminMessage,
   AdminSettingGroup,
   AdminTag,
+  PublishStatus,
 } from '@/data/admin';
 
 export interface SwiperItem {
@@ -212,6 +213,43 @@ export function saveArticleSeoRequest(
   return request<{ seoDescription: string; keywords: string }>(`/article/${encodeURIComponent(id)}/seo`, {
     method: 'PUT',
     body: JSON.stringify(payload),
+  });
+}
+
+export interface ArticleWritePayload {
+  title: string;
+  content: string;
+  seoDescription: string;
+  keywords: string;
+  category: string;
+  tags: string[];
+  status: PublishStatus;
+  top: boolean;
+  author?: string;
+}
+
+export function createArticleRequest(payload: ArticleWritePayload): Promise<{ article: AdminArticle }> {
+  return request<{ article: AdminArticle }>('/article', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateArticleRequest(id: string, payload: ArticleWritePayload): Promise<{ article: AdminArticle }> {
+  return request<{ article: AdminArticle }>(`/article/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteArticleRequest(id: string): Promise<{ id: string }> {
+  return request<{ id: string }>(`/article/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function setArticleTopRequest(id: string, top: boolean): Promise<{ id: string; top: boolean }> {
+  return request<{ id: string; top: boolean }>(`/article/${encodeURIComponent(id)}/top`, {
+    method: 'PUT',
+    body: JSON.stringify({ top }),
   });
 }
 

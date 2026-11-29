@@ -9,6 +9,7 @@ import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
+import { deleteArticleRequest, setArticleTopRequest } from '@/api/site';
 import { adminArticles, adminCategories, type AdminArticle, type PublishStatus } from '@/data/admin';
 
 const router = useRouter();
@@ -42,14 +43,27 @@ function openEditor(id?: string) {
   router.push(id ? { name: 'superadmin-article-edit', params: { id } } : { name: 'superadmin-article-new' });
 }
 
-function toggleTop(row: AdminArticle) {
-  row.top = !row.top;
-  show(row.top ? '已置顶' : '已取消置顶');
+async function toggleTop(row: AdminArticle) {
+  const next = !row.top;
+  try {
+    await setArticleTopRequest(row.id, next);
+    row.top = next;
+    show(next ? '已置顶' : '已取消置顶');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '置顶状态保存失败');
+  }
 }
 
-function remove(row: AdminArticle) {
-  rows.value = rows.value.filter((r) => r.id !== row.id);
-  show('文章已删除');
+async function remove(row: AdminArticle) {
+  try {
+    await deleteArticleRequest(row.id);
+    const index = adminArticles.findIndex((item) => item.id === row.id);
+    if (index >= 0) adminArticles.splice(index, 1);
+    rows.value = rows.value.filter((r) => r.id !== row.id);
+    show('文章已删除');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '文章删除失败');
+  }
 }
 
 useSection('admin/articles');
