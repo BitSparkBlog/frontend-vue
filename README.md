@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./bitspark.png" alt="BitSpark Logo" width="120" />
+<img src="./bitspark.png" alt="BitSpark Logo"/>
 
 # BitSpark
 
