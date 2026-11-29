@@ -1,13 +1,22 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
+import { computed } from 'vue';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
-import { resumeData } from '@/data';
+import { siteData } from '@/stores/siteState';
+
+/* section 数据在 onMounted 异步写入，setup 阶段读到的是空对象，必须用 computed 跟随并兜底 */
+const resume = computed(() => siteData.resumeData);
+const skills = computed(() => resume.value?.skills ?? []);
+const advantages = computed(() => resume.value?.advantages ?? []);
+const workExperience = computed(() => resume.value?.workExperience ?? []);
 
 /* 技能：把 "Vue3(95%)" 拆成可表格化字段 */
-const skillSource = resumeData.skills.map((s, i) => {
-  const m = /^(.*)\((\d+)%\)$/.exec(s);
-  return { id: i + 1, name: m?.[1] ?? s, level: m?.[2] ?? '0' };
-});
+const skillSource = computed(() =>
+  skills.value.map((s, i) => {
+    const m = /^(.*)\((\d+)%\)$/.exec(s);
+    return { id: i + 1, name: m?.[1] ?? s, level: m?.[2] ?? '0' };
+  })
+);
 const skillColumns = [
   { key: 'no', label: 'NO', width: '52px' },
   { key: 'name', label: '技能', width: '200px' },
@@ -19,7 +28,7 @@ const skillFields = [
   { key: 'level', label: 'LEVEL / 熟练度', kind: 'number' as const },
 ];
 
-const advantageSource = resumeData.advantages.map((text, i) => ({ id: i + 1, text }));
+const advantageSource = computed(() => advantages.value.map((text, i) => ({ id: i + 1, text })));
 const advantageColumns = [
   { key: 'no', label: 'NO', width: '52px' },
   { key: 'text', label: '优势描述' },
@@ -27,13 +36,15 @@ const advantageColumns = [
 ];
 const advantageFields = [{ key: 'text', label: 'TEXT / 优势', kind: 'textarea' as const, placeholder: '个人优势…' }];
 
-const workSource = resumeData.workExperience.map((w, i) => ({
-  id: i + 1,
-  company: w.company,
-  position: w.position,
-  period: w.period,
-  duties: w.responsibilities.join('；'),
-}));
+const workSource = computed(() =>
+  workExperience.value.map((w, i) => ({
+    id: i + 1,
+    company: w.company,
+    position: w.position,
+    period: w.period,
+    duties: (w.responsibilities ?? []).join('；'),
+  }))
+);
 const workColumns = [
   { key: 'no', label: 'NO', width: '52px' },
   { key: 'company', label: '公司', width: '180px' },
@@ -61,8 +72,8 @@ useSection('admin/resume');
         <p class="admin-page__desc">维护技能、优势与工作经历；个人信息请在「系统设置 - 个人资料设置」中编辑</p>
       </div>
       <div class="admin-page__stat">
-        <span>[ {{ resumeData.skills.length }} ] SKILLS</span>
-        <span>[ {{ resumeData.workExperience.length }} ] JOBS</span>
+        <span>[ {{ skills.length }} ] SKILLS</span>
+        <span>[ {{ workExperience.length }} ] JOBS</span>
       </div>
     </header>
 
