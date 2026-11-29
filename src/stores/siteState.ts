@@ -71,34 +71,42 @@ export const siteState = reactive({
   error: '',
 });
 
-/** 把接口片段并入单一数据源；数组用 splice 保持 @/data 导出的引用不变 */
+/** 单个字段并入：数组 splice / 对象递归，保持 @/data 导出的引用不变 */
+function mergeValue(group: Record<string, unknown>, key: string, value: unknown): void {
+  const current = group[key];
+  if (Array.isArray(current) && Array.isArray(value)) {
+    current.splice(0, current.length, ...value);
+    return;
+  }
+  if (current && typeof current === 'object' && value && typeof value === 'object' && !Array.isArray(value)) {
+    mergeGroup(current as Record<string, unknown>, value as Record<string, unknown>);
+    return;
+  }
+  group[key] = value;
+}
+
+function mergeGroup(group: Record<string, unknown>, value: Record<string, unknown>): void {
+  for (const [key, subValue] of Object.entries(value)) {
+    mergeValue(group, key, subValue);
+  }
+}
+
+/** 把接口片段并入单一数据源 */
 function mergeSection(data: SectionPayload): void {
   const target = siteData as unknown as Record<string, unknown>;
   for (const [key, value] of Object.entries(data)) {
-    const current = target[key];
-    if (Array.isArray(current) && Array.isArray(value)) {
-      current.splice(0, current.length, ...value);
-      continue;
-    }
-    if ((key === 'admin' || key === 'about') && current && value && typeof current === 'object' && typeof value === 'object') {
-      const currentGroup = current as Record<string, unknown>;
+    if (key === 'admin' && value && typeof value === 'object' && !Array.isArray(value)) {
+      // admin 接口统一包在 admin 键下，但其中不少键（sponsorTiers / footprintList /
+      // swiper / about ...）属于前台数据源的顶层字段。按顶层是否已声明该键决定落点，
+      // 否则数据会堆进 siteData.admin，而 @/data 导出的顶层引用一直是空数组。
+      const adminGroup = target.admin as Record<string, unknown>;
       for (const [subKey, subValue] of Object.entries(value as Record<string, unknown>)) {
-        const subCurrent = currentGroup[subKey];
-        if (Array.isArray(subCurrent) && Array.isArray(subValue)) {
-          subCurrent.splice(0, subCurrent.length, ...subValue);
-        } else if (subCurrent && typeof subCurrent === 'object' && subValue && typeof subValue === 'object' && !Array.isArray(subValue)) {
-          Object.assign(subCurrent, subValue);
-        } else {
-          currentGroup[subKey] = subValue;
-        }
+        const group = Object.prototype.hasOwnProperty.call(target, subKey) ? target : adminGroup;
+        mergeValue(group, subKey, subValue);
       }
       continue;
     }
-    if (current && typeof current === 'object' && value && typeof value === 'object' && !Array.isArray(value)) {
-      Object.assign(current, value);
-    } else {
-      target[key] = value;
-    }
+    mergeValue(target, key, value);
   }
 }
 
