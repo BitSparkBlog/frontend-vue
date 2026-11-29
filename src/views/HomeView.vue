@@ -10,7 +10,6 @@ import TheSidebar from '@/components/sidebar/TheSidebar.vue';
 import CardCard from '@/components/article/CardCard.vue';
 import CateCards from '@/components/home/CateCards.vue';
 import Pagination from '@/components/common/Pagination.vue';
-import Show from '@/components/common/Show.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import heroDark from '@/assets/image/hero_black.jpg';
@@ -134,7 +133,7 @@ useSection('site/home');
             <Pagination :current="page" :total="total" :page-size="PAGE_SIZE" @change="(p) => (page = p)" />
           </template>
 
-          <Show v-else text="还没有文章哦" />
+          <EmptyState v-else text="还没有文章哦" hint="发布第一篇文章后展示" />
 
           <!-- ===== 收尾版块：读数 → 标签 → 留言 → 友链 → 赞助 ===== -->
           <div class="mt-9 flex flex-col gap-9 md:px-0">
@@ -201,7 +200,7 @@ useSection('site/home');
                   <span class="home-wall__time">{{ w.createTime.slice(0, 10) }}</span>
                 </RouterLink>
               </div>
-              <Show v-else text="暂无留言" height="200px" />
+              <EmptyState v-else text="暂无留言" hint="去留言墙留下第一条" />
             </section>
 
             <!-- 04 友链索引：与友链页的完整卡片不同，这里做紧凑终端目录 -->
@@ -235,7 +234,7 @@ useSection('site/home');
                   </span>
                 </a>
               </div>
-              <Show v-else text="暂无友链" />
+              <EmptyState v-else text="暂无友链" hint="在后台添加友链后展示" />
 
               <RouterLink v-if="friendPeek.length" to="/friend" class="home-links__more">
                 [ 查看全部友链 / {{ pad(friendList.length) }} ]
