@@ -131,6 +131,18 @@ export function saveSiteRequest(payload: SiteConfig): Promise<SiteConfig> {
   });
 }
 
+export interface SettingsSaveResult {
+  groups: AdminSettingGroup[];
+  webConfig: WebConfig;
+}
+
+export function saveSettingsRequest(groups: AdminSettingGroup[]): Promise<SettingsSaveResult> {
+  return request<SettingsSaveResult>('/config/settings', {
+    method: 'PUT',
+    body: JSON.stringify({ groups }),
+  });
+}
+
 export interface CategoryPayload {
   name: string;
   slug: string;

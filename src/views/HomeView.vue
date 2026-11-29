@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useConfigStore } from '@/stores/config';
 import { getHomeArticles, typedWords, statis, tagList, wallList, friendList } from '@/data';
 import Slide from '@/components/home/Slide.vue';
@@ -19,16 +19,19 @@ const config = useConfigStore();
 /** Hero 背景按主题切换：深色用 hero_black.jpg，浅色用 hero_white.jpg */
 const heroImage = computed(() => (config.isDark ? heroDark : heroLight));
 
-/** 长条文字卡一行一条：统一一页 5 条 */
-const PAGE_SIZE = 5;
+/** 长条文字卡一行一条：每页条数由后台「显示设置」驱动 */
+const PAGE_SIZE = computed(() => Math.max(1, config.pageSize || 5));
 
 const page = ref(1);
+watch(PAGE_SIZE, () => (page.value = 1));
+
 const allArticles = getHomeArticles();
 const total = computed(() => allArticles.length);
 
 const pagedArticles = computed(() => {
-  const start = (page.value - 1) * PAGE_SIZE;
-  return allArticles.slice(start, start + PAGE_SIZE);
+  const size = PAGE_SIZE.value;
+  const start = (page.value - 1) * size;
+  return allArticles.slice(start, start + size);
 });
 
 /** 数据读数条：方括号终端读数，收尾用 */

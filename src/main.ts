@@ -4,7 +4,7 @@ import App from './App.vue';
 import router from './router';
 import { revealDirective } from './directives/reveal';
 import { useConfigStore } from './stores/config';
-import { loadBase } from './stores/siteState';
+import { loadBase, siteData } from './stores/siteState';
 import AppIcon from './components/common/AppIcon.vue';
 
 import 'remixicon/fonts/remixicon.css';
@@ -30,5 +30,8 @@ config.applyTheme();
 // 启动只加载全站公共数据；各页面挂载时单独请求自己的 section
 // 接口不可用或返回空时保持空状态，不使用虚拟数据兜底
 await loadBase();
+
+// 后端「显示设置」作为首次访问默认值；用户本地已切换的偏好保持优先
+config.applyServerDefaults(siteData.theme);
 
 app.mount('#app');

@@ -4,6 +4,7 @@ import { reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
+import { useConfigStore } from '@/stores/config';
 import { adminSettings } from '@/data/admin';
 import type { AdminSettingGroup } from '@/data/admin';
 import { siteData, applyProfile } from '@/stores/siteState';
@@ -13,11 +14,13 @@ import {
   saveBrandRequest,
   uploadBrandRequest,
   saveSiteRequest,
+  saveSettingsRequest,
 } from '@/api/site';
 import type { BrandConfig, BrandField, SiteConfig } from '@/api/site';
 import type { Profile } from '@/types';
 
 const { show } = useAdminToast();
+const config = useConfigStore();
 const groups = reactive<AdminSettingGroup[]>(JSON.parse(JSON.stringify(adminSettings)));
 
 /* 个人资料：统一数据源 profile，保存后同步前台各展示位 */
@@ -178,8 +181,33 @@ async function saveSite() {
   }
 }
 
-function save() {
-  show('显示 / 互动 / 页脚配置暂为本地模拟');
+const savingGroups = ref(false);
+
+async function save() {
+  savingGroups.value = true;
+  try {
+    const result = await saveSettingsRequest(JSON.parse(JSON.stringify(groups)));
+    groups.splice(0, groups.length, ...result.groups);
+    siteData.admin.adminSettings.splice(0, siteData.admin.adminSettings.length, ...result.groups);
+    // 页脚三项写在 web_config 里，同步回单一数据源供前台读取
+    Object.assign(siteData.webConfig, result.webConfig);
+    // 显示设置立即生效
+    const display = result.groups.find((group) => group.key === 'display');
+    if (display) {
+      const values = Object.fromEntries(display.items.map((item) => [item.key, item.value]));
+      config.applySiteSettings({
+        dark: values.dark as boolean,
+        themeTransition: values.themeTransition as boolean,
+        fullImage: values.fullImage as boolean,
+        pageSize: values.pageSize as number,
+      });
+    }
+    show('显示 / 互动 / 页脚配置已保存');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '配置保存失败');
+  } finally {
+    savingGroups.value = false;
+  }
 }
 
 function reset() {
@@ -410,10 +438,10 @@ useSection('admin/settings');
     </div>
 
     <footer class="settings-save">
-      <span class="settings-save__note">// CHANGES ARE LOCAL ONLY UNTIL API IS CONNECTED</span>
+      <span class="settings-save__note">// DISPLAY / INTERACTION / FOOTER · 写入数据库</span>
       <button class="admin-btn" @click="reset">恢复默认</button>
-      <button class="admin-btn admin-btn--primary" @click="save">
-        <AppIcon name="ri-check-line" :size="13" /> [ 保存配置 ]
+      <button class="admin-btn admin-btn--primary" :disabled="savingGroups" @click="save">
+        <AppIcon name="ri-check-line" :size="13" /> [ {{ savingGroups ? '保存中' : '保存配置' }} ]
       </button>
     </footer>
   </div>
