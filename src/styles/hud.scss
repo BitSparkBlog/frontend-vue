@@ -42,6 +42,15 @@
   --hud-typed-color: #1a1d24;
   --hud-hero-shadow: 0 1px 4px rgb(255 255 255 / 80%);
 
+  /* 媒体遮罩表面（轮播=Banner 图+实色暗罩）：恒定暗底上的前景，
+     不随页面主题翻转。深字/灰字压在暗罩上会糊，故单独给一组浅色 token。
+     浅色模式图片偏亮，暗罩相应加深到 52% 保证白字对比。 */
+  --hud-on-media: #ffffff;
+  --hud-on-media-sub: #d8dbe2;
+  --hud-on-media-red: #ff5964;
+  --hud-media-scrim: rgb(0 0 0 / 52%);
+  --hud-media-fallback: #26282d;
+
   /* §2 字体栈：沿用苹方（PingFang） */
   --hud-font: 'PingFang', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 
@@ -81,6 +90,9 @@
   --hud-starry-color: #ffffff;
   --hud-typed-color: #fff;
   --hud-hero-shadow: 0 3px 5px #1c1f21;
+  /* 深色底图片本身偏暗，暗罩维持 42% 即可；前景色沿用同一组浅色 token */
+  --hud-media-scrim: rgb(0 0 0 / 42%);
+  --hud-media-fallback: #1e222b;
 }
 
 /* 硬边：Tailwind 容器类圆角归零；保留 rounded-full（头像/状态点）与 Hero */

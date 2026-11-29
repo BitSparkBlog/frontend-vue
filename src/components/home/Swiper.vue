@@ -135,17 +135,18 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
     position: relative;
     flex: 0 0 100%;
     height: 100%;
-    background-color: var(--hud-panel-2);
+    background-color: var(--hud-media-fallback);
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
 
-    /* 图片上压一层实色暗罩，保证 HUD 文字可读；不用渐变 */
+    /* 图片上压一层实色暗罩，保证 HUD 文字可读；不用渐变。
+       暗罩深度按主题微调（浅色模式图片偏亮需更深），前景走 on-media token。 */
     &::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.42);
+      background: var(--hud-media-scrim);
     }
   }
 
@@ -163,7 +164,7 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.12em;
-    color: var(--hud-red);
+    color: var(--hud-on-media-red);
   }
 
   &__title {
@@ -171,7 +172,7 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
     font-size: 22px;
     font-weight: 700;
     line-height: 1.3;
-    color: var(--hud-white);
+    color: var(--hud-on-media);
     text-overflow: ellipsis;
     white-space: nowrap;
 
@@ -186,7 +187,7 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
     gap: 16px;
     margin-top: 14px;
     font-size: 11px;
-    color: var(--hud-sub);
+    color: var(--hud-on-media-sub);
   }
 
   &__stat {
@@ -230,7 +231,7 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.08em;
-    color: var(--hud-red);
+    color: var(--hud-on-media-red);
     white-space: nowrap;
   }
 }
