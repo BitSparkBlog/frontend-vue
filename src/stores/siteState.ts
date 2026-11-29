@@ -187,16 +187,25 @@ export function applyProfile(profile: SiteBootstrap['profile']): void {
     infoOne.signature = profile.signature;
     infoOne.tags = profile.tags;
   }
-  const personal = (siteData.resumeData as unknown as Record<string, unknown>).personalInfo as Record<string, unknown> | undefined;
-  if (personal && profile.title !== undefined) {
-    personal.title = profile.title;
-    personal.name = profile.name;
-    personal.age = profile.age;
-    personal.location = profile.location;
-    personal.avatar = profile.avatar;
-    const contact = personal.contact as Record<string, unknown>;
-    contact.email = profile.email;
-    contact.github = profile.github;
-    contact.phone = profile.phone;
+  // 与后端 profileData 的兜底规则一致：personalInfo 缺失时也要从个人资料生成，
+  // 否则保存个人资料后 /resume 的 hero 仍为空。
+  const resume = siteData.resumeData as unknown as Record<string, unknown>;
+  if (!resume.personalInfo || typeof resume.personalInfo !== 'object') {
+    resume.personalInfo = {};
+  }
+  const personal = resume.personalInfo as Record<string, unknown>;
+  if (!personal.contact || typeof personal.contact !== 'object') {
+    personal.contact = {};
+  }
+  const contact = personal.contact as Record<string, unknown>;
+  for (const key of ['title', 'name', 'age', 'location', 'avatar']) {
+    if (profile[key as keyof typeof profile] !== undefined && (personal[key] ?? '') === '') {
+      personal[key] = profile[key as keyof typeof profile];
+    }
+  }
+  for (const key of ['email', 'github', 'phone'] as const) {
+    if (profile[key] !== undefined && (contact[key] ?? '') === '') {
+      contact[key] = profile[key];
+    }
   }
 }

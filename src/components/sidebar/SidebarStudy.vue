@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import { getTechnologyList } from '@/data';
 import Panel from '../common/Panel.vue';
 import EmptyState from '../common/EmptyState.vue';
-/* 一行 7 个，取 14 个正好排成 7×2；保持响应式，后台保存后立即生效 */
-const items = computed(() => getTechnologyList().slice(0, 14));
+/* 显示全部技术栈；7 列网格自动换行，后台保存后立即生效 */
+const items = computed(() => getTechnologyList());
 </script>
 
 <template>
@@ -20,7 +20,7 @@ const items = computed(() => getTechnologyList().slice(0, 14));
 
 <style scoped lang="scss">
 .study-cloud {
-  /* 7 列定宽网格：14 个图标正好 7×2 */
+  /* 7 列定宽网格，超出自动换行 */
   display: grid;
   grid-template-columns: repeat(7, 32px);
   justify-content: center;

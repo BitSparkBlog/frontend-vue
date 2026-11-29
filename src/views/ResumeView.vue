@@ -37,6 +37,7 @@ const education = computed<Resume['education']>(() =>
 const hasResume = computed(
   () =>
     Boolean(personalInfo.value.name) ||
+    Boolean(education.value.school) ||
     advantages.value.length > 0 ||
     projects.value.length > 0 ||
     workExperience.value.length > 0
@@ -88,13 +89,13 @@ useSection('site/resume');
             </div>
 
             <div class="resume-hero__contact">
-              <a :href="`tel:${personalInfo.contact.phone}`">
+              <a v-if="personalInfo.contact.phone" :href="`tel:${personalInfo.contact.phone}`">
                 <AppIcon name="phone" size="14px" />{{ personalInfo.contact.phone }}
               </a>
-              <a :href="`mailto:${personalInfo.contact.email}`">
+              <a v-if="personalInfo.contact.email" :href="`mailto:${personalInfo.contact.email}`">
                 <AppIcon name="envelope" size="14px" />{{ personalInfo.contact.email }}
               </a>
-              <a :href="personalInfo.contact.github" target="_blank" rel="noopener noreferrer">
+              <a v-if="personalInfo.contact.github" :href="personalInfo.contact.github" target="_blank" rel="noopener noreferrer">
                 <AppIcon name="github" type="brand" size="14px" />GitHub
               </a>
             </div>
@@ -129,6 +130,7 @@ useSection('site/resume');
             <div class="resume-panel__sub">
               <h4>{{ education.school }}</h4>
               <p>{{ education.major }} | {{ education.degree }}</p>
+              <p v-if="education.period" class="tag-period">{{ education.period }}</p>
             </div>
             <ul class="resume-list">
               <li v-for="(item, i) in education.achievements" :key="i">{{ item }}</li>
