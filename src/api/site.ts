@@ -116,6 +116,21 @@ export function saveProfileRequest(profile: Profile): Promise<Profile> {
   });
 }
 
+export interface SiteConfig {
+  title: string;
+  subtitle: string;
+  seoDescription: string;
+  keywords: string;
+  icp: string;
+}
+
+export function saveSiteRequest(payload: SiteConfig): Promise<SiteConfig> {
+  return request<SiteConfig>('/config/site', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
 export interface CategoryPayload {
   name: string;
   slug: string;

@@ -335,6 +335,10 @@ export interface WebConfig {
   name: string;
   title: string;
   subtitle: string;
+  /** SEO 描述，写入 meta[name="description"] */
+  seoDescription: string;
+  /** SEO 关键词，写入 meta[name="keywords"] */
+  keywords: string;
   logo: string;
   logoDark: string;
   /** 站点 favicon，空值时沿用 index.html 的默认 /favicon.ico */

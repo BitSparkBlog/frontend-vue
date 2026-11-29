@@ -140,7 +140,6 @@ export function applyProfile(profile: SiteBootstrap['profile']): void {
   for (const key of ['name', 'avatar', 'role', 'location', 'email', 'bio']) {
     if (source[key] !== undefined) web[key] = source[key];
   }
-  if (profile.signature !== undefined) web.subtitle = profile.signature;
 
   const infoOne = siteData.about.infoOne as Record<string, unknown> | undefined;
   if (infoOne) {

@@ -12,8 +12,9 @@ import {
   uploadAvatarRequest,
   saveBrandRequest,
   uploadBrandRequest,
+  saveSiteRequest,
 } from '@/api/site';
-import type { BrandConfig, BrandField } from '@/api/site';
+import type { BrandConfig, BrandField, SiteConfig } from '@/api/site';
 import type { Profile } from '@/types';
 
 const { show } = useAdminToast();
@@ -140,8 +141,45 @@ async function saveBrand() {
   }
 }
 
+/* 网站设置：标题 / 副标题 / SEO 描述 / 关键词 / ICP，写入 web_config */
+const site = reactive<SiteConfig>({
+  title: siteData.webConfig.title ?? '',
+  subtitle: siteData.webConfig.subtitle ?? '',
+  seoDescription: siteData.webConfig.seoDescription ?? '',
+  keywords: siteData.webConfig.keywords ?? '',
+  icp: siteData.webConfig.beian?.[0]?.label ?? '',
+});
+const savingSite = ref(false);
+
+function resetSite() {
+  site.title = siteData.webConfig.title ?? '';
+  site.subtitle = siteData.webConfig.subtitle ?? '';
+  site.seoDescription = siteData.webConfig.seoDescription ?? '';
+  site.keywords = siteData.webConfig.keywords ?? '';
+  site.icp = siteData.webConfig.beian?.[0]?.label ?? '';
+  show('网站设置已还原');
+}
+
+async function saveSite() {
+  savingSite.value = true;
+  try {
+    const saved = await saveSiteRequest({ ...site });
+    Object.assign(siteData.webConfig, saved);
+    // icp 是 beian[0].label 的映射，同步回站点数据供页脚读取
+    if (siteData.webConfig.beian?.[0]) {
+      siteData.webConfig.beian[0].label = saved.icp;
+    }
+    Object.assign(site, saved);
+    show('网站设置已保存');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '网站设置保存失败');
+  } finally {
+    savingSite.value = false;
+  }
+}
+
 function save() {
-  show('配置已保存（本地模拟）');
+  show('显示 / 互动 / 页脚配置暂为本地模拟');
 }
 
 function reset() {
@@ -166,6 +204,43 @@ useSection('admin/settings');
         <span>[ {{ groups.reduce((s, g) => s + g.items.length, 0) }} ] FIELDS</span>
       </div>
     </header>
+
+    <AdminPanel title="网站设置" en="SITE" code="// BASIC & SEO">
+      <form class="settings-profile" @submit.prevent="saveSite">
+        <div class="admin-form-grid">
+          <label class="admin-field">
+            <span class="admin-field__label">TITLE / 站点标题</span>
+            <input v-model="site.title" class="admin-input" placeholder="浏览器标签与站点标识" />
+            <span class="admin-field__hint">写入页面 title 与站点标识</span>
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">SUBTITLE / 副标题</span>
+            <input v-model="site.subtitle" class="admin-input" placeholder="一句话描述站点" />
+            <span class="admin-field__hint">侧栏身份区展示，独立维护，不再由个人签名覆盖</span>
+          </label>
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">SEO DESCRIPTION / SEO 描述</span>
+            <textarea v-model="site.seoDescription" class="admin-textarea" placeholder="用于搜索引擎结果摘要" />
+            <span class="admin-field__hint">写入 meta[name="description"]</span>
+          </label>
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">KEYWORDS / 关键词</span>
+            <input v-model="site.keywords" class="admin-input" placeholder="多个关键词用英文逗号分隔" />
+            <span class="admin-field__hint">写入 meta[name="keywords"]</span>
+          </label>
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">ICP / 备案号</span>
+            <input v-model="site.icp" class="admin-input" placeholder="如：豫ICP备2025137014号" />
+          </label>
+        </div>
+        <div class="settings-profile__foot">
+          <button class="admin-btn" type="button" @click="resetSite">还原</button>
+          <button class="admin-btn admin-btn--primary" type="submit" :disabled="savingSite">
+            <AppIcon name="ri-save-line" :size="13" /> [ {{ savingSite ? '保存中' : '保存网站设置' }} ]
+          </button>
+        </div>
+      </form>
+    </AdminPanel>
 
     <AdminPanel title="个人资料设置" en="PROFILE" code="// UNIFIED SOURCE">
       <form class="settings-profile" @submit.prevent="saveProfile">

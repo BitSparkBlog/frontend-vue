@@ -18,7 +18,7 @@ const route = useRoute();
 const standalone = computed(() => Boolean(route.meta.standalone));
 const { visible, progress, status, title, start, done } = usePageLoader();
 
-/* favicon 由系统设置驱动：保存后立即更新标签页图标，清空则恢复默认 */
+/* 站点标识由网站设置驱动：favicon / 标题 / SEO 描述与关键词实时同步 */
 watch(
   () => siteData.webConfig.favicon,
   (url) => {
@@ -29,6 +29,34 @@ watch(
       document.head.appendChild(link);
     }
     link.href = url || '/favicon.ico';
+  },
+  { immediate: true }
+);
+
+function upsertMeta(name: string, content: string) {
+  let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = name;
+    document.head.appendChild(meta);
+  }
+  meta.content = content;
+}
+
+watch(
+  () => [
+    siteData.webConfig.seoDescription,
+    siteData.webConfig.keywords,
+    siteData.webConfig.title,
+    route.meta.title,
+  ],
+  () => {
+    const description = siteData.webConfig.seoDescription || '';
+    const keywords = siteData.webConfig.keywords || '';
+    upsertMeta('description', description);
+    upsertMeta('keywords', keywords);
+    const section = (route.meta.title as string) || '';
+    document.title = [section, siteData.webConfig.title || ''].filter(Boolean).join(' · ') || 'BitSpark';
   },
   { immediate: true }
 );
