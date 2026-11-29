@@ -136,7 +136,7 @@ function remove(row: AdminCategory) {
     <AdminModal v-model="dialogOpen" :title="editingId ? '编辑分类' : '新建分类'" en="CATEGORY_EDITOR">
       <div class="admin-form-grid">
         <label class="admin-field">
-          <span class="admin-field__label">NAME / 分类名称 *</span>
+          <span class="admin-field__label">NAME / 分类名称 <em>*</em></span>
           <input v-model="form.name" class="admin-input" placeholder="分类名称" />
         </label>
         <label class="admin-field">

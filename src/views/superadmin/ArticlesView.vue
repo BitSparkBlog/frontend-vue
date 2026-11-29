@@ -190,7 +190,7 @@ function remove(row: AdminArticle) {
     <AdminModal v-model="dialogOpen" :title="editingId ? '编辑文章' : '新建文章'" en="ARTICLE_EDITOR">
       <div class="admin-form-grid">
         <label class="admin-field admin-form-grid--full">
-          <span class="admin-field__label">TITLE / 文章标题 *</span>
+          <span class="admin-field__label">TITLE / 文章标题 <em>*</em></span>
           <input v-model="form.title" class="admin-input" placeholder="输入文章标题" />
         </label>
         <label class="admin-field">
@@ -208,8 +208,9 @@ function remove(row: AdminArticle) {
           </select>
         </label>
         <label class="admin-field admin-form-grid--full">
-          <span class="admin-field__label">TAGS / 标签（顿号或逗号分隔）</span>
+          <span class="admin-field__label">TAGS / 标签</span>
           <input v-model="form.tags" class="admin-input" placeholder="Vue3、工程化" />
+          <span class="admin-field__hint">顿号或逗号分隔，保存时自动拆分</span>
         </label>
         <label class="admin-field admin-form-grid--full admin-check">
           <input v-model="form.top" type="checkbox" />

@@ -154,7 +154,7 @@ function remove(row: AdminLink) {
     <AdminModal v-model="dialogOpen" :title="editingId ? '编辑友链' : '添加友链'" en="LINK_EDITOR">
       <div class="admin-form-grid">
         <label class="admin-field">
-          <span class="admin-field__label">NAME / 站点名称 *</span>
+          <span class="admin-field__label">NAME / 站点名称 <em>*</em></span>
           <input v-model="form.name" class="admin-input" placeholder="站点名称" />
         </label>
         <label class="admin-field">
@@ -166,7 +166,7 @@ function remove(row: AdminLink) {
           </select>
         </label>
         <label class="admin-field admin-form-grid--full">
-          <span class="admin-field__label">URL / 网址 *</span>
+          <span class="admin-field__label">URL / 网址 <em>*</em></span>
           <input v-model="form.url" class="admin-input" placeholder="https://" />
         </label>
         <label class="admin-field admin-form-grid--full">

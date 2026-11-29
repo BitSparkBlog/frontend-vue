@@ -103,7 +103,7 @@ function remove(row: AdminTag) {
     <AdminModal v-model="dialogOpen" :title="editingId ? '编辑标签' : '新建标签'" en="TAG_EDITOR">
       <div class="admin-form-grid">
         <label class="admin-field">
-          <span class="admin-field__label">NAME / 标签名称 *</span>
+          <span class="admin-field__label">NAME / 标签名称 <em>*</em></span>
           <input v-model="form.name" class="admin-input" placeholder="标签名称" />
         </label>
         <label class="admin-field">
