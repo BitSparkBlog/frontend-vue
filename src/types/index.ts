@@ -335,6 +335,8 @@ export interface WebConfig {
   name: string;
   title: string;
   subtitle: string;
+  /** 站点地址，友链交换用的本站信息 */
+  siteUrl: string;
   /** SEO 描述，写入 meta[name="description"] */
   seoDescription: string;
   /** SEO 关键词，写入 meta[name="keywords"] */

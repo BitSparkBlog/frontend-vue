@@ -119,6 +119,7 @@ export function saveProfileRequest(profile: Profile): Promise<Profile> {
 export interface SiteConfig {
   title: string;
   subtitle: string;
+  siteUrl: string;
   seoDescription: string;
   keywords: string;
   icp: string;

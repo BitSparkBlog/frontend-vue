@@ -7,12 +7,21 @@ import { copyText } from '@/utils';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/* ---------------- 站点信息复制 ---------------- */
+/* ---------------- 站点信息复制：全部来自后台「网站设置 / 品牌标识」 ---------------- */
+const absoluteUrl = (value: string) => {
+  if (!value) return '';
+  try {
+    return new URL(value, window.location.origin).href;
+  } catch {
+    return value;
+  }
+};
+
 const siteInfo = computed(() => [
-  { label: '站点名称', en: 'SITE_NAME', value: webConfig.name },
-  { label: '站点描述', en: 'SITE_DESC', value: webConfig.subtitle },
-  { label: '站点地址', en: 'SITE_URL', value: 'https://bitspark.dev' },
-  { label: '头像地址', en: 'AVATAR_URL', value: webConfig.avatar },
+  { label: '站点名称', en: 'SITE_NAME', value: webConfig.title || '' },
+  { label: '站点描述', en: 'SITE_DESC', value: webConfig.subtitle || '' },
+  { label: '站点地址', en: 'SITE_URL', value: webConfig.siteUrl || '' },
+  { label: '头像地址', en: 'AVATAR_URL', value: absoluteUrl(webConfig.avatar || '') },
 ]);
 
 const copiedIndex = ref(-1);
