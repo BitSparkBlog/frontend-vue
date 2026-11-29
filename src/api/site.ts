@@ -259,6 +259,7 @@ export function setArticleTopRequest(id: string, top: boolean): Promise<{ id: st
 export interface CategoryPayload {
   name: string;
   slug: string;
+  icon: string;
   desc: string;
   status: 'active' | 'hidden';
 }

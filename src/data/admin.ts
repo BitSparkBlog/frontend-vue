@@ -25,6 +25,7 @@ export interface AdminCategory {
   id: string;
   name: string;
   slug: string;
+  icon: string;
   desc: string;
   count: number;
   status: 'active' | 'hidden';

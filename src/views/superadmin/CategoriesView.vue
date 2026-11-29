@@ -5,6 +5,7 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
+import IconPicker from '@/components/common/IconPicker.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { adminCategories, type AdminCategory } from '@/data/admin';
 import { createCategoryRequest, deleteCategoryRequest, updateCategoryRequest, type CategoryPayload } from '@/api/site';
@@ -17,24 +18,29 @@ const filtered = computed(() => rows.filter((r) => !keyword.value || r.name.incl
 const dialogOpen = ref(false);
 const editingId = ref<string | null>(null);
 const saving = ref(false);
-const form = reactive({ name: '', slug: '', desc: '', status: 'active' as 'active' | 'hidden' });
+const form = reactive({
+  name: '', slug: '', icon: '', desc: '', status: 'active' as 'active' | 'hidden',
+});
 
 function openCreate() {
   editingId.value = null;
-  Object.assign(form, { name: '', slug: '', desc: '', status: 'active' });
+  Object.assign(form, { name: '', slug: '', icon: '', desc: '', status: 'active' });
   dialogOpen.value = true;
 }
 
 function openEdit(row: AdminCategory) {
   editingId.value = row.id;
-  Object.assign(form, { name: row.name, slug: row.slug, desc: row.desc, status: row.status });
+  Object.assign(form, {
+    name: row.name, slug: row.slug, icon: row.icon ?? '', desc: row.desc, status: row.status,
+  });
   dialogOpen.value = true;
 }
 
-function payloadOf(data: Pick<AdminCategory, 'name' | 'slug' | 'desc' | 'status'>): CategoryPayload {
+function payloadOf(data: Pick<AdminCategory, 'name' | 'slug' | 'icon' | 'desc' | 'status'>): CategoryPayload {
   return {
     name: data.name.trim(),
     slug: data.slug.trim() || data.name.trim().toLowerCase(),
+    icon: (data.icon ?? '').trim(),
     desc: data.desc.trim(),
     status: data.status,
   };
@@ -138,7 +144,10 @@ useSection('admin/categories');
           <span class="admin-num">{{ String(rows.indexOf(row as AdminCategory) + 1).padStart(2, '0') }}</span>
         </template>
         <template #cell-name="{ row }">
-          <span class="admin-truncate" style="font-weight: 600">{{ (row as AdminCategory).name }}</span>
+          <span class="cate-name">
+            <AppIcon v-if="(row as AdminCategory).icon" :name="(row as AdminCategory).icon" :size="14" />
+            <span class="admin-truncate" style="font-weight: 600">{{ (row as AdminCategory).name }}</span>
+          </span>
         </template>
         <template #cell-slug="{ row }">
           <span class="admin-mono">/{{ (row as AdminCategory).slug }}</span>
@@ -180,6 +189,10 @@ useSection('admin/categories');
           <span class="admin-field__label">SLUG / 别名</span>
           <input v-model="form.slug" class="admin-input" placeholder="留空自动生成" />
         </label>
+        <div class="admin-field admin-form-grid--full">
+          <span class="admin-field__label">ICON / 分类图标</span>
+          <IconPicker v-model="form.icon" aria-label="选择分类图标" />
+        </div>
         <label class="admin-field admin-form-grid--full">
           <span class="admin-field__label">DESC / 描述</span>
           <input v-model="form.desc" class="admin-input" placeholder="一句话描述" />
@@ -206,5 +219,12 @@ useSection('admin/categories');
 .row-actions {
   display: flex;
   gap: 4px;
+}
+
+.cate-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
 }
 </style>

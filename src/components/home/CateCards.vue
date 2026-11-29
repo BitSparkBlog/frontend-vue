@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { cateList } from '@/data';
+import AppIcon from '@/components/common/AppIcon.vue';
 
 /**
  * 分类卡片 —— 首页「最新文章」上方的一排入口卡。
- * 参考图：网格底 + 四角红色 L 角标 + 左上尖括号 + 标题/副标题/篇数。
+ * 参考图：网格底 + 四角红色 L 角标 + 左上图标栏 + 标题/副标题/篇数。
  * 取前 6 个分类：桌面一行 6 张正好铺满，移动端退化为两列。
  * HUD 规范：无圆角、无阴影；明暗两套配色走 --hud-* token。
  */
-const items = cateList.slice(0, 6).map((cate) => ({
+// 用 computed 跟随异步站点数据；后台改分类图标后无需刷新即可生效
+const items = computed(() => cateList.slice(0, 6).map((cate) => ({
   ...cate,
   description: cate.description ?? '',
-}));
+})));
 </script>
 
 <template>
@@ -26,8 +29,15 @@ const items = cateList.slice(0, 6).map((cate) => ({
       <span class="cate-card__corner cate-card__corner--tl" aria-hidden="true" />
       <span class="cate-card__corner cate-card__corner--br" aria-hidden="true" />
 
-      <!-- 左侧图标栏 -->
-      <span class="cate-card__bracket" aria-hidden="true">&lt;&nbsp;&gt;</span>
+      <!-- 左侧图标栏：后台配置了图标则显示，未配置时回退尖括号 -->
+      <AppIcon
+        v-if="item.icon"
+        :name="item.icon"
+        :size="18"
+        class="cate-card__icon"
+        aria-hidden="true"
+      />
+      <span v-else class="cate-card__bracket" aria-hidden="true">&lt;&nbsp;&gt;</span>
 
       <!-- 右侧文字栏 -->
       <span class="cate-card__body">
@@ -90,7 +100,8 @@ const items = cateList.slice(0, 6).map((cate) => ({
       opacity: 1;
     }
 
-    .cate-card__bracket {
+    .cate-card__bracket,
+    .cate-card__icon {
       color: var(--hud-red);
     }
 
@@ -123,7 +134,20 @@ const items = cateList.slice(0, 6).map((cate) => ({
     }
   }
 
-  /* 左侧尖括号 < > 图标栏 */
+  /* 左侧分类图标：与尖括号共用图标栏尺寸，走 HUD 线性风格 */
+  &__icon {
+    position: relative;
+    z-index: 1;
+    display: block;
+    flex: 0 0 auto;
+    padding-top: 1px;
+    font-size: 18px;
+    line-height: 1.2;
+    color: var(--hud-sub);
+    transition: color 0.2s ease;
+  }
+
+  /* 左侧尖括号 < > 图标栏（未配置图标时的回退） */
   &__bracket {
     position: relative;
     z-index: 1;
