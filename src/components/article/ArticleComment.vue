@@ -406,12 +406,9 @@ function reply(comment: Comment) {
   /* 头像位统一方形槽，头像本身保留圆形（语义允许） */
   &__avatar-wrap {
     flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     width: 46px;
     height: 46px;
-    border: 1px solid var(--hud-line-2);
+    border: 1px solid var(--hud-red);
     background-color: var(--hud-panel-2);
   }
 
@@ -482,9 +479,8 @@ function reply(comment: Comment) {
 }
 
 .comment-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
