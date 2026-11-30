@@ -1,47 +1,123 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import type { Article } from '@/types';
 import { articleList } from '@/data';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 /**
  * ArticleRandom —— 随机推荐
  * HUD 取景框：hud-frame 网格底 + 四角角标，图片嵌在内缩框里，
  * 顶部编号/分类、底部标题/读数全部走终端语言，明暗主题通用。
  */
-function pickRandom(size: number) {
-  const copy = [...articleList];
-  const result = [];
-  while (result.length < size && copy.length) {
-    result.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+const props = defineProps<{ currentId?: string }>();
+
+const PAGE_SIZE = 8;
+const GAP = 14;
+
+const scroller = ref<HTMLElement | null>(null);
+const cards = ref<Article[]>([]);
+const activeIndex = ref(0);
+
+const pad = (value: number, len = 2) => String(value).padStart(len, '0');
+const shortDate = (value?: string) => value?.slice(0, 10) || 'NO DATE';
+const reads = (value?: number) => (value ? pad(value, 3) : '---');
+
+function shuffle() {
+  const pool = articleList.filter((item) => String(item.id) !== String(props.currentId ?? ''));
+
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return result;
+
+  cards.value = pool.slice(0, PAGE_SIZE);
+  activeIndex.value = 0;
+  nextTick(() => {
+    if (scroller.value) scroller.value.scrollLeft = 0;
+  });
 }
 
-const list = ref(pickRandom(8));
-const pad = (n: number, len = 2) => String(n).padStart(len, '0');
-const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
+/* 文章列表异步到达后重抽，避免初始化时取到空数组 */
+const articleIds = computed(() => articleList.map((item) => item.id).join('|'));
+watch([articleIds, () => props.currentId], shuffle, { immediate: true });
+
+function scrollStep() {
+  const card = scroller.value?.querySelector<HTMLElement>('.random__card');
+  return card ? card.offsetWidth + GAP : 0;
+}
+
+function move(direction: -1 | 1) {
+  const element = scroller.value;
+  const step = scrollStep();
+  if (!element || !step) return;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  element.scrollBy({ left: direction * step, behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+
+function onScroll() {
+  const element = scroller.value;
+  const step = scrollStep();
+  if (!element || !step) return;
+
+  activeIndex.value = Math.min(
+    cards.value.length - 1,
+    Math.max(0, Math.round(element.scrollLeft / step)),
+  );
+}
+
+const progress = computed(() =>
+  cards.value.length ? (activeIndex.value + 1) / cards.value.length : 0,
+);
 </script>
 
 <template>
-  <section v-if="list.length" class="random">
+  <section v-if="cards.length" class="random" aria-labelledby="random-heading">
     <header class="random__head">
       <span class="random__square" aria-hidden="true" />
-      <h3 class="random__title">随机推荐</h3>
+      <h3 id="random-heading" class="random__title">随机推荐</h3>
       <span class="random__en">// RANDOM</span>
-      <span class="random__count">[ {{ pad(list.length) }} ]</span>
+      <button
+        class="random__shuffle"
+        type="button"
+        title="换一批推荐"
+        aria-label="换一批随机推荐"
+        @click="shuffle"
+      >
+        <AppIcon name="ri-shuffle-line" :size="13" />
+        <span>RESHUFFLE</span>
+      </button>
+      <span class="random__count">[ {{ pad(cards.length) }} ]</span>
     </header>
 
-    <div class="random__scroller hide_sliding">
+    <div
+      ref="scroller"
+      class="random__scroller hide_sliding"
+      role="region"
+      aria-label="随机推荐文章"
+      tabindex="0"
+      @scroll.passive="onScroll"
+    >
       <div class="random__track">
         <RouterLink
-          v-for="(item, i) in list"
+          v-for="(item, i) in cards"
           :key="item.id"
           :to="`/article/${item.id}`"
           class="random__card hud-frame"
-          :aria-label="item.title"
+          :aria-label="`阅读文章：${item.title}`"
         >
-          <div class="random__media">
-            <img v-if="item.cover" :src="item.cover" :alt="item.title" loading="lazy" class="random__img" />
-            <div v-else class="random__placeholder" />
+          <div class="random__media" :class="{ 'random__media--plain': !item.cover }">
+            <img
+              v-if="item.cover"
+              :src="item.cover"
+              :alt="item.title"
+              loading="lazy"
+              class="random__img"
+            />
+            <template v-else>
+              <span class="random__ghost" aria-hidden="true">{{ pad(i + 1) }}</span>
+              <span class="random__signal" aria-hidden="true">NO COVER // TEXT ONLY</span>
+            </template>
             <span class="random__veil" aria-hidden="true" />
             <span class="random__scan" aria-hidden="true" />
 
@@ -51,7 +127,7 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
             <div class="random__foot">
               <h4 class="random__caption">{{ item.title }}</h4>
               <p class="random__meta">
-                <span>{{ pad(item.readCount ?? 0, 3) }} READS</span>
+                <span>{{ reads(item.readCount) }} READS</span>
                 <span>{{ shortDate(item.createTime) }}</span>
               </p>
             </div>
@@ -60,8 +136,35 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
       </div>
     </div>
 
-    <p class="random__hint">[ &larr; DRAG TO EXPLORE &rarr; ]</p>
+    <footer class="random__nav">
+      <span class="random__progress">{{ pad(activeIndex + 1) }} / {{ pad(cards.length) }}</span>
+      <span class="random__rail" aria-hidden="true">
+        <span class="random__rail-fill" :style="{ transform: `scaleX(${progress})` }" />
+      </span>
+      <div class="random__arrows">
+        <button
+          class="random__arrow"
+          type="button"
+          title="向左浏览"
+          aria-label="向左浏览推荐文章"
+          @click="move(-1)"
+        >
+          <AppIcon name="arrow-left-s" :size="14" />
+        </button>
+        <button
+          class="random__arrow"
+          type="button"
+          title="向右浏览"
+          aria-label="向右浏览推荐文章"
+          @click="move(1)"
+        >
+          <AppIcon name="arrow-right-s" :size="14" />
+        </button>
+      </div>
+    </footer>
   </section>
+
+  <EmptyState v-else compact text="暂无可推荐文章" hint="发布更多文章后自动随机抽取" />
 </template>
 
 <style scoped lang="scss">
@@ -72,8 +175,9 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 1rem;
-    padding: 10px 12px;
+    min-height: 42px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
     border: 1px solid var(--hud-line);
     background: var(--hud-panel);
     font-family: var(--hud-font);
@@ -102,18 +206,60 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
     color: var(--hud-sub);
   }
 
-  &__count {
+  &__shuffle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     margin-left: auto;
+    padding: 4px 7px;
+    border: 1px solid var(--hud-line-2);
+    background: transparent;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    color: var(--hud-sub);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+
+    &:hover {
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+
+    &:focus-visible {
+      outline: 1px solid var(--hud-red);
+      outline-offset: 2px;
+    }
+
+    span {
+      @media (max-width: 639px) {
+        display: none;
+      }
+    }
+  }
+
+  &__count {
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 11px;
     letter-spacing: 0.1em;
     color: var(--hud-red);
+    white-space: nowrap;
   }
 
   &__scroller {
     overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-left: 2px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
     padding: 4px 0 10px;
     border-bottom: 1px solid var(--hud-line);
+
+    &:focus-visible {
+      outline: 1px solid var(--hud-red);
+      outline-offset: 2px;
+    }
   }
 
   &__track {
@@ -125,24 +271,30 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
   &__card {
     flex: none;
     display: block;
-    width: 252px;
+    width: 268px;
     padding: 6px;
     border: 1px solid var(--hud-line-2);
     background-color: var(--hud-panel);
-    font-family: var(--hud-font);
+    cursor: pointer;
+    scroll-snap-align: start;
     transition: border-color 0.2s;
 
     &:hover {
       border-color: var(--hud-red);
 
       .random__img {
-        scale: 1.05;
+        scale: 1.04;
       }
 
       .random__no {
-        color: #fff;
+        color: var(--hud-on-media);
         background: var(--hud-red);
         border-color: var(--hud-red);
+      }
+
+      .random__ghost,
+      .random__caption {
+        color: var(--hud-on-media-red);
       }
     }
   }
@@ -150,8 +302,35 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
   &__media {
     position: relative;
     width: 100%;
-    height: 156px;
+    height: 164px;
     overflow: hidden;
+    background-color: var(--hud-media-fallback);
+  }
+
+  &__media--plain {
+    background-color: var(--hud-panel-2);
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      background: var(--hud-line-2);
+    }
+
+    &::before {
+      top: 50%;
+      right: 0;
+      left: 0;
+      height: 1px;
+    }
+
+    &::after {
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+    }
   }
 
   &__img {
@@ -161,10 +340,32 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
     transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  &__placeholder {
+  &__ghost {
     position: absolute;
-    inset: 0;
-    background-color: var(--hud-panel-2);
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 72px;
+    font-weight: 700;
+    letter-spacing: -0.08em;
+    line-height: 1;
+    color: var(--hud-line-2);
+    pointer-events: none;
+    transition: color 0.2s;
+  }
+
+  &__signal {
+    position: absolute;
+    top: calc(50% + 44px);
+    right: 0;
+    left: 0;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-align: center;
+    color: var(--hud-sub);
+    pointer-events: none;
   }
 
   /* 图片上的文字遮罩固定走深色渐变，保证白字可读（不跟随主题背景） */
@@ -223,7 +424,7 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
     font-size: 10px;
     letter-spacing: 0.06em;
     line-height: 1;
-    color: #fff;
+    color: var(--hud-on-media);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -242,11 +443,12 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
-    line-height: 1.4;
-    color: #fff;
+    line-height: 1.45;
+    color: var(--hud-on-media);
     overflow-wrap: anywhere;
+    transition: color 0.2s;
   }
 
   &__meta {
@@ -257,20 +459,71 @@ const shortDate = (value?: string) => value?.slice(0, 10) ?? '';
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 10px;
     letter-spacing: 0.05em;
-    color: rgb(255 255 255 / 68%);
+    color: var(--hud-on-media-sub);
+    white-space: nowrap;
   }
 
-  &__hint {
-    margin: 10px 0 0;
+  &__nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  &__progress {
     font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-align: right;
-    color: var(--hud-sub);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--hud-red);
+    white-space: nowrap;
+  }
+
+  &__rail {
+    position: relative;
+    flex: 1;
+    height: 2px;
+    overflow: hidden;
+    background: var(--hud-line);
+  }
+
+  &__rail-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--hud-red);
+    transform-origin: left center;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &__arrows {
+    display: flex;
+    gap: 6px;
+  }
+
+  &__arrow {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 30px;
+    border: 1px solid var(--hud-line-2);
+    background: var(--hud-panel);
+    color: var(--hud-text);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+
+    &:hover {
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+
+    &:focus-visible {
+      outline: 1px solid var(--hud-red);
+      outline-offset: 2px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    &__img {
+    &__img,
+    &__rail-fill {
       transition: none;
     }
   }

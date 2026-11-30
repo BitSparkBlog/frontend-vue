@@ -141,7 +141,7 @@ useSection('site/article');
             <div class="article-tail">
               <ArticleTag :tags="article.tagList ?? []" />
               <ArticleCopyright />
-              <ArticleRandom />
+              <ArticleRandom :current-id="articleId" />
               <ArticleUpAndDown :prev="adjacent.prev" :next="adjacent.next" />
               <ArticleComment :article-id="article.id" />
             </div>
