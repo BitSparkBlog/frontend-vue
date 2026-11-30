@@ -65,6 +65,41 @@ export interface AiSettings {
   model: string;
 }
 
+export interface BaiduSettings {
+  configured: boolean;
+  /** 站点地址，来自系统设置；推送 URL 由它拼接 */
+  siteUrl: string;
+  updatedAt: string;
+}
+
+export interface BaiduArticle {
+  id: string;
+  title: string;
+  url: string;
+  date: string;
+  status: string;
+  pushed: boolean;
+  pushedAt: string;
+}
+
+export interface BaiduPushResultItem {
+  id: string;
+  title?: string;
+  status: 'success' | 'failed' | 'skipped';
+  message: string;
+  pushedAt?: string;
+}
+
+export interface BaiduPushResult {
+  total: number;
+  success: number;
+  failed: number;
+  skipped: number;
+  remain: number | null;
+  results: BaiduPushResultItem[];
+  articles: BaiduArticle[];
+}
+
 export interface AiSettingsPayload {
   /** 留空表示保持原密钥不变 */
   apiKey: string;
@@ -77,6 +112,8 @@ export interface AiSettingsPayload {
 export interface SiteBootstrap {
   profile: Profile;
   webConfig: WebConfig;
+  baiduSettings: BaiduSettings;
+  baiduArticles: BaiduArticle[];
   statis: Statis;
   siteStartDate: string;
   typedWords: string[];
@@ -113,7 +150,7 @@ export type SiteSection =
 /** 后台 section：与 superadmin 各管理页面一一对应 */
 export type AdminSection =
   | 'dashboard' | 'articles' | 'categories' | 'tags' | 'comments' | 'messages'
-  | 'albums' | 'links' | 'settings' | 'slides' | 'resume' | 'profile'
+  | 'albums' | 'links' | 'settings' | 'baidu' | 'slides' | 'resume' | 'profile'
   | 'records' | 'wall' | 'fishpond' | 'echoes' | 'footprints' | 'milestones'
   | 'equipments' | 'sponsors';
 
@@ -232,6 +269,21 @@ export function saveSettingsRequest(groups: AdminSettingGroup[]): Promise<Settin
 export function saveAiSettingsRequest(payload: AiSettingsPayload): Promise<{ aiSettings: AiSettings }> {
   return request<{ aiSettings: AiSettings }>('/config/ai', {
     method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+/** 百度站长 Token 只在服务端加密保存，请求与响应都不回传明文 */
+export function saveBaiduTokenRequest(payload: { token: string; clearToken?: boolean }): Promise<{ baiduSettings: BaiduSettings }> {
+  return request<{ baiduSettings: BaiduSettings }>('/admin/baidu/token', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function pushBaiduRequest(payload: { ids: string[]; force?: boolean }): Promise<BaiduPushResult> {
+  return request<BaiduPushResult>('/admin/baidu/push', {
+    method: 'POST',
     body: JSON.stringify(payload),
   });
 }

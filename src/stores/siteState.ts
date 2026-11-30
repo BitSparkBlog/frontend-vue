@@ -13,6 +13,8 @@ function emptyData(): SiteBootstrap {
   return {
     profile: {} as SiteBootstrap['profile'],
     webConfig: {} as SiteBootstrap['webConfig'],
+    baiduSettings: { configured: false, siteUrl: '', updatedAt: '' },
+    baiduArticles: [],
     statis: {} as SiteBootstrap['statis'],
     siteStartDate: '',
     typedWords: [],

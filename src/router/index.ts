@@ -262,6 +262,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/superadmin/SettingsView.vue'),
         meta: { title: '系统设置' },
       },
+      {
+        path: 'baidu',
+        name: 'superadmin-baidu',
+        component: () => import('@/views/superadmin/BaiduView.vue'),
+        meta: { title: '百度站长' },
+      },
     ],
   },
   {
