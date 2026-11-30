@@ -162,7 +162,7 @@ function generateAi() {
     });
   }, controller.signal)
     .then(() => {
-      if (!received) throw new Error('AI 未返回内容');
+      if (!received) throw new Error('AI 未返回流式内容，请确认上游接口支持 stream=true');
       show(mode === 'polish' ? '正文已润色' : 'AI 内容已写入编辑器');
     })
     .catch((error: unknown) => {
