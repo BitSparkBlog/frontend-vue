@@ -520,7 +520,7 @@ useSection('admin/settings');
 
           <p class="settings-subhead admin-form-grid--full">// FOOTER · 页脚信息</p>
           <label class="admin-field admin-form-grid--full">
-            <span class="admin-field__label">COPYRIGHT / 版权信息</span>
+            <span class="admin-field__label">站点页脚介绍</span>
             <input v-model="site.copyright" class="admin-input" placeholder="页脚站点描述" />
           </label>
         </div>
