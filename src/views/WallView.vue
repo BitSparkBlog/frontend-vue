@@ -3,14 +3,14 @@ import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { wallList as seedWalls } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
+import { submitWallRequest } from '@/api/site';
+import { loadSection } from '@/stores/siteState';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** 本地新增留言 */
-const localWalls = ref(JSON.parse(localStorage.getItem('wall_data') || '[]'));
-const walls = computed(() => [...localWalls.value, ...seedWalls]);
+const walls = computed(() => seedWalls);
 
 /** 分类 tab */
 const tabs = [
@@ -38,25 +38,37 @@ const displayWalls = computed(() => {
 /* ---------------- 发布留言 ---------------- */
 const form = ref({ name: '', content: '' });
 const formError = ref('');
+const submitting = ref(false);
+const submitNotice = ref('');
 
-function submit() {
+async function submit() {
   if (!form.value.name.trim() || !form.value.content.trim()) {
     formError.value = '昵称与内容不能为空';
     return;
   }
-  const item = {
-    id: Date.now(),
-    name: form.value.name.trim(),
-    content: form.value.content.trim(),
-    avatar: `https://picsum.photos/seed/guest-${Date.now()}/100/100`,
-    createTime: new Date().toISOString().slice(0, 19).replace('T', ' '),
-    address: '来自当前设备',
-  };
-  localWalls.value = [item, ...localWalls.value];
-  localStorage.setItem('wall_data', JSON.stringify(localWalls.value));
-  form.value = { name: '', content: '' };
+  submitting.value = true;
   formError.value = '';
-  activeTab.value = '全部';
+  submitNotice.value = '';
+  try {
+    const result = await submitWallRequest({
+      name: form.value.name.trim(),
+      content: form.value.content.trim(),
+    });
+    form.value = { name: '', content: '' };
+    activeTab.value = '全部';
+    if (result.status === 'approved') {
+      submitNotice.value = '[ OK ] 留言已发布';
+      await loadSection('site', 'wall');
+    } else if (result.status === 'pending') {
+      submitNotice.value = '[ OK ] 留言已提交，审核通过后将显示';
+    } else {
+      submitNotice.value = '[ ! ] 内容未通过检测，请检查后重试';
+    }
+  } catch (error) {
+    formError.value = error instanceof Error ? error.message : '提交失败';
+  } finally {
+    submitting.value = false;
+  }
 }
 
 useSection('site/wall');
@@ -121,8 +133,11 @@ useSection('site/wall');
 
             <div class="composer__side">
               <p v-if="formError" class="composer__error" role="alert">[ ! ] {{ formError }}</p>
+              <p v-if="submitNotice" class="composer__notice" role="status">{{ submitNotice }}</p>
 
-              <button class="composer__submit" @click="submit">[ 张贴留言 ]</button>
+              <button class="composer__submit" :disabled="submitting" @click="submit">
+                {{ submitting ? '[ 提交中… ]' : '[ 张贴留言 ]' }}
+              </button>
             </div>
           </div>
         </section>
@@ -482,6 +497,15 @@ useSection('site/wall');
 
   &__error {
     margin: 0;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    color: var(--hud-red);
+  }
+
+  &__notice {
+    margin: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--hud-red);
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 11px;
     color: var(--hud-red);

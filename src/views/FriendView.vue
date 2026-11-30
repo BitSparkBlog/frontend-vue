@@ -2,6 +2,8 @@
 import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { friendList, webConfig } from '@/data';
+import { submitLinkRequest } from '@/api/site';
+import { loadSection } from '@/stores/siteState';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import { copyText } from '@/utils';
 
@@ -61,6 +63,7 @@ const modalOpen = ref(false);
 const form = ref({ name: '', url: '', avatar: '', description: '', email: '' });
 const formError = ref('');
 const applyNotice = ref('');
+const submitting = ref(false);
 
 const formFields = [
   { key: 'name', label: 'SITE_NAME / 站点名称 *', placeholder: '你的站点名称' },
@@ -75,16 +78,35 @@ function closeModal() {
   formError.value = '';
 }
 
-function submit() {
+async function submit() {
   if (!form.value.name.trim() || !form.value.url.trim()) {
     formError.value = '站点名称与地址不能为空';
     return;
   }
-  applyNotice.value = '[ OK ] 申请已记录（静态演示，实际项目会提交到后端接口）';
-  modalOpen.value = false;
+  submitting.value = true;
   formError.value = '';
-  form.value = { name: '', url: '', avatar: '', description: '', email: '' };
-  setTimeout(() => (applyNotice.value = ''), 4000);
+  try {
+    const result = await submitLinkRequest({
+      name: form.value.name.trim(),
+      url: form.value.url.trim(),
+      avatar: form.value.avatar.trim(),
+      description: form.value.description.trim(),
+      email: form.value.email.trim(),
+    });
+    modalOpen.value = false;
+    form.value = { name: '', url: '', avatar: '', description: '', email: '' };
+    applyNotice.value = result.status === 'pending'
+      ? '[ OK ] 申请已提交，审核通过后将展示'
+      : result.status === 'spam'
+        ? '[ ! ] 内容未通过检测，请检查后重试'
+        : '[ OK ] 友链已发布';
+    if (result.status === 'approved') await loadSection('site', 'friend');
+    setTimeout(() => (applyNotice.value = ''), 4000);
+  } catch (error) {
+    formError.value = error instanceof Error ? error.message : '提交失败';
+  } finally {
+    submitting.value = false;
+  }
 }
 
 useSection('site/friend');
@@ -230,7 +252,9 @@ useSection('site/friend');
 
             <footer class="apply-modal__actions">
               <button class="apply-modal__btn apply-modal__btn--ghost" @click="closeModal">取消</button>
-              <button class="apply-modal__btn apply-modal__btn--primary" @click="submit">[ 提交申请 ]</button>
+              <button class="apply-modal__btn apply-modal__btn--primary" :disabled="submitting" @click="submit">
+                {{ submitting ? '[ 提交中… ]' : '[ 提交申请 ]' }}
+              </button>
             </footer>
           </div>
         </div>

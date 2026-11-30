@@ -4,16 +4,14 @@ import type { Comment } from '@/types';
 import { commentList as seedComments } from '@/data';
 import { emojiBag } from '@/data';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
-import { createUuid } from '@/utils';
+import { submitCommentRequest } from '@/api/site';
+import { loadSection } from '@/stores/siteState';
 import Pagination from '../common/Pagination.vue';
 import Show from '../common/Show.vue';
 
 const props = defineProps<{ articleId: string }>();
 
-/** 访客本机提交的评论 */
-const localComments = ref<Comment[]>(JSON.parse(localStorage.getItem('comment_data') || '[]'));
-
-const allComments = computed(() => [...localComments.value, ...seedComments]);
+const allComments = computed(() => seedComments);
 
 const PAGE_SIZE = 8;
 const page = ref(1);
@@ -27,6 +25,7 @@ const form = ref({ nickname: '', email: '', content: '' });
 const emojiOpen = ref(false);
 const submitting = ref(false);
 const replyTo = ref<Comment | null>(null);
+const submitNotice = ref('');
 
 function insertEmoji(emoji: string) {
   form.value.content += emoji;
@@ -39,30 +38,38 @@ function avatarOf(email: string, fallback?: string) {
   return fallback || `https://picsum.photos/seed/guest-${encodeURIComponent(email || 'anon')}/100/100`;
 }
 
-function submit() {
+async function submit() {
   if (!form.value.nickname.trim() || !form.value.content.trim()) {
-    alert('请填写昵称和评论内容');
+    submitNotice.value = '[ ! ] 请填写昵称和评论内容';
     return;
   }
   submitting.value = true;
-  setTimeout(() => {
-    const newComment: Comment = {
-      id: createUuid(),
+  submitNotice.value = '';
+  try {
+    const result = await submitCommentRequest({
+      articleId: props.articleId,
+      nickname: form.value.nickname.trim(),
+      email: form.value.email.trim(),
       content: replyTo.value ? `@${replyTo.value.nickname} ${form.value.content}` : form.value.content,
-      createTime: new Date().toISOString().slice(0, 19).replace('T', ' '),
-      nickname: form.value.nickname,
-      email: form.value.email,
       avatar: avatarOf(form.value.email),
       parentId: replyTo.value?.id ?? null,
-      children: [],
-    };
-    localComments.value = [newComment, ...localComments.value];
-    localStorage.setItem('comment_data', JSON.stringify(localComments.value));
+    });
     form.value.content = '';
     replyTo.value = null;
     page.value = 1;
+    if (result.status === 'approved') {
+      submitNotice.value = '[ OK ] 评论已发布';
+      await loadSection('site', 'article');
+    } else if (result.status === 'pending') {
+      submitNotice.value = '[ OK ] 评论已提交，审核通过后将显示';
+    } else {
+      submitNotice.value = '[ ! ] 内容未通过检测，请检查后重试';
+    }
+  } catch (error) {
+    submitNotice.value = `[ ! ] ${error instanceof Error ? error.message : '提交失败'}`;
+  } finally {
     submitting.value = false;
-  }, 500);
+  }
 }
 
 function reply(comment: Comment) {
@@ -118,6 +125,8 @@ function reply(comment: Comment) {
           </button>
         </div>
       </div>
+
+      <p v-if="submitNotice" class="submit-notice" role="status">{{ submitNotice }}</p>
 
       <p class="comment-hint">
         <AppIcon name="shield-halved" />
@@ -272,6 +281,14 @@ function reply(comment: Comment) {
   margin-top: 8px;
   font-size: 11px;
   color: var(--hud-sub);
+}
+
+.submit-notice {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--hud-red);
+  font-size: 11px;
+  color: var(--hud-red);
 }
 
 .mini-input {

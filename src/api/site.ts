@@ -390,6 +390,53 @@ export function saveBrandRequest(payload: BrandConfig): Promise<BrandConfig> {
   });
 }
 
+/** 访客提交返回的审核状态：approved 直接展示，pending/spam 需后台处理 */
+export type SubmitStatus = 'approved' | 'pending' | 'spam';
+export interface SubmitResult {
+  id: string;
+  status: SubmitStatus;
+}
+
+export interface CommentPayload {
+  articleId: string;
+  nickname: string;
+  email: string;
+  content: string;
+  avatar?: string;
+  site?: string;
+  parentId?: string | null;
+}
+
+export interface WallPayload {
+  name: string;
+  content: string;
+  avatar?: string;
+  site?: string;
+}
+
+export interface LinkPayload {
+  name: string;
+  url: string;
+  avatar?: string;
+  description?: string;
+  email?: string;
+}
+
+/** 访客提交评论：公开接口，服务端按互动设置决定是否需要审核 */
+export function submitCommentRequest(payload: CommentPayload): Promise<SubmitResult> {
+  return request('/comment', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** 访客提交留言 */
+export function submitWallRequest(payload: WallPayload): Promise<SubmitResult> {
+  return request('/wall', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** 访客申请友链 */
+export function submitLinkRequest(payload: LinkPayload): Promise<SubmitResult> {
+  return request('/link', { method: 'POST', body: JSON.stringify(payload) });
+}
+
 export type AiWriteMode = 'outline' | 'article' | 'continue' | 'polish';
 
 /** AI 编写：密钥留在服务端，前端只传写作要求与上下文 */
