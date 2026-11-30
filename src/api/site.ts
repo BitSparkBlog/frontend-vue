@@ -169,8 +169,6 @@ export interface SiteConfig {
   copyright: string;
   /** 兼容字段：GitHub 链接统一由 social 管理，后台不单独提交；后端仍会在响应中返回 */
   github?: string;
-  /** 页脚技术支持，写入 web_config.powered */
-  powered: string;
   /** 侧栏作者社交列表，完整替换 web_config.social */
   social: SocialLinkPayload[];
   /** 侧栏技术栈列表，写入 about_section.technology */

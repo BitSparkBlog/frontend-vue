@@ -194,7 +194,6 @@ function siteFromConfig(): SiteConfig {
     icp: beian.find((item) => item.type === 'icp')?.label ?? '',
     police: beian.find((item) => item.type === 'police')?.label ?? '',
     copyright: siteData.webConfig.footer ?? '',
-    powered: siteData.webConfig.powered ?? '',
     social: (siteData.webConfig.social ?? []).map((item) => ({ ...item, type: item.type ?? 'link' })),
     technologyList: JSON.parse(JSON.stringify(siteData.about.technologyList ?? [])),
   };
@@ -523,10 +522,6 @@ useSection('admin/settings');
           <label class="admin-field admin-form-grid--full">
             <span class="admin-field__label">COPYRIGHT / 版权信息</span>
             <input v-model="site.copyright" class="admin-input" placeholder="页脚站点描述" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">POWERED / 技术支持</span>
-            <input v-model="site.powered" class="admin-input" placeholder="Powered by ..." />
           </label>
         </div>
 
