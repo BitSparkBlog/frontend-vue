@@ -217,9 +217,10 @@ function removeSocial(index: number) {
   site.social.splice(index, 1);
 }
 
-/** 拖拽排序：拖柄按下记录来源索引，drop 时把元素搬到目标位置（两个列表互不干扰） */
+/** 拖拽排序：整行可拖，按住任意位置记录来源索引，drop 时搬到目标位置 */
 const draggingTech = ref<number | null>(null);
 const draggingSocial = ref<number | null>(null);
+const dropTarget = ref<{ kind: 'tech' | 'social'; index: number } | null>(null);
 
 function dragStart(event: DragEvent, index: number, kind: 'tech' | 'social') {
   if (!event.dataTransfer) return;
@@ -229,9 +230,10 @@ function dragStart(event: DragEvent, index: number, kind: 'tech' | 'social') {
   else draggingSocial.value = index;
 }
 
-function dragOver(event: DragEvent) {
+function dragOver(event: DragEvent, index: number, kind: 'tech' | 'social') {
   event.preventDefault();
   if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  dropTarget.value = { kind, index };
 }
 
 function drop(event: DragEvent, index: number, kind: 'tech' | 'social') {
@@ -242,13 +244,13 @@ function drop(event: DragEvent, index: number, kind: 'tech' | 'social') {
   if (from < 0 || from >= list.length) return;
   const [moved] = list.splice(from, 1);
   list.splice(index, 0, moved);
-  if (kind === 'tech') draggingTech.value = null;
-  else draggingSocial.value = null;
+  dragEnd();
 }
 
-function dragEnd(kind: 'tech' | 'social') {
-  if (kind === 'tech') draggingTech.value = null;
-  else draggingSocial.value = null;
+function dragEnd() {
+  draggingTech.value = null;
+  draggingSocial.value = null;
+  dropTarget.value = null;
 }
 
 /** 悬停图片：图标仍由 IconPicker 选择，上传到 social 目录后由底部「保存配置」统一写入 */
@@ -567,20 +569,18 @@ useSection('admin/settings');
               v-for="(item, index) in site.technologyList"
               :key="index"
               class="settings-list__row"
-              :class="{ 'settings-list__row--dragging': draggingTech === index }"
-              @dragover="dragOver"
+              :class="{
+                'settings-list__row--dragging': draggingTech === index,
+                'settings-list__row--drop-target': dropTarget?.kind === 'tech' && dropTarget.index === index,
+              }"
+              draggable="true"
+              @dragstart="dragStart($event, index, 'tech')"
+              @dragover="dragOver($event, index, 'tech')"
               @drop="drop($event, index, 'tech')"
+              @dragend="dragEnd"
             >
               <span class="settings-list__lead">
-                <AppIcon
-                  name="ri-drag-move-2-line"
-                  :size="12"
-                  class="settings-list__grip"
-                  title="拖拽排序"
-                  draggable="true"
-                  @dragstart="dragStart($event, index, 'tech')"
-                  @dragend="dragEnd('tech')"
-                />
+                <AppIcon name="ri-drag-move-2-line" :size="12" class="settings-list__grip" title="拖拽排序" />
                 <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
               </span>
               <input v-model="item.name" class="admin-input" placeholder="技术名称，如 Vue" aria-label="技术名称" />
@@ -612,20 +612,16 @@ useSection('admin/settings');
               :class="{
                 'settings-list__row--social-image': item.type === 'image',
                 'settings-list__row--dragging': draggingSocial === index,
+                'settings-list__row--drop-target': dropTarget?.kind === 'social' && dropTarget.index === index,
               }"
-              @dragover="dragOver"
+              draggable="true"
+              @dragstart="dragStart($event, index, 'social')"
+              @dragover="dragOver($event, index, 'social')"
               @drop="drop($event, index, 'social')"
+              @dragend="dragEnd"
             >
               <span class="settings-list__lead">
-                <AppIcon
-                  name="ri-drag-move-2-line"
-                  :size="12"
-                  class="settings-list__grip"
-                  title="拖拽排序"
-                  draggable="true"
-                  @dragstart="dragStart($event, index, 'social')"
-                  @dragend="dragEnd('social')"
-                />
+                <AppIcon name="ri-drag-move-2-line" :size="12" class="settings-list__grip" title="拖拽排序" />
                 <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
               </span>
               <select v-model="item.type" class="admin-select" aria-label="图标类型">
@@ -1044,11 +1040,21 @@ useSection('admin/settings');
     padding: 6px;
     border: 1px solid var(--hud-line-2);
     background-color: var(--hud-panel-2);
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
 
     &--dragging {
       opacity: 0.45;
       outline: 1px dashed var(--hud-red);
       outline-offset: -1px;
+    }
+
+    &--drop-target {
+      border-color: var(--hud-red);
+      border-left-width: 3px;
     }
 
     &--social {
