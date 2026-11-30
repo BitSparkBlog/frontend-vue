@@ -552,16 +552,6 @@ export function setArticleLikeRequest(
 
 export type AiWriteMode = 'outline' | 'article' | 'continue' | 'polish';
 
-/** AI 编写：密钥留在服务端，前端只传写作要求与上下文 */
-export function aiWriteRequest(payload: {
-  mode: AiWriteMode;
-  prompt: string;
-  title?: string;
-  content?: string;
-}): Promise<{ content: string }> {
-  return request('/ai/write', { method: 'POST', body: JSON.stringify(payload) });
-}
-
 export interface AiStreamPayload {
   mode: AiWriteMode;
   prompt: string;
