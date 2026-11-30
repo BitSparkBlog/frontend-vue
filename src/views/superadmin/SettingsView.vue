@@ -217,6 +217,40 @@ function removeSocial(index: number) {
   site.social.splice(index, 1);
 }
 
+/** 拖拽排序：拖柄按下记录来源索引，drop 时把元素搬到目标位置（两个列表互不干扰） */
+const draggingTech = ref<number | null>(null);
+const draggingSocial = ref<number | null>(null);
+
+function dragStart(event: DragEvent, index: number, kind: 'tech' | 'social') {
+  if (!event.dataTransfer) return;
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', String(index));
+  if (kind === 'tech') draggingTech.value = index;
+  else draggingSocial.value = index;
+}
+
+function dragOver(event: DragEvent) {
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+}
+
+function drop(event: DragEvent, index: number, kind: 'tech' | 'social') {
+  event.preventDefault();
+  const from = kind === 'tech' ? draggingTech.value : draggingSocial.value;
+  if (from === null || from === index) return;
+  const list = kind === 'tech' ? site.technologyList : site.social;
+  if (from < 0 || from >= list.length) return;
+  const [moved] = list.splice(from, 1);
+  list.splice(index, 0, moved);
+  if (kind === 'tech') draggingTech.value = null;
+  else draggingSocial.value = null;
+}
+
+function dragEnd(kind: 'tech' | 'social') {
+  if (kind === 'tech') draggingTech.value = null;
+  else draggingSocial.value = null;
+}
+
 /** 悬停图片：图标仍由 IconPicker 选择，上传到 social 目录后由底部「保存配置」统一写入 */
 const uploadingSocial = ref<number | null>(null);
 
@@ -533,8 +567,22 @@ useSection('admin/settings');
               v-for="(item, index) in site.technologyList"
               :key="index"
               class="settings-list__row"
+              :class="{ 'settings-list__row--dragging': draggingTech === index }"
+              @dragover="dragOver"
+              @drop="drop($event, index, 'tech')"
             >
-              <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
+              <span class="settings-list__lead">
+                <AppIcon
+                  name="ri-drag-move-2-line"
+                  :size="12"
+                  class="settings-list__grip"
+                  title="拖拽排序"
+                  draggable="true"
+                  @dragstart="dragStart($event, index, 'tech')"
+                  @dragend="dragEnd('tech')"
+                />
+                <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
+              </span>
               <input v-model="item.name" class="admin-input" placeholder="技术名称，如 Vue" aria-label="技术名称" />
               <IconPicker v-model="item.icon" aria-label="选择技术图标" />
               <button
@@ -561,9 +609,25 @@ useSection('admin/settings');
               v-for="(item, index) in site.social"
               :key="index"
               class="settings-list__row settings-list__row--social"
-              :class="{ 'settings-list__row--social-image': item.type === 'image' }"
+              :class="{
+                'settings-list__row--social-image': item.type === 'image',
+                'settings-list__row--dragging': draggingSocial === index,
+              }"
+              @dragover="dragOver"
+              @drop="drop($event, index, 'social')"
             >
-              <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
+              <span class="settings-list__lead">
+                <AppIcon
+                  name="ri-drag-move-2-line"
+                  :size="12"
+                  class="settings-list__grip"
+                  title="拖拽排序"
+                  draggable="true"
+                  @dragstart="dragStart($event, index, 'social')"
+                  @dragend="dragEnd('social')"
+                />
+                <span class="settings-list__no">[ {{ String(index + 1).padStart(2, '0') }} ]</span>
+              </span>
               <select v-model="item.type" class="admin-select" aria-label="图标类型">
                 <option value="link">链接图标</option>
                 <option value="image">图片上传</option>
@@ -974,25 +1038,31 @@ useSection('admin/settings');
 
   &__row {
     display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) 170px 32px;
+    grid-template-columns: 50px minmax(0, 1fr) 170px 32px;
     align-items: center;
     gap: 8px;
     padding: 6px;
     border: 1px solid var(--hud-line-2);
     background-color: var(--hud-panel-2);
 
+    &--dragging {
+      opacity: 0.45;
+      outline: 1px dashed var(--hud-red);
+      outline-offset: -1px;
+    }
+
     &--social {
       /* 链接型：编号 / 类型 / 名称 / 链接 / 图标 / 删除，名称固定窄列，剩余宽度给链接 */
-      grid-template-columns: 34px 92px 130px minmax(0, 1fr) 170px 32px;
+      grid-template-columns: 50px 92px 130px minmax(0, 1fr) 170px 32px;
 
       &-image {
         /* 图片型：编号 / 类型 / 名称 / 悬停图上传 / 图标 / 删除 */
-        grid-template-columns: 34px 92px 130px minmax(0, 1fr) 170px 32px;
+        grid-template-columns: 50px 92px 130px minmax(0, 1fr) 170px 32px;
       }
     }
 
     @media (max-width: 900px) {
-      grid-template-columns: 34px minmax(0, 1fr) 32px;
+      grid-template-columns: 50px minmax(0, 1fr) 32px;
 
       &--social {
         display: flex;
@@ -1000,8 +1070,8 @@ useSection('admin/settings');
         align-items: center;
         gap: 6px;
 
-        .settings-list__no {
-          flex: 0 0 34px;
+        .settings-list__lead {
+          flex: 0 0 50px;
         }
 
         .admin-select {
@@ -1023,6 +1093,23 @@ useSection('admin/settings');
       .icon-picker {
         grid-column: 2 / -1;
       }
+    }
+  }
+
+  &__lead {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 2px;
+  }
+
+  &__grip {
+    flex: none;
+    color: var(--hud-sub);
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
     }
   }
 
