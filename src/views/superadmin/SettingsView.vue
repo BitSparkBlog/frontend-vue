@@ -1038,7 +1038,7 @@ useSection('admin/settings');
 
   &__row {
     display: grid;
-    grid-template-columns: 50px minmax(0, 1fr) 170px 32px;
+    grid-template-columns: 70px minmax(0, 1fr) 170px 32px;
     align-items: center;
     gap: 8px;
     padding: 6px;
@@ -1053,16 +1053,16 @@ useSection('admin/settings');
 
     &--social {
       /* 链接型：编号 / 类型 / 名称 / 链接 / 图标 / 删除，名称固定窄列，剩余宽度给链接 */
-      grid-template-columns: 50px 92px 130px minmax(0, 1fr) 170px 32px;
+      grid-template-columns: 70px 92px 130px minmax(0, 1fr) 170px 32px;
 
       &-image {
         /* 图片型：编号 / 类型 / 名称 / 悬停图上传 / 图标 / 删除 */
-        grid-template-columns: 50px 92px 130px minmax(0, 1fr) 170px 32px;
+        grid-template-columns: 70px 92px 130px minmax(0, 1fr) 170px 32px;
       }
     }
 
     @media (max-width: 900px) {
-      grid-template-columns: 50px minmax(0, 1fr) 32px;
+      grid-template-columns: 70px minmax(0, 1fr) 32px;
 
       &--social {
         display: flex;
@@ -1071,7 +1071,7 @@ useSection('admin/settings');
         gap: 6px;
 
         .settings-list__lead {
-          flex: 0 0 50px;
+          flex: 0 0 70px;
         }
 
         .admin-select {
