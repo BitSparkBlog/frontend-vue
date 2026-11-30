@@ -128,7 +128,13 @@ function pad(n: number) {
 
         <p class="copyright">
           <span class="copyright__tag">// COPYRIGHT</span>
-          © {{ year }} {{ webConfig.title }} · {{ webConfig.powered }}
+          © {{ year }} {{ webConfig.title }} ·
+          <a
+            href="https://github.com/BitSparkBlog"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="copyright__link"
+          >Powered by BitSpark</a>
         </p>
       </div>
     </div>
@@ -441,6 +447,18 @@ function pad(n: number) {
     font-size: 10px;
     letter-spacing: 0.12em;
     color: var(--hud-red);
+  }
+
+  &__link {
+    color: var(--hud-red) !important;
+    text-decoration: none;
+    cursor: pointer;
+    border-bottom: 1px solid transparent;
+
+    &:hover,
+    &:focus-visible {
+      border-bottom-color: var(--hud-red);
+    }
   }
 }
 </style>
