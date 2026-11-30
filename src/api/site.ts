@@ -526,6 +526,30 @@ export function submitLinkRequest(payload: LinkPayload): Promise<SubmitResult> {
   return request('/link', { method: 'POST', body: JSON.stringify(payload) });
 }
 
+export interface ArticleLikeState {
+  articleId: string;
+  liked: boolean;
+  likeCount: number;
+}
+
+/** 查询当前访客的文章点赞状态 */
+export function getArticleLikeStateRequest(articleId: string, visitorId: string): Promise<ArticleLikeState> {
+  return request(
+    `/article/${encodeURIComponent(articleId)}/like?visitorId=${encodeURIComponent(visitorId)}`,
+  );
+}
+
+/** 点赞 / 取消点赞，服务端按 visitorId 幂等处理 */
+export function setArticleLikeRequest(
+  articleId: string,
+  payload: { visitorId: string; action: 'like' | 'unlike' },
+): Promise<ArticleLikeState> {
+  return request(`/article/${encodeURIComponent(articleId)}/like`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export type AiWriteMode = 'outline' | 'article' | 'continue' | 'polish';
 
 /** AI 编写：密钥留在服务端，前端只传写作要求与上下文 */

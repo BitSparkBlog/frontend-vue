@@ -89,7 +89,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
 <template>
   <button type="button" class="as-trigger" aria-label="生成分享海报" @click="handleOpen">
-    <AppIcon name="share-forward" :size="18" class="as-trigger__icon" />
+    <AppIcon
+      :name="open ? 'ri-share-forward-fill' : 'ri-share-forward-line'"
+      :size="18"
+      class="as-trigger__icon"
+    />
     <span v-if="typeof shareCount === 'number'" class="as-trigger__count">{{ shareCount }}</span>
   </button>
 

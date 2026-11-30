@@ -5,6 +5,8 @@ import { useRoute } from 'vue-router';
 import { useConfigStore } from '@/stores/config';
 import { siteData } from '@/stores/siteState';
 import { getArticleById, getAdjacentArticle } from '@/data';
+import { getArticleLikeStateRequest, setArticleLikeRequest } from '@/api/site';
+import { getVisitorId } from '@/utils';
 import heroDark from '@/assets/image/hero_black.jpg';
 import heroLight from '@/assets/image/hero_white.jpg';
 import { extractArticleHeadings } from '@/utils/markdown';
@@ -44,6 +46,35 @@ const heroImage = computed(() => {
 /* 点赞 / 分享计数：Hero 与底部操作栏共享同一份数据 */
 const likeCount = ref(article.value?.likeCount ?? 0);
 const shareCount = ref(article.value?.shareCount ?? 0);
+const visitorId = getVisitorId();
+const liked = ref(false);
+const likePending = ref(false);
+const likeError = ref('');
+
+/** 同步单一数据源，避免 section 后续合并时把点赞数覆盖回旧值 */
+function syncArticleLikeCount(count: number) {
+  const source = siteData.articleList.find((item) => String(item.id) === articleId.value);
+  if (source) source.likeCount = count;
+}
+
+/* 文章 ID 变化时读取服务端点赞状态；查询失败时保留 section 已有计数 */
+watch(
+  articleId,
+  async (id) => {
+    liked.value = false;
+    likeError.value = '';
+    if (!id || !visitorId) return;
+    try {
+      const state = await getArticleLikeStateRequest(id, visitorId);
+      liked.value = state.liked;
+      likeCount.value = state.likeCount;
+      syncArticleLikeCount(state.likeCount);
+    } catch {
+      // 阅读体验优先：状态查询失败不阻断正文
+    }
+  },
+  { immediate: true },
+);
 
 /* section 异步到达后同步计数，避免停留在初始的 0 */
 watch(article, (value) => {
@@ -51,8 +82,21 @@ watch(article, (value) => {
   shareCount.value = value?.shareCount ?? 0;
 });
 
-function onLike() {
-  likeCount.value += 1;
+async function onLike() {
+  if (likePending.value || !visitorId || !articleId.value) return;
+  likePending.value = true;
+  likeError.value = '';
+  const action = liked.value ? 'unlike' : 'like';
+  try {
+    const state = await setArticleLikeRequest(articleId.value, { visitorId, action });
+    liked.value = state.liked;
+    likeCount.value = state.likeCount;
+    syncArticleLikeCount(state.likeCount);
+  } catch (error) {
+    likeError.value = error instanceof Error ? error.message : '点赞失败，请稍后重试';
+  } finally {
+    likePending.value = false;
+  }
 }
 
 function onShare() {
@@ -102,7 +146,13 @@ useSection('site/article');
             </span>
 
             <span class="hero-meta__like">
-              <LikeButton variant="hero" :count="likeCount" @like="onLike" />
+              <LikeButton
+                variant="hero"
+                :count="likeCount"
+                :liked="liked"
+                :disabled="likePending"
+                @like="onLike"
+              />
             </span>
 
             <span class="hero-meta__item">
@@ -132,11 +182,14 @@ useSection('site/article');
               :create-time="article.createTime"
               :view="article.readCount"
               :like-count="likeCount"
+              :liked="liked"
+              :like-disabled="likePending"
               :share-count="shareCount"
               :comment-count="article.commentCount"
               @like="onLike"
               @share="onShare"
             />
+            <p v-if="likeError" class="article-like-error">[ {{ likeError }} ]</p>
 
             <div class="article-tail">
               <ArticleTag :tags="article.tagList ?? []" />
@@ -290,5 +343,13 @@ useSection('site/article');
   padding: 2rem 0 3rem;
   font-size: 0.75rem;
   color: var(--hud-sub);
+}
+
+.article-like-error {
+  margin: -1rem 0 2rem;
+  text-align: center;
+  font-family: var(--hud-font);
+  font-size: 12px;
+  color: var(--hud-red);
 }
 </style>

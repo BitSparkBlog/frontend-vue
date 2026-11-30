@@ -7,12 +7,14 @@ import { onBeforeUnmount, ref } from 'vue';
  * 去掉源站的涟漪/辉光/粒子/弹性连击等花哨动效，保持克制的终端反馈。
  * 两种用法：hero（封面白字，跟着图走）/ minimal（操作栏方框内）。
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     count: number;
     variant?: 'hero' | 'minimal';
+    liked?: boolean;
+    disabled?: boolean;
   }>(),
-  { variant: 'minimal' },
+  { variant: 'minimal', liked: false, disabled: false },
 );
 
 const emit = defineEmits<{ (e: 'like'): void }>();
@@ -21,6 +23,7 @@ const bump = ref(false);
 let bumpTimer = 0;
 
 function handleLike() {
+  if (props.disabled) return;
   emit('like');
   bump.value = false;
   window.clearTimeout(bumpTimer);
@@ -40,10 +43,12 @@ onBeforeUnmount(() => window.clearTimeout(bumpTimer));
     <button
       type="button"
       class="lb-hero__btn"
-      :aria-label="`点赞，当前 ${count} 次`"
+      :class="{ 'is-liked': liked }"
+      :disabled="disabled"
+      :aria-label="liked ? `取消点赞，当前 ${count} 次` : `点赞，当前 ${count} 次`"
       @click="handleLike"
     >
-      <AppIcon name="heart" variant="fill" :size="11" />
+      <AppIcon :name="liked ? 'ri-heart-fill' : 'ri-heart-line'" :size="11" />
     </button>
     <span class="lb-hero__count" :class="{ 'is-bump': bump }">{{ count }}</span>
   </div>
@@ -53,10 +58,16 @@ onBeforeUnmount(() => window.clearTimeout(bumpTimer));
     v-else
     type="button"
     class="lb-min"
-    :aria-label="`点赞，当前 ${count} 次`"
+    :class="{ 'is-liked': liked }"
+    :disabled="disabled"
+    :aria-label="liked ? `取消点赞，当前 ${count} 次` : `点赞，当前 ${count} 次`"
     @click="handleLike"
   >
-    <AppIcon name="heart" variant="fill" class="lb-min__icon" :class="{ 'is-bump': bump }" />
+    <AppIcon
+      :name="liked ? 'ri-heart-fill' : 'ri-heart-line'"
+      class="lb-min__icon"
+      :class="{ 'is-bump': bump }"
+    />
     <span class="lb-min__count" :class="{ 'is-bump': bump }">{{ count }}</span>
   </button>
 </template>
@@ -88,6 +99,15 @@ onBeforeUnmount(() => window.clearTimeout(bumpTimer));
     color: #fff;
     background: var(--hud-red);
   }
+
+  &.is-liked {
+    background-color: rgb(230 57 70 / 18%);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
 .lb-hero__count {
@@ -113,6 +133,16 @@ onBeforeUnmount(() => window.clearTimeout(bumpTimer));
     outline: none;
     color: var(--hud-red);
     background-color: rgb(230 57 70 / 8%);
+  }
+
+  &.is-liked {
+    color: var(--hud-red);
+    background-color: rgb(230 57 70 / 12%);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 }
 

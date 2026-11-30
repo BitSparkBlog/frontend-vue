@@ -15,6 +15,8 @@ defineProps<{
   createTime?: string;
   view?: number;
   likeCount?: number;
+  liked?: boolean;
+  likeDisabled?: boolean;
   shareCount?: number;
   commentCount?: number;
 }>();
@@ -33,7 +35,12 @@ function scrollToComment() {
 <template>
   <div class="action-bar">
     <div class="action-bar__pill hud-frame">
-      <LikeButton :count="likeCount ?? 0" @like="$emit('like')" />
+      <LikeButton
+        :count="likeCount ?? 0"
+        :liked="liked ?? false"
+        :disabled="likeDisabled ?? false"
+        @like="$emit('like')"
+      />
 
       <span class="action-bar__divider" aria-hidden="true" />
 
@@ -52,7 +59,7 @@ function scrollToComment() {
       <span class="action-bar__divider" aria-hidden="true" />
 
       <button type="button" class="action-bar__comment" aria-label="查看评论" @click="scrollToComment">
-        <AppIcon name="chat-3" :size="18" class="action-bar__comment-icon" />
+        <AppIcon name="ri-chat-3-line" :size="18" class="action-bar__comment-icon" />
         <span class="action-bar__count">{{ commentCount ?? 0 }}</span>
       </button>
     </div>

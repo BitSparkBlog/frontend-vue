@@ -140,3 +140,23 @@ export function createUuid(): string {
     hex.slice(10).join(''),
   ].join('-');
 }
+
+const VISITOR_ID_KEY = 'bitspark:visitor-id';
+let cachedVisitorId = '';
+
+/** 获取稳定的访客标识：用于文章点赞去重，不依赖登录 */
+export function getVisitorId(): string {
+  if (cachedVisitorId) return cachedVisitorId;
+  if (typeof window === 'undefined') return '';
+  try {
+    let id = window.localStorage.getItem(VISITOR_ID_KEY) ?? '';
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      id = createUuid();
+      window.localStorage.setItem(VISITOR_ID_KEY, id);
+    }
+    cachedVisitorId = id;
+  } catch {
+    cachedVisitorId = createUuid();
+  }
+  return cachedVisitorId;
+}
