@@ -1,4 +1,4 @@
-import { request } from '@/utils/request';
+import { request, streamRequest } from '@/utils/request';
 import type {
   Album,
   Article,
@@ -560,4 +560,33 @@ export function aiWriteRequest(payload: {
   content?: string;
 }): Promise<{ content: string }> {
   return request('/ai/write', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export interface AiStreamPayload {
+  mode: AiWriteMode;
+  prompt: string;
+  title?: string;
+  content?: string;
+}
+
+/** AI 编写（流式）：delta 逐块写入编辑器，error 由调用方抛出 */
+export function aiWriteStreamRequest(
+  payload: AiStreamPayload,
+  onDelta: (chunk: string) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  return streamRequest(
+    '/ai/write/stream',
+    { method: 'POST', body: JSON.stringify(payload) },
+    (event, data) => {
+      if (event === 'delta') {
+        const chunk = (data as { content?: unknown } | null)?.content;
+        if (typeof chunk === 'string' && chunk !== '') onDelta(chunk);
+      } else if (event === 'error') {
+        const message = (data as { message?: unknown } | null)?.message;
+        throw new Error(typeof message === 'string' && message !== '' ? message : 'AI 生成失败');
+      }
+    },
+    signal
+  );
 }

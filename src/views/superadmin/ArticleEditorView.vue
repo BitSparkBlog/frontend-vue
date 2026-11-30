@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { MdEditor, NormalToolbar, allToolbar } from 'md-editor-v3';
 import type { ExposeParam, ToolbarNames } from 'md-editor-v3';
@@ -8,7 +8,7 @@ import { useSection } from '@/composables/useSection';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
 import {
-  aiWriteRequest,
+  aiWriteStreamRequest,
   createArticleRequest,
   updateArticleRequest,
   uploadImageRequest,
@@ -89,7 +89,16 @@ const editorRef = ref<ExposeParam | null>(null);
 const aiOpen = ref(false);
 const aiMode = ref<AiWriteMode>('article');
 const aiPrompt = ref('');
-const aiLoading = ref(false);
+const aiStreaming = ref(false);
+const aiThinking = ref(false);
+const aiChars = ref(0);
+let aiAbort: AbortController | null = null;
+
+onBeforeUnmount(() => aiAbort?.abort());
+
+function stopAi() {
+  aiAbort?.abort();
+}
 
 /** 正文插图走后端上传：原图私有保存，访问链接时由服务端加水印 */
 async function onArticleUploadImg(
@@ -110,36 +119,64 @@ function openAi() {
   aiOpen.value = true;
 }
 
-async function generateAi() {
+/** 流式写入：润色先清空正文，其余模式追加到末尾；失败且未产出时回滚原文 */
+function generateAi() {
   const prompt = aiPrompt.value.trim();
   if (!prompt) {
     show('请输入写作要求');
     return;
   }
-  aiLoading.value = true;
-  try {
-    const result = await aiWriteRequest({
-      mode: aiMode.value,
-      prompt,
-      title: form.title,
-      content: aiMode.value === 'polish' || aiMode.value === 'continue' ? form.content : undefined,
-    });
-    const text = result.content.trim();
-    if (!text) throw new Error('AI 未返回内容');
-    if (aiMode.value === 'polish') {
-      form.content = text;
-    } else if (editorRef.value) {
-      editorRef.value.insert(() => ({ targetValue: text, select: false }));
-    } else {
-      form.content += `${form.content ? '\n\n' : ''}${text}`;
+
+  const mode = aiMode.value;
+  const payload = {
+    mode,
+    prompt,
+    title: form.title,
+    content: mode === 'polish' || mode === 'continue' ? form.content : undefined,
+  };
+
+  const original = form.content;
+  const base = mode === 'polish' ? '' : original;
+  const prefix = base && !base.endsWith('\n') ? '\n\n' : '';
+  form.content = base + prefix;
+
+  aiOpen.value = false;
+  aiStreaming.value = true;
+  aiThinking.value = true;
+  aiChars.value = 0;
+  aiAbort = new AbortController();
+  const controller = aiAbort;
+  let received = false;
+
+  void aiWriteStreamRequest(payload, (chunk) => {
+    if (!received) {
+      received = true;
+      aiThinking.value = false;
     }
-    aiOpen.value = false;
-    show(aiMode.value === 'polish' ? '正文已润色' : 'AI 内容已插入编辑器');
-  } catch (error) {
-    show(error instanceof Error ? error.message : 'AI 生成失败');
-  } finally {
-    aiLoading.value = false;
-  }
+    form.content += chunk;
+    aiChars.value += chunk.length;
+    // 编辑器跟随写入滚动到底部，让用户看到实时输出
+    void nextTick(() => {
+      const scroller = document.querySelector('.article-editor__md .cm-scroller');
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    });
+  }, controller.signal)
+    .then(() => {
+      if (!received) throw new Error('AI 未返回内容');
+      show(mode === 'polish' ? '正文已润色' : 'AI 内容已写入编辑器');
+    })
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : 'AI 生成失败';
+      if (!received) {
+        form.content = original;
+      }
+      show(message === '已停止生成' ? '已停止生成，未产生内容' : message);
+    })
+    .finally(() => {
+      aiStreaming.value = false;
+      aiThinking.value = false;
+      aiAbort = null;
+    });
 }
 
 function back() {
@@ -268,6 +305,12 @@ async function save() {
         </label>
         <div class="admin-field admin-form-grid--full article-editor">
           <span class="admin-field__label">CONTENT / 正文（Markdown）</span>
+          <div v-if="aiStreaming" class="ai-stream" role="status" aria-live="polite">
+            <span class="ai-stream__label">{{ aiThinking ? 'AI 正在思考中' : 'AI 正在写入' }}</span>
+            <span v-if="aiThinking" class="ai-stream__caret" aria-hidden="true" />
+            <span v-else class="ai-stream__chars">{{ aiChars }} CHARS</span>
+            <button class="ai-stream__stop" type="button" @click="stopAi">[ 停止生成 ]</button>
+          </div>
           <MdEditor
             ref="editorRef"
             v-model="form.content"
@@ -321,10 +364,8 @@ async function save() {
         </label>
       </div>
       <template #footer>
-        <button class="admin-btn" :disabled="aiLoading" @click="aiOpen = false">取消</button>
-        <button class="admin-btn admin-btn--primary" :disabled="aiLoading" @click="generateAi">
-          {{ aiLoading ? '生成中…' : '[ 开始生成 ]' }}
-        </button>
+        <button class="admin-btn" @click="aiOpen = false">取消</button>
+        <button class="admin-btn admin-btn--primary" @click="generateAi">[ 确定生成 ]</button>
       </template>
     </AdminModal>
   </div>
@@ -389,6 +430,74 @@ async function save() {
 
   &__ai-icon {
     color: var(--hud-red);
+  }
+}
+
+.ai-stream {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--hud-red);
+  background: var(--hud-panel-2);
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+
+  &__label {
+    color: var(--hud-red);
+  }
+
+  /* 终端光标：steps(1) 硬切，不用淡入淡出 */
+  &__caret {
+    display: inline-block;
+    width: 7px;
+    height: 13px;
+    background: var(--hud-red);
+    animation: ai-caret-blink 1s steps(1, end) infinite;
+  }
+
+  &__chars {
+    color: var(--hud-sub);
+  }
+
+  &__stop {
+    margin-left: auto;
+    padding: 2px 8px;
+    border: 1px solid var(--hud-line-2);
+    background: transparent;
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--hud-sub);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+  }
+}
+
+@keyframes ai-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-stream__caret {
+    animation: none;
   }
 }
 
