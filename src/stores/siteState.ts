@@ -13,7 +13,22 @@ function emptyData(): SiteBootstrap {
   return {
     profile: {} as SiteBootstrap['profile'],
     webConfig: {} as SiteBootstrap['webConfig'],
-    baiduSettings: { configured: false, siteUrl: '', updatedAt: '' },
+    baiduSettings: {
+      configured: false,
+      siteUrl: '',
+      updatedAt: '',
+      sitemap: {
+        changefreq: 'weekly',
+        priority: 0.8,
+        includeCate: true,
+        includeTag: false,
+        includePages: true,
+        generatedAt: '',
+        url: '',
+        count: 0,
+        size: 0,
+      },
+    },
     baiduArticles: [],
     statis: {} as SiteBootstrap['statis'],
     siteStartDate: '',

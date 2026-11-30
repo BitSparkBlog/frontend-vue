@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
@@ -8,10 +8,13 @@ import { useAdminToast } from '@/composables/useAdminToast';
 import { useSection } from '@/composables/useSection';
 import { siteData } from '@/stores/siteState';
 import {
+  generateBaiduSitemapRequest,
   pushBaiduRequest,
+  saveBaiduSitemapRequest,
   saveBaiduTokenRequest,
   type BaiduArticle,
   type BaiduPushResult,
+  type BaiduSitemapPayload,
 } from '@/api/site';
 
 const { show } = useAdminToast();
@@ -29,6 +32,42 @@ const pushing = ref(false);
 const pushingId = ref('');
 const selected = ref<string[]>([]);
 const lastResult = ref<BaiduPushResult | null>(null);
+
+const changefreqOptions: { value: BaiduSitemapPayload['changefreq']; label: string }[] = [
+  { value: 'always', label: 'always / 每次访问' },
+  { value: 'hourly', label: 'hourly / 每小时' },
+  { value: 'daily', label: 'daily / 每天' },
+  { value: 'weekly', label: 'weekly / 每周' },
+  { value: 'monthly', label: 'monthly / 每月' },
+  { value: 'yearly', label: 'yearly / 每年' },
+  { value: 'never', label: 'never / 永不' },
+];
+const sitemapForm = reactive<BaiduSitemapPayload>({
+  changefreq: 'weekly',
+  priority: 0.8,
+  includeCate: true,
+  includeTag: false,
+  includePages: true,
+});
+const savingSitemap = ref(false);
+const generatingSitemap = ref(false);
+
+watch(
+  () => settings.value.sitemap,
+  (value) => {
+    if (!value) return;
+    sitemapForm.changefreq = value.changefreq;
+    sitemapForm.priority = value.priority;
+    sitemapForm.includeCate = value.includeCate;
+    sitemapForm.includeTag = value.includeTag;
+    sitemapForm.includePages = value.includePages;
+  },
+  { immediate: true },
+);
+
+const sitemap = computed(() => settings.value.sitemap);
+const sitemapReady = computed(() => settings.value.siteUrl !== '');
+const sitemapHint = computed(() => (sitemapReady.value ? '' : '请先在系统设置中填写站点地址'));
 
 const pushReady = computed(() => settings.value.configured && settings.value.siteUrl !== '');
 const pushHint = computed(() => {
@@ -103,6 +142,36 @@ async function saveToken() {
     show(errorMessage(error));
   } finally {
     savingToken.value = false;
+  }
+}
+
+async function saveSitemap() {
+  if (savingSitemap.value) return;
+  savingSitemap.value = true;
+  try {
+    const result = await saveBaiduSitemapRequest({ ...sitemapForm });
+    Object.assign(siteData.baiduSettings, result.baiduSettings);
+    show('Sitemap 设置已保存');
+  } catch (error) {
+    show(errorMessage(error));
+  } finally {
+    savingSitemap.value = false;
+  }
+}
+
+async function generateSitemap() {
+  if (!sitemapReady.value) return show(sitemapHint.value);
+  if (generatingSitemap.value) return;
+
+  generatingSitemap.value = true;
+  try {
+    const result = await generateBaiduSitemapRequest();
+    siteData.baiduSettings.sitemap = result.baiduSettings.sitemap;
+    show(`Sitemap 已生成：${result.generated.count} 个链接`);
+  } catch (error) {
+    show(errorMessage(error));
+  } finally {
+    generatingSitemap.value = false;
   }
 }
 
@@ -215,6 +284,94 @@ async function batchPush() {
             <input v-model="clearToken" type="checkbox" />
             <span>清除已保存 Token</span>
           </label>
+        </div>
+      </div>
+    </AdminPanel>
+
+    <AdminPanel title="Sitemap 设置" en="SITEMAP_CONFIG">
+      <div class="sitemap-grid">
+        <div class="sitemap-form">
+          <label class="admin-field">
+            <span class="admin-field__label">CHANGEFREQ / 更新频率</span>
+            <select v-model="sitemapForm.changefreq" class="admin-select">
+              <option v-for="item in changefreqOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </option>
+            </select>
+            <span class="admin-field__hint">写入 sitemap.xml 的 changefreq 字段，对已发布文章生效。</span>
+          </label>
+
+          <label class="admin-field">
+            <span class="admin-field__label">ARTICLE_PRIORITY / 文章优先级</span>
+            <input
+              v-model.number="sitemapForm.priority"
+              class="admin-input"
+              type="number"
+              min="0.1"
+              max="1"
+              step="0.1"
+            />
+            <span class="admin-field__hint">范围 0.1 ~ 1.0；首页固定 1.0，静态页 0.6，分类页 0.7，标签页 0.5。</span>
+          </label>
+
+          <div class="sitemap-checks">
+            <label class="admin-check">
+              <input v-model="sitemapForm.includePages" type="checkbox" />
+              <span>收录静态页面</span>
+            </label>
+            <label class="admin-check">
+              <input v-model="sitemapForm.includeCate" type="checkbox" />
+              <span>收录分类页</span>
+            </label>
+            <label class="admin-check">
+              <input v-model="sitemapForm.includeTag" type="checkbox" />
+              <span>收录标签页</span>
+            </label>
+          </div>
+
+          <div class="sitemap-actions">
+            <button
+              class="admin-btn admin-btn--primary"
+              type="button"
+              :disabled="savingSitemap"
+              @click="saveSitemap"
+            >
+              {{ savingSitemap ? '保存中…' : '保存设置' }}
+            </button>
+            <button
+              class="admin-btn"
+              type="button"
+              :disabled="generatingSitemap || !sitemapReady"
+              :title="sitemapHint"
+              @click="generateSitemap"
+            >
+              <AppIcon
+                :name="generatingSitemap ? 'ri-loader-4-line' : 'ri-file-code-line'"
+                :size="13"
+                :spin="generatingSitemap"
+              />
+              {{ generatingSitemap ? '生成中…' : '生成 Sitemap' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="sitemap-status">
+          <span class="admin-badge" :class="sitemap.url ? 'admin-badge--ok' : 'admin-badge--off'">
+            {{ sitemap.url ? 'SITEMAP READY' : 'NOT GENERATED' }}
+          </span>
+          <a
+            v-if="sitemap.url"
+            class="admin-mono sitemap-link"
+            :href="sitemap.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ sitemap.url }}
+          </a>
+          <span v-else class="admin-mono">{{ sitemapHint || 'NO FILE' }}</span>
+          <span class="admin-mono">URLS // {{ sitemap.count }}</span>
+          <span class="admin-mono">SIZE // {{ sitemap.size }} B</span>
+          <span class="admin-mono">GENERATED // {{ sitemap.generatedAt || '—' }}</span>
         </div>
       </div>
     </AdminPanel>
@@ -421,6 +578,53 @@ async function batchPush() {
   }
 }
 
+.sitemap-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 20px;
+  padding: 16px;
+}
+
+.sitemap-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sitemap-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.sitemap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sitemap-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 9px;
+  padding-left: 20px;
+  border-left: 1px solid var(--hud-line);
+}
+
+.sitemap-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--hud-red);
+  }
+}
+
 .filter-tabs {
   display: flex;
   border: 1px solid var(--hud-line-2);
@@ -525,6 +729,17 @@ async function batchPush() {
   }
 
   .token-status {
+    padding-top: 14px;
+    padding-left: 0;
+    border-top: 1px solid var(--hud-line);
+    border-left: 0;
+  }
+
+  .sitemap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sitemap-status {
     padding-top: 14px;
     padding-left: 0;
     border-top: 1px solid var(--hud-line);

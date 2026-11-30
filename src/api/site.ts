@@ -65,11 +65,30 @@ export interface AiSettings {
   model: string;
 }
 
+export interface BaiduSitemapSettings {
+  changefreq: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
+  /** 文章优先级，0.1 ~ 1.0 */
+  priority: number;
+  includeCate: boolean;
+  includeTag: boolean;
+  includePages: boolean;
+  generatedAt: string;
+  url: string;
+  count: number;
+  size: number;
+}
+
+export type BaiduSitemapPayload = Pick<
+  BaiduSitemapSettings,
+  'changefreq' | 'priority' | 'includeCate' | 'includeTag' | 'includePages'
+>;
+
 export interface BaiduSettings {
   configured: boolean;
   /** 站点地址，来自系统设置；推送 URL 由它拼接 */
   siteUrl: string;
   updatedAt: string;
+  sitemap: BaiduSitemapSettings;
 }
 
 export interface BaiduArticle {
@@ -279,6 +298,24 @@ export function saveBaiduTokenRequest(payload: { token: string; clearToken?: boo
     method: 'PUT',
     body: JSON.stringify(payload),
   });
+}
+
+/** 保存 sitemap 生成设置；生成结果由后端返回，前端不缓存文件 */
+export function saveBaiduSitemapRequest(payload: BaiduSitemapPayload): Promise<{ baiduSettings: BaiduSettings }> {
+  return request<{ baiduSettings: BaiduSettings }>('/admin/baidu/sitemap', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function generateBaiduSitemapRequest(): Promise<{
+  baiduSettings: BaiduSettings;
+  generated: { count: number; size: number; url: string };
+}> {
+  return request<{ baiduSettings: BaiduSettings; generated: { count: number; size: number; url: string } }>(
+    '/admin/baidu/sitemap/generate',
+    { method: 'POST' },
+  );
 }
 
 export function pushBaiduRequest(payload: { ids: string[]; force?: boolean }): Promise<BaiduPushResult> {
