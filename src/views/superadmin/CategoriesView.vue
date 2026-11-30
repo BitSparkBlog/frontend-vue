@@ -310,7 +310,7 @@ useSection('admin/categories');
 
 .cate-bg-upload {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 
   &__item {
@@ -354,12 +354,6 @@ useSection('admin/categories');
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-  }
-}
-
-@media (max-width: 640px) {
-  .cate-bg-upload {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
