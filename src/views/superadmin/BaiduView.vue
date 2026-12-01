@@ -33,18 +33,8 @@ const pushingId = ref('');
 const selected = ref<string[]>([]);
 const lastResult = ref<BaiduPushResult | null>(null);
 
-const changefreqOptions: { value: BaiduSitemapPayload['changefreq']; label: string }[] = [
-  { value: 'always', label: 'always / 每次访问' },
-  { value: 'hourly', label: 'hourly / 每小时' },
-  { value: 'daily', label: 'daily / 每天' },
-  { value: 'weekly', label: 'weekly / 每周' },
-  { value: 'monthly', label: 'monthly / 每月' },
-  { value: 'yearly', label: 'yearly / 每年' },
-  { value: 'never', label: 'never / 永不' },
-];
 const sitemapForm = reactive<BaiduSitemapPayload>({
-  changefreq: 'weekly',
-  priority: 0.8,
+  perPage: 1000,
   includeCate: true,
   includeTag: false,
   includePages: true,
@@ -56,8 +46,7 @@ watch(
   () => settings.value.sitemap,
   (value) => {
     if (!value) return;
-    sitemapForm.changefreq = value.changefreq;
-    sitemapForm.priority = value.priority;
+    sitemapForm.perPage = value.perPage;
     sitemapForm.includeCate = value.includeCate;
     sitemapForm.includeTag = value.includeTag;
     sitemapForm.includePages = value.includePages;
@@ -292,26 +281,16 @@ async function batchPush() {
       <div class="sitemap-grid">
         <div class="sitemap-form">
           <label class="admin-field">
-            <span class="admin-field__label">CHANGEFREQ / 更新频率</span>
-            <select v-model="sitemapForm.changefreq" class="admin-select">
-              <option v-for="item in changefreqOptions" :key="item.value" :value="item.value">
-                {{ item.label }}
-              </option>
-            </select>
-            <span class="admin-field__hint">写入 sitemap.xml 的 changefreq 字段，对已发布文章生效。</span>
-          </label>
-
-          <label class="admin-field">
-            <span class="admin-field__label">ARTICLE_PRIORITY / 文章优先级</span>
+            <span class="admin-field__label">LINKS_PER_PAGE / 每页链接数</span>
             <input
-              v-model.number="sitemapForm.priority"
+              v-model.number="sitemapForm.perPage"
               class="admin-input"
               type="number"
-              min="0.1"
-              max="1"
-              step="0.1"
+              min="1"
+              max="50000"
+              step="1"
             />
-            <span class="admin-field__hint">范围 0.1 ~ 1.0；首页固定 1.0，静态页 0.6，分类页 0.7，标签页 0.5。</span>
+            <span class="admin-field__hint">范围 1 ~ 50000；标签、分类、文章按此值拆分为多个子 sitemap。</span>
           </label>
 
           <div class="sitemap-checks">

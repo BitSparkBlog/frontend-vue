@@ -66,9 +66,8 @@ export interface AiSettings {
 }
 
 export interface BaiduSitemapSettings {
-  changefreq: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
-  /** 文章优先级，0.1 ~ 1.0 */
-  priority: number;
+  /** 每个子 sitemap 的链接数，1 ~ 50000 */
+  perPage: number;
   includeCate: boolean;
   includeTag: boolean;
   includePages: boolean;
@@ -80,7 +79,7 @@ export interface BaiduSitemapSettings {
 
 export type BaiduSitemapPayload = Pick<
   BaiduSitemapSettings,
-  'changefreq' | 'priority' | 'includeCate' | 'includeTag' | 'includePages'
+  'perPage' | 'includeCate' | 'includeTag' | 'includePages'
 >;
 
 export interface BaiduSettings {

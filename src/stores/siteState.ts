@@ -18,8 +18,7 @@ function emptyData(): SiteBootstrap {
       siteUrl: '',
       updatedAt: '',
       sitemap: {
-        changefreq: 'weekly',
-        priority: 0.8,
+        perPage: 1000,
         includeCate: true,
         includeTag: false,
         includePages: true,
