@@ -15,6 +15,7 @@ import {
   type AdminAccountPayload,
   type AdminRole,
 } from '@/api/site';
+import { authSubject } from '@/utils/auth';
 
 const { show } = useAdminToast();
 const rows = ref<AdminAccount[]>([]);
@@ -41,21 +42,8 @@ const filtered = computed(() => {
 });
 const activeCount = computed(() => rows.value.filter((r) => r.status === 1).length);
 
-/** 从本地 JWT 读出当前账号 ID：前端只用于置灰自我保护按钮，真正的限制在后端 */
-function currentAccountId(): string {
-  try {
-    const raw = localStorage.getItem('bitspark:admin-auth');
-    if (!raw) return '';
-    const token = (JSON.parse(raw) as { token?: string }).token ?? '';
-    const base = token.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
-    if (!base) return '';
-    const padded = base + '='.repeat((4 - (base.length % 4)) % 4);
-    return String((JSON.parse(atob(padded)) as { sub?: string }).sub ?? '');
-  } catch {
-    return '';
-  }
-}
-const selfId = currentAccountId();
+/** 从统一身份槽读出当前账号 ID：前端只用于置灰自我保护按钮，真正的限制在后端 */
+const selfId = authSubject();
 
 function roleLabel(role: AdminRole): string {
   return role === 'superadmin' ? '超级管理员' : role === 'editor' ? '内容编辑' : '管理员';

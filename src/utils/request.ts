@@ -1,48 +1,20 @@
+import { adminToken } from '@/utils/auth';
+
 interface ApiResponse<T> {
   code: number;
   message: string;
   data: T;
 }
 
-/** 访客 token：与后台 token 分离存储，避免访客身份污染后台鉴权 */
-const VISITOR_KEY = 'bitspark:visitor-auth';
-
-export function visitorToken(): string {
-  try {
-    return localStorage.getItem(VISITOR_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-export function saveVisitorToken(token: string): void {
-  try {
-    if (token) localStorage.setItem(VISITOR_KEY, token);
-  } catch {
-    /* 隐私模式下忽略持久化失败，仍允许本次会话使用 */
-  }
-}
-
-export function clearVisitorToken(): void {
-  try {
-    localStorage.removeItem(VISITOR_KEY);
-  } catch {
-    /* ignore */
-  }
-}
-
 const BASE_URL = import.meta.env.VITE_API_BASE ?? '/api';
 
+/** 后台请求 token：从统一身份槽读取，访客身份不会下发 */
 function storedToken(): string {
-  try {
-    const raw = localStorage.getItem('bitspark:admin-auth');
-    if (!raw || raw === '1') return '';
-    const parsed = JSON.parse(raw) as { token?: unknown };
-    return typeof parsed.token === 'string' ? parsed.token : '';
-  } catch {
-    return '';
-  }
+  return adminToken();
 }
+
+// 兼容既有调用方：访客 token 同样来自统一身份槽
+export { visitorToken } from '@/utils/auth';
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = storedToken();
