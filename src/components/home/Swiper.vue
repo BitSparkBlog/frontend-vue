@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { swiperList } from '@/data';
-import Show from '@/components/common/Show.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 /**
  * HUD Banner：读取后台「轮播图管理」配置的电脑端 / 移动端图片、标题与跳转链接，
  * 按视口宽度选图作为整张 slide 的背景，文字信息压在左下角。无配置时显示空状态。
@@ -96,7 +96,7 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
 </script>
 
 <template>
-  <Show v-if="!list.length" text="暂无轮播图" height="230px" />
+  <EmptyState v-if="!list.length" text="暂无轮播图" style="min-height: 230px" />
   <div
     v-else
     class="swiper"

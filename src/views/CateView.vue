@@ -11,7 +11,7 @@ import heroDark from '@/assets/image/hero_black.jpg';
 import heroLight from '@/assets/image/hero_white.jpg';
 import CardCard from '@/components/article/CardCard.vue';
 import Pagination from '@/components/common/Pagination.vue';
-import Empty from '@/components/common/Show.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 
 const route = useRoute();
 const cateId = computed(() => String(route.params.id ?? ''));
@@ -109,7 +109,7 @@ useSection('site/cate');
               </div>
               <Pagination :current="page" :total="articles.length" :page-size="PAGE_SIZE" @change="(p) => (page = p)" />
             </template>
-            <Empty v-else text="该分类下暂无文章" />
+            <EmptyState v-else text="该分类下暂无文章" />
           </div>
 
           <!-- 侧边栏：与首页一致 -->

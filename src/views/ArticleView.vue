@@ -13,7 +13,7 @@ import { extractArticleHeadings } from '@/utils/markdown';
 import Slide from '@/components/home/Slide.vue';
 import TheContainer from '@/components/layout/TheContainer.vue';
 import TheSidebar from '@/components/sidebar/TheSidebar.vue';
-import Empty from '@/components/common/Show.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 import MD from '@/components/article/MD.vue';
 import ArticleSummary from '@/components/article/ArticleSummary.vue';
 import ArticleActionBar from '@/components/article/ArticleActionBar.vue';
@@ -209,7 +209,7 @@ useSection('site/article');
 
   <!-- 文章不存在 -->
   <div v-else class="px-4 pt-[120px]">
-    <Empty text="文章不存在或已被删除" height="60vh" />
+    <EmptyState text="文章不存在或已被删除" />
     <div class="flex justify-center">
       <RouterLink to="/" class="bg-[var(--hud-red)] px-5 py-2 text-sm text-white">返回首页</RouterLink>
     </div>
