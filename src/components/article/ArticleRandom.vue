@@ -248,7 +248,7 @@ function move(direction: -1 | 1) {
   &__card {
     flex: none;
     display: block;
-    width: 268px;
+    width: 265px;
     cursor: pointer;
     scroll-snap-align: start;
     animation: random-card-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
