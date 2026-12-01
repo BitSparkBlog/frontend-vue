@@ -271,7 +271,7 @@ function move(direction: -1 | 1) {
   &__media {
     position: relative;
     width: 100%;
-    height: 132px;
+    height: 145px;
     overflow: hidden;
     background-color: var(--hud-media-fallback);
   }
