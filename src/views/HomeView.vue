@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import * as echarts from 'echarts/core';
-import { BarChart } from 'echarts/charts';
+import { BarChart, TreemapChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useConfigStore } from '@/stores/config';
@@ -20,9 +21,10 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import heroDark from '@/assets/image/hero_black.jpg';
 import heroLight from '@/assets/image/hero_white.jpg';
 
-echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([BarChart, TreemapChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 const config = useConfigStore();
+const router = useRouter();
 /** Hero 背景（slide__bg）：后台按主题上传的图片优先，未配置时回退内置 Hero 图 */
 const heroImage = computed(() => {
   const configured = config.isDark
@@ -86,21 +88,31 @@ const hasStats = computed(
     statis.friendCount > 0
 );
 
-/* ---------------- 站点读数图表 ---------------- */
-const chartRef = ref<HTMLElement | null>(null);
-let chart: echarts.ECharts | null = null;
+/* ---------------- 图表通用 ---------------- */
+const statChartRef = ref<HTMLElement | null>(null);
+const tagChartRef = ref<HTMLElement | null>(null);
+let statChart: echarts.ECharts | null = null;
+let tagChart: echarts.ECharts | null = null;
 
+function chartPalette() {
+  const dark = config.isDark;
+  return {
+    dark,
+    sub: dark ? '#888a90' : '#6b7280',
+    line: dark ? '#26282d' : '#dcdce1',
+    text: dark ? '#e8e8e8' : '#26282d',
+    panel: dark ? '#131417' : '#ffffff',
+    accent: dark ? '#ff5964' : '#e63946',
+  };
+}
+
+/* 站点读数：6 项异量纲指标，横向柱状图 + 对数轴压缩数量级差异 */
 interface BarParam {
   dataIndex: number;
 }
 
-function buildChartOption() {
-  const dark = config.isDark;
-  const sub = dark ? '#888a90' : '#6b7280';
-  const line = dark ? '#26282d' : '#dcdce1';
-  const text = dark ? '#e8e8e8' : '#26282d';
-  const panel = dark ? '#131417' : '#ffffff';
-  const accent = dark ? '#ff5964' : '#e63946';
+function buildStatOption() {
+  const { sub, line, text, panel, accent } = chartPalette();
   /* log 轴不接受 0，过滤空指标；显示文本用 display，柱长用原始 value */
   const data = readouts.value.filter((item) => item.value > 0);
 
@@ -152,35 +164,130 @@ function buildChartOption() {
   };
 }
 
-function renderChart() {
-  chart?.setOption(buildChartOption(), true);
+function renderStatChart() {
+  statChart?.setOption(buildStatOption(), true);
 }
 
-function resizeChart() {
-  chart?.resize();
+/* 标签索引：文章数降序取 Top 12，面积映射数量级 */
+const MAX_TAGS = 12;
+const tagTiles = computed(() =>
+  [...tagList]
+    .filter((t) => (t.articleCount ?? 0) > 0)
+    .sort((a, b) => (b.articleCount ?? 0) - (a.articleCount ?? 0))
+    .slice(0, MAX_TAGS),
+);
+
+interface TileParam {
+  name: string;
+  value: number;
+}
+
+function buildTagOption() {
+  const { dark, line, text, panel, accent } = chartPalette();
+  const tileBg = dark ? '#1e222b' : '#f4f4f6';
+
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: panel,
+      borderColor: line,
+      borderWidth: 1,
+      textStyle: { color: text, fontSize: 11, fontFamily: 'monospace' },
+      formatter: (p: TileParam) => `${p.name} : ${p.value} ARTICLES`,
+    },
+    series: [
+      {
+        type: 'treemap',
+        cursor: 'pointer',
+        roam: false,
+        nodeClick: false,
+        breadcrumb: { show: false },
+        leafDepth: 1,
+        upperLabel: { show: false },
+        left: 0,
+        right: 0,
+        top: 0,
+        bottom: 0,
+        label: {
+          show: true,
+          formatter: (p: TileParam) => `${p.name}\n${p.value}`,
+          color: text,
+          fontSize: 11,
+          lineHeight: 15,
+          fontFamily: 'monospace',
+          overflow: 'truncate',
+        },
+        itemStyle: { borderColor: panel, borderWidth: 2 },
+        emphasis: { itemStyle: { borderColor: accent, borderWidth: 2 } },
+        data: tagTiles.value.map((t, i) => ({
+          id: t.id,
+          name: t.name,
+          value: t.articleCount ?? 0,
+          itemStyle: { color: i === 0 ? accent : tileBg, borderColor: panel, borderWidth: 2 },
+          label: { color: i === 0 ? '#ffffff' : text },
+        })),
+      },
+    ],
+  };
+}
+
+function renderTagChart() {
+  tagChart?.setOption(buildTagOption(), true);
+}
+
+function onTagClick(params: { data?: unknown }) {
+  const id = (params.data as { id?: string } | undefined)?.id;
+  if (id) void router.push(`/tag/${id}`);
+}
+
+function resizeCharts() {
+  statChart?.resize();
+  tagChart?.resize();
 }
 
 onMounted(() => {
-  if (chartRef.value) {
-    chart = echarts.init(chartRef.value);
-    renderChart();
+  if (statChartRef.value) {
+    statChart = echarts.init(statChartRef.value);
+    renderStatChart();
   }
-  window.addEventListener('resize', resizeChart, { passive: true });
+  if (tagChartRef.value) {
+    tagChart = echarts.init(tagChartRef.value);
+    renderTagChart();
+    tagChart.on('click', onTagClick);
+  }
+  window.addEventListener('resize', resizeCharts, { passive: true });
 });
 onUnmounted(() => {
-  window.removeEventListener('resize', resizeChart);
-  chart?.dispose();
-  chart = null;
+  window.removeEventListener('resize', resizeCharts);
+  statChart?.dispose();
+  tagChart?.dispose();
+  statChart = null;
+  tagChart = null;
 });
 watch([() => config.isDark, hasStats, readouts], async () => {
   await nextTick();
   if (!hasStats.value) {
-    chart?.dispose();
-    chart = null;
+    statChart?.dispose();
+    statChart = null;
     return;
   }
-  if (!chart && chartRef.value) chart = echarts.init(chartRef.value);
-  renderChart();
+  if (!statChart && statChartRef.value) statChart = echarts.init(statChartRef.value);
+  renderStatChart();
+});
+watch([() => config.isDark, tagTiles], async () => {
+  await nextTick();
+  if (!tagTiles.value.length) {
+    tagChart?.dispose();
+    tagChart = null;
+    return;
+  }
+  if (!tagChart && tagChartRef.value) {
+    tagChart = echarts.init(tagChartRef.value);
+    tagChart.on('click', onTagClick);
+  }
+  renderTagChart();
 });
 
 /** 留言速览：取最新 3 条 */
@@ -260,7 +367,13 @@ useSection('site/home');
                   TELEMETRY
                 </span>
               </div>
-              <div v-if="hasStats" ref="chartRef" class="home-readout" role="img" aria-label="站点数据柱状图" />
+              <div
+                v-if="hasStats"
+                ref="statChartRef"
+                class="home-readout"
+                role="img"
+                aria-label="站点数据柱状图"
+              />
               <EmptyState v-else compact text="站点读数尚未生成" hint="发布内容后自动汇总" />
             </section>
 
@@ -274,18 +387,17 @@ useSection('site/home');
                   INDEX
                 </span>
               </RouterLink>
-              <div v-if="tagList.length" class="home-tags">
-                <RouterLink
-                  v-for="t in tagList"
-                  :key="t.id"
-                  :to="`/tag/${t.id}`"
-                  class="home-tags__item"
-                >
-                  <span class="home-tags__name">[ {{ t.name }} ]</span>
-                  <span class="home-tags__count">{{ t.articleCount }}</span>
-                </RouterLink>
-              </div>
+              <div
+                v-if="tagTiles.length"
+                ref="tagChartRef"
+                class="home-tags"
+                role="img"
+                :aria-label="`标签文章数矩形树图，共 ${tagTiles.length} 个标签，点击色块进入标签页`"
+              />
               <EmptyState v-else compact text="暂无标签索引" hint="给文章添加标签后自动汇总" />
+              <RouterLink v-if="tagTiles.length" to="/tags" class="home-tags__more">
+                [ 查看全部标签 / {{ pad(tagList.length) }} ]
+              </RouterLink>
             </section>
 
             <!-- 03 留言速览 -->
@@ -392,43 +504,36 @@ useSection('site/home');
   }
 }
 
-/* 02 标签索引：方括号流，hover 变红 */
+/* 02 标签索引矩形树图：面积映射文章数，色块可点击 */
 .home-tags {
   margin-top: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  width: 100%;
+  height: 260px;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+  cursor: pointer;
 
-  &__item {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 10px;
-    border: 1px solid var(--hud-line);
-    background: var(--hud-panel);
-    text-decoration: none;
-    transition: border-color 0.18s ease, background-color 0.18s ease;
-
-    &:hover {
-      border-color: var(--hud-red);
-
-      .home-tags__name {
-        color: var(--hud-red);
-      }
-    }
+  @media (max-width: 767px) {
+    height: 220px;
   }
 
-  &__name {
+  &__more {
+    display: inline-block;
+    margin-top: 12px;
     font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 12px;
-    color: var(--hud-text);
-    transition: color 0.18s ease;
-  }
-
-  &__count {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--hud-sub);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--hud-red);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--hud-red);
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -662,29 +767,7 @@ useSection('site/home');
   }
 }
 
-@media (max-width: 639px) {
-  .home-readout {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-
-    &__cell {
-      &:nth-child(3n) {
-        border-right: 1px solid var(--hud-line);
-      }
-      &:nth-child(2n) {
-        border-right: 0;
-      }
-      &:nth-last-child(-n + 3) {
-        border-bottom: 1px solid var(--hud-line);
-      }
-      &:nth-last-child(-n + 2) {
-        border-bottom: 0;
-      }
-    }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .home-tags__item,
   .home-wall__card,
   .home-links__item,
   .home-links__name,
