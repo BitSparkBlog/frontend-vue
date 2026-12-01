@@ -39,6 +39,7 @@ withDefaults(
 .empty-state {
   position: relative;
   display: flex;
+  margin-top: 16px;
   min-height: 180px;
   flex-direction: column;
   align-items: center;
