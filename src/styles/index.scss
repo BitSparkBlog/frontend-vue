@@ -83,6 +83,19 @@ body {
   }
 }
 
+/*
+ * iOS Safari 会在聚焦 font-size < 16px 的输入控件时自动放大整个页面。
+ * 只在触屏设备上把文本类表单控件提到 16px，桌面端 HUD 小字号保持不变；
+ * 复选框/单选/文件控件不参与，避免影响其原生尺寸。
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 /* 文字阴影 */
 .custom_text_shadow {
   text-shadow: 0 0.1875rem 0.3125rem #1c1f21;
