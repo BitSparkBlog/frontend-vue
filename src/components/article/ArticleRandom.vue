@@ -17,6 +17,43 @@ const scroller = ref<HTMLElement | null>(null);
 const cards = ref<Article[]>([]);
 const batchKey = ref(0);
 
+const dragging = ref(false);
+let dragStartX = 0;
+let dragStartScroll = 0;
+let dragMoved = false;
+
+function onPointerDown(event: PointerEvent) {
+  if (event.button !== 0 || !scroller.value) return;
+  dragging.value = true;
+  dragMoved = false;
+  dragStartX = event.clientX;
+  dragStartScroll = scroller.value.scrollLeft;
+  scroller.value.setPointerCapture(event.pointerId);
+}
+
+function onPointerMove(event: PointerEvent) {
+  if (!dragging.value || !scroller.value) return;
+  const delta = event.clientX - dragStartX;
+  if (Math.abs(delta) > 4) dragMoved = true;
+  scroller.value.scrollLeft = dragStartScroll - delta;
+}
+
+function onPointerUp(event: PointerEvent) {
+  if (!dragging.value) return;
+  dragging.value = false;
+  if (scroller.value?.hasPointerCapture(event.pointerId)) {
+    scroller.value.releasePointerCapture(event.pointerId);
+  }
+}
+
+/* 拖拽结束会触发 click，拖动过则吞掉，避免误跳文章 */
+function onClickCapture(event: MouseEvent) {
+  if (!dragMoved) return;
+  event.preventDefault();
+  event.stopPropagation();
+  dragMoved = false;
+}
+
 const pad = (value: number, len = 2) => String(value).padStart(len, '0');
 const shortDate = (value?: string) => value?.slice(0, 10) || 'NO DATE';
 const reads = (value?: number) => (value == null ? '---' : pad(value, 3));
@@ -73,11 +110,18 @@ function move(direction: -1 | 1) {
     <div
       ref="scroller"
       class="random__scroller hide_sliding"
+      :class="{ 'is-dragging': dragging }"
       role="region"
       aria-label="随机推荐文章"
       tabindex="0"
       @keydown.left.prevent="move(-1)"
       @keydown.right.prevent="move(1)"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerUp"
+      @click.capture="onClickCapture"
+      @dragstart.prevent
     >
       <RouterLink
         v-for="(item, i) in cards"
@@ -183,6 +227,17 @@ function move(direction: -1 | 1) {
     scroll-padding-inline: 14px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
+    cursor: grab;
+
+    &.is-dragging {
+      cursor: grabbing;
+      user-select: none;
+      scroll-snap-type: none;
+
+      .random__card {
+        cursor: grabbing;
+      }
+    }
 
     &:focus-visible {
       outline: 1px solid var(--hud-red);
@@ -224,7 +279,7 @@ function move(direction: -1 | 1) {
   &__media--plain {
     display: grid;
     place-items: center;
-    background-color: transparent;
+    background-color: var(--hud-media-fallback);
     background-image:
       linear-gradient(to right, var(--hud-line) 1px, transparent 1px),
       linear-gradient(to bottom, var(--hud-line) 1px, transparent 1px);
