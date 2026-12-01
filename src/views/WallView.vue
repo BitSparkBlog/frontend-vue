@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { wallList as seedWalls } from '@/data';
 import { useVisitor } from '@/composables/useVisitor';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
@@ -37,23 +37,26 @@ const displayWalls = computed(() => {
 });
 
 /* ---------------- 发布留言 ---------------- */
-const form = ref({ name: '', content: '' });
+/** 昵称与头像由访客档案自动带出并锁定，表单只需填写内容 */
+const form = ref({ content: '' });
 const formError = ref('');
 const submitting = ref(false);
 const submitNotice = ref('');
-const { profile: visitor, openGate } = useVisitor();
-/** 访客身份就绪后预填昵称；用户可在表单内临时改写 */
-watch(
-  visitor,
-  (value) => {
-    if (value && !form.value.name) form.value.name = value.nickname;
-  },
-  { immediate: true }
-);
+const { profile: visitor, openGate, ensure } = useVisitor();
+
+/** 进入页面主动恢复访客身份：有 token 直接带出，无则弹登记弹窗 */
+onMounted(() => {
+  if (!visitor.value) void ensure();
+});
 
 async function submit() {
-  if (!form.value.name.trim() || !form.value.content.trim()) {
-    formError.value = '昵称与内容不能为空';
+  if (!visitor.value) {
+    formError.value = '请先登记访客身份';
+    openGate();
+    return;
+  }
+  if (!form.value.content.trim()) {
+    formError.value = '留言内容不能为空';
     return;
   }
   submitting.value = true;
@@ -61,11 +64,11 @@ async function submit() {
   submitNotice.value = '';
   try {
     const result = await submitWallRequest({
-      name: form.value.name.trim(),
+      name: visitor.value.nickname,
       content: form.value.content.trim(),
-      avatar: visitor.value?.avatar || undefined,
+      avatar: visitor.value.avatar || undefined,
     });
-    form.value = { name: '', content: '' };
+    form.value.content = '';
     activeTab.value = '全部';
     if (result.status === 'approved') {
       submitNotice.value = '[ OK ] 留言已发布';
@@ -128,16 +131,18 @@ useSection('site/wall');
 
           <div class="composer__body">
             <div class="composer__main">
-              <div v-if="visitor?.avatar" class="composer__avatar">
-                <img :src="visitor.avatar" alt="当前访客头像" />
-                <span>AVATAR</span>
-                <button type="button" @click="openGate">[ 更换身份 ]</button>
+              <div class="composer__identity">
+                <span class="composer__label">IDENTITY / 访客身份</span>
+                <template v-if="visitor">
+                  <img :src="visitor.avatar" alt="当前访客头像" class="composer__identity-avatar" />
+                  <span class="composer__identity-name">{{ visitor.nickname }}</span>
+                  <button type="button" class="composer__identity-change" @click="openGate">[ 更换身份 ]</button>
+                </template>
+                <button v-else type="button" class="composer__identity-change" @click="openGate">
+                  [ 未登记 · 点击登记身份 ]
+                </button>
               </div>
 
-              <label class="composer__field">
-                <span class="composer__label">NICKNAME / 昵称 *</span>
-                <input v-model="form.name" class="composer__input" placeholder="你的昵称" @input="formError = ''" />
-              </label>
               <label class="composer__field">
                 <span class="composer__label">MESSAGE / 留言内容 *</span>
                 <textarea
@@ -521,42 +526,55 @@ useSection('site/wall');
     padding-top: 2px;
   }
 
-  &__avatar {
+  &__identity {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--hud-line-2);
+    background: var(--hud-panel-2);
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 10px;
     color: var(--hud-sub);
 
     img {
       flex: none;
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       padding: 2px;
       border: 1px solid var(--hud-line);
       object-fit: cover;
       background: var(--hud-panel);
     }
+  }
 
-    button {
-      padding: 2px 4px;
-      border: 1px solid var(--hud-line);
-      font-family: inherit;
-      font-size: 10px;
-      color: var(--hud-sub);
-      cursor: pointer;
+  &__identity-name {
+    font-family: var(--hud-font);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--hud-white);
+  }
 
-      &:hover,
-      &:focus-visible {
-        border-color: var(--hud-red);
-        color: var(--hud-red);
-      }
+  &__identity-change {
+    margin-left: auto;
+    padding: 2px 4px;
+    border: 1px solid var(--hud-line);
+    font-family: inherit;
+    font-size: 10px;
+    color: var(--hud-sub);
+    cursor: pointer;
 
-      &:focus-visible {
-        outline: 1px solid var(--hud-red);
-        outline-offset: 2px;
-      }
+    &:hover,
+    &:focus-visible {
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 1px solid var(--hud-red);
+      outline-offset: 2px;
     }
   }
 
