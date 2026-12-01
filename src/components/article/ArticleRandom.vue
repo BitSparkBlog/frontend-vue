@@ -305,7 +305,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     display: block;
     width: 268px;
     border: 1px solid var(--hud-line-2);
-    background-color: var(--hud-panel);
+    background-color: var(--hud-panel-2);
     cursor: pointer;
     scroll-snap-align: start;
     animation: random-card-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
