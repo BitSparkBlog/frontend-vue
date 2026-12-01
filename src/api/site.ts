@@ -529,6 +529,8 @@ export interface CommentPayload {
   avatar?: string;
   site?: string;
   parentId?: string | null;
+  captchaId: string;
+  captcha: string;
 }
 
 export interface WallPayload {

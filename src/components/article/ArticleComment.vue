@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import type { Comment } from '@/types';
 import { commentList as seedComments } from '@/data';
 import { emojiBag } from '@/data';
 import { useVisitor } from '@/composables/useVisitor';
+import { useAdminAuth } from '@/composables/useAdminAuth';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import { submitCommentRequest } from '@/api/site';
+import { fetchCaptcha } from '@/api/auth';
 import { loadSection } from '@/stores/siteState';
 import Pagination from '../common/Pagination.vue';
 import EmptyState from '../common/EmptyState.vue';
@@ -22,35 +24,68 @@ const pagedComments = computed(() => {
 });
 
 /* ---------------- 表单 ---------------- */
-const form = ref({ nickname: '', email: '', content: '' });
+const form = ref({ email: '', content: '' });
 const emojiOpen = ref(false);
 const submitting = ref(false);
 const replyTo = ref<Comment | null>(null);
 const submitNotice = ref('');
-const { profile: visitor, openGate } = useVisitor();
-/** 访客身份就绪后预填昵称；用户可在表单内临时改写 */
-watch(
-  visitor,
-  (value) => {
-    if (value && !form.value.nickname) form.value.nickname = value.nickname;
-  },
-  { immediate: true }
-);
+const captcha = ref('');
+const captchaId = ref('');
+const captchaImage = ref('');
+const { profile: visitor, openGate, ensure } = useVisitor();
+const { currentUser } = useAdminAuth();
+
+interface PosterIdentity {
+  name: string;
+  avatar: string;
+  kind: 'visitor' | 'admin';
+}
+
+/** 管理员身份优先于残留访客档案；头像昵称由身份自动带出并锁定 */
+const identity = computed<PosterIdentity | null>(() => {
+  const admin = currentUser.value;
+  if (admin) {
+    return { name: admin.nickname || admin.username, avatar: admin.avatar || '', kind: 'admin' };
+  }
+  if (visitor.value) {
+    return { name: visitor.value.nickname, avatar: visitor.value.avatar || '', kind: 'visitor' };
+  }
+  return null;
+});
+
+/** 图片验证码：与留言页、后台登录复用同一套接口 */
+async function refreshCaptcha() {
+  try {
+    const data = await fetchCaptcha();
+    captchaId.value = data.id;
+    captchaImage.value = data.image;
+  } catch {
+    submitNotice.value = '[ ! ] 验证码加载失败';
+  }
+  captcha.value = '';
+}
+
+onMounted(() => {
+  if (!identity.value) void ensure();
+  void refreshCaptcha();
+});
 
 function insertEmoji(emoji: string) {
   form.value.content += emoji;
 }
 
-/** QQ 邮箱取头像 */
-function avatarOf(email: string, fallback?: string) {
-  const qq = /^(\d{5,12})@qq\.com$/i.exec(email || '');
-  if (qq) return `https://q1.qlogo.cn/g?b=qq&nk=${qq[1]}&s=100`;
-  return fallback || `https://picsum.photos/seed/guest-${encodeURIComponent(email || 'anon')}/100/100`;
-}
-
 async function submit() {
-  if (!form.value.nickname.trim() || !form.value.content.trim()) {
-    submitNotice.value = '[ ! ] 请填写昵称和评论内容';
+  if (!identity.value) {
+    submitNotice.value = '[ ! ] 请先登记访客身份';
+    openGate();
+    return;
+  }
+  if (!form.value.content.trim()) {
+    submitNotice.value = '[ ! ] 请填写评论内容';
+    return;
+  }
+  if (!captcha.value.trim()) {
+    submitNotice.value = '[ ! ] 请输入验证码';
     return;
   }
   submitting.value = true;
@@ -58,11 +93,15 @@ async function submit() {
   try {
     const result = await submitCommentRequest({
       articleId: props.articleId,
-      nickname: form.value.nickname.trim(),
+      nickname: identity.value.name,
       email: form.value.email.trim(),
-      content: replyTo.value ? `@${replyTo.value.nickname} ${form.value.content}` : form.value.content,
-      avatar: visitor.value?.avatar || avatarOf(form.value.email),
+      content: replyTo.value
+        ? `@${replyTo.value.nickname} ${form.value.content.trim()}`
+        : form.value.content.trim(),
+      avatar: identity.value.avatar || undefined,
       parentId: replyTo.value?.id ?? null,
+      captchaId: captchaId.value,
+      captcha: captcha.value.trim(),
     });
     form.value.content = '';
     replyTo.value = null;
@@ -79,6 +118,8 @@ async function submit() {
     submitNotice.value = `[ ! ] ${error instanceof Error ? error.message : '提交失败'}`;
   } finally {
     submitting.value = false;
+    // 验证码一次性使用：无论提交成功失败都换一张
+    void refreshCaptcha();
   }
 }
 
@@ -113,20 +154,56 @@ function reply(comment: Comment) {
         class="comment-textarea"
       />
 
-      <div class="comment-controls">
-        <input v-model="form.nickname" class="mini-input" placeholder="昵称 *" />
-        <input v-model="form.email" class="mini-input" placeholder="邮箱（可选）" />
-
-        <button
-          v-if="visitor?.avatar"
-          class="guest-avatar"
-          type="button"
-          title="更换访客身份（头像与昵称）"
-          @click="openGate"
-        >
-          <img :src="visitor.avatar" alt="当前访客头像" />
-          <AppIcon name="ri-refresh-line" :size="11" />
+      <div class="comment-identity">
+        <span class="comment-identity__label">IDENTITY / {{ identity?.kind === 'admin' ? '管理员' : '访客身份' }}</span>
+        <template v-if="identity">
+          <img
+            v-if="identity.avatar"
+            :src="identity.avatar"
+            alt="当前身份头像"
+            class="comment-identity__avatar"
+          />
+          <span v-else class="comment-identity__avatar comment-identity__avatar--text">
+            {{ identity.name.slice(0, 1).toUpperCase() }}
+          </span>
+          <span class="comment-identity__name">{{ identity.name }}</span>
+          <button
+            v-if="identity.kind === 'visitor'"
+            type="button"
+            class="comment-identity__change"
+            @click="openGate"
+          >
+            [ 更换身份 ]
+          </button>
+        </template>
+        <button v-else type="button" class="comment-identity__change" @click="openGate">
+          [ 未登记 · 点击登记身份 ]
         </button>
+      </div>
+
+      <div class="comment-captcha">
+        <input
+          v-model="captcha"
+          class="mini-input"
+          type="text"
+          autocomplete="off"
+          maxlength="4"
+          placeholder="输入图片验证码"
+          @input="submitNotice = ''"
+        />
+        <button
+          type="button"
+          class="comment-captcha__img"
+          title="点击刷新验证码"
+          :disabled="!captchaImage"
+          @click="refreshCaptcha"
+        >
+          <img v-if="captchaImage" :src="captchaImage" alt="图片验证码" />
+        </button>
+      </div>
+
+      <div class="comment-controls">
+        <input v-model="form.email" class="mini-input" placeholder="邮箱（可选）" />
 
         <div class="comment-actions">
           <button class="emoji-btn" title="表情" @click="emojiOpen = !emojiOpen">
@@ -260,49 +337,103 @@ function reply(comment: Comment) {
   margin-top: 8px;
 }
 
-/* 访客随机头像：与输入控件同高的硬边方块，可点击换一张 */
-.guest-avatar {
-  position: relative;
-  box-sizing: border-box;
-  display: inline-flex;
+/* 身份块：头像昵称由访客档案 / 管理员身份自动带出并锁定 */
+.comment-identity {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  flex: none;
-  width: var(--control-h);
-  height: var(--control-h);
-  padding: 2px;
-  border: 1px solid var(--hud-line);
-  background: transparent;
-  cursor: pointer;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--hud-line-2);
+  background: var(--hud-panel-2);
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 10px;
+  color: var(--hud-sub);
 
-  img {
-    width: 100%;
-    height: 100%;
+  &__avatar {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid var(--hud-line);
     object-fit: cover;
+    background: var(--hud-panel);
+
+    &--text {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--hud-red);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
   }
 
-  svg {
-    position: absolute;
-    right: -5px;
-    bottom: -5px;
-    padding: 1px;
+  &__name {
+    font-family: var(--hud-font);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--hud-white);
+  }
+
+  &__change {
+    margin-left: auto;
+    padding: 2px 4px;
+    border: 1px solid var(--hud-line);
+    font-family: inherit;
+    font-size: 10px;
+    color: var(--hud-sub);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+      outline: none;
+    }
+  }
+}
+
+/* 验证码：输入框 + 图片，点击图片刷新 */
+.comment-captcha {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+
+  .mini-input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  &__img {
+    flex: 0 0 132px;
+    width: 132px;
+    height: var(--control-h);
+    padding: 0;
+    overflow: hidden;
     border: 1px solid var(--hud-line);
     background: var(--hud-panel);
-    color: var(--hud-red);
-  }
+    cursor: pointer;
 
-  &:disabled {
-    cursor: default;
-  }
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
-  &:hover:not(:disabled),
-  &:focus-visible {
-    border-color: var(--hud-red);
-  }
+    &:hover,
+    &:focus-visible {
+      border-color: var(--hud-red);
+      outline: none;
+    }
 
-  &:focus-visible {
-    outline: 1px solid var(--hud-red);
-    outline-offset: 2px;
+    &:disabled {
+      cursor: not-allowed;
+    }
   }
 }
 
