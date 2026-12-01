@@ -59,6 +59,13 @@ export interface AdminBootstrap {
   adminSettings: AdminSettingGroup[];
   /** AI 编写配置（脱敏）：密钥只返回是否已配置，不返回明文 */
   adminAiSettings: AiSettings;
+  /** 高德配置（脱敏）：密钥只返回是否已配置，不返回明文 */
+  amapSettings: AmapSettings;
+}
+
+export interface AmapSettings {
+  configured: boolean;
+  updatedAt: string;
 }
 
 export interface AiSettings {
@@ -289,6 +296,14 @@ export function saveSettingsRequest(groups: AdminSettingGroup[]): Promise<Settin
 
 export function saveAiSettingsRequest(payload: AiSettingsPayload): Promise<{ aiSettings: AiSettings }> {
   return request<{ aiSettings: AiSettings }>('/config/ai', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+/** 高德 Web 服务 Key 只在服务端加密保存，请求与响应都不回传明文 */
+export function saveAmapSettingsRequest(payload: { key: string; clearKey?: boolean }): Promise<{ amapSettings: AmapSettings }> {
+  return request<{ amapSettings: AmapSettings }>('/config/amap', {
     method: 'PUT',
     body: JSON.stringify(payload),
   });

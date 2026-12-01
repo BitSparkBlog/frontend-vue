@@ -17,6 +17,7 @@ import {
   saveSiteRequest,
   saveSettingsRequest,
   saveAiSettingsRequest,
+  saveAmapSettingsRequest,
   uploadImageRequest,
 } from '@/api/site';
 import type { AiSettingsPayload, BrandConfig, BrandField, SiteConfig } from '@/api/site';
@@ -61,6 +62,9 @@ watch(
   },
   { deep: true, immediate: true }
 );
+
+/* 访客定位：高德密钥只在服务端加密存储，不回填明文 */
+const amapSettings = reactive<{ key: string; clearKey: boolean }>({ key: '', clearKey: false });
 
 /* 个人资料：统一数据源 profile，保存后同步前台各展示位 */
 const profile = reactive<Profile>({ ...siteData.profile });
@@ -392,6 +396,16 @@ async function persistAi() {
   aiSettings.clearApiKey = false;
 }
 
+async function persistAmap() {
+  const result = await saveAmapSettingsRequest({
+    key: amapSettings.key.trim(),
+    clearKey: amapSettings.clearKey,
+  });
+  Object.assign(siteData.admin.amapSettings, result.amapSettings);
+  amapSettings.key = '';
+  amapSettings.clearKey = false;
+}
+
 /** 全页统一保存：各板块只编辑本地表单，由底部总保存栏一次写入 */
 const saving = ref(false);
 
@@ -403,6 +417,7 @@ async function save() {
     { label: '个人资料', run: persistProfile },
     { label: '品牌标识', run: persistBrand },
     { label: 'AI 编写', run: persistAi },
+    { label: '访客定位', run: persistAmap },
     { label: '显示 / 互动', run: persistGroups },
   ];
   try {
@@ -852,6 +867,38 @@ useSection('admin/settings');
       </form>
     </AdminPanel>
 
+    <AdminPanel title="访客定位" en="GEO IP" code="// AMAP WEB SERVICE KEY">
+      <form class="settings-profile" @submit.prevent="save">
+        <div class="admin-form-grid">
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">AMAP_KEY / 高德 Web 服务密钥</span>
+            <input
+              v-model="amapSettings.key"
+              type="password"
+              autocomplete="off"
+              class="admin-input"
+              :placeholder="siteData.admin.amapSettings.configured ? '已加密保存，留空保持不变' : '填写高德 Web 服务 API Key'"
+            />
+            <span class="admin-field__hint">
+              {{
+                siteData.admin.amapSettings.configured
+                  ? '[ READY ] 密钥已加密存入数据库，接口不会回传明文'
+                  : '[ EMPTY ] 尚未配置，访客 IP 不解析经纬度'
+              }}
+            </span>
+          </label>
+          <label class="admin-field admin-form-grid--full settings-ai-clear">
+            <input v-model="amapSettings.clearKey" type="checkbox" class="settings-switch" />
+            <span class="admin-field__label">清除已保存密钥（勾选后下一次保存会删除）</span>
+          </label>
+          <p class="admin-field__hint admin-form-grid--full settings-geo-link">
+            到 <a href="https://console.amap.com/dev/key/app" target="_blank" rel="noopener">高德开放平台</a>
+            创建应用并申请「Web 服务 API」类型 Key（个人开发者免费，仅支持国内 IPv4）；留空或解析失败时跳过，不影响访客登记。
+          </p>
+        </div>
+      </form>
+    </AdminPanel>
+
     <div class="settings-grid">
       <AdminPanel
         v-for="(group, gi) in groups"
@@ -967,6 +1014,14 @@ useSection('admin/settings');
 
   .admin-field__label {
     margin: 0;
+  }
+}
+
+.settings-geo-link {
+  a {
+    color: var(--hud-red);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 }
 
