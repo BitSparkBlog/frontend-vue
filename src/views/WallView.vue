@@ -120,28 +120,30 @@ useSection('site/wall');
           </header>
 
           <div class="composer__body">
-            <label class="composer__field">
-              <span class="composer__label">NICKNAME / 昵称 *</span>
-              <input v-model="form.name" class="composer__input" placeholder="你的昵称" @input="formError = ''" />
-            </label>
-            <label class="composer__field">
-              <span class="composer__label">MESSAGE / 留言内容 *</span>
-              <textarea
-                v-model="form.content"
-                rows="3"
-                class="composer__input composer__textarea"
-                placeholder="想说的话…"
-                @input="formError = ''"
-              />
-            </label>
-
-            <div class="composer__side">
+            <div class="composer__main">
               <div v-if="guestAvatar" class="composer__avatar">
                 <img :src="guestAvatar" alt="当前随机头像" />
                 <span>AVATAR</span>
                 <button v-if="canShuffleAvatar" type="button" @click="shuffleAvatar">[ 换一个 ]</button>
               </div>
 
+              <label class="composer__field">
+                <span class="composer__label">NICKNAME / 昵称 *</span>
+                <input v-model="form.name" class="composer__input" placeholder="你的昵称" @input="formError = ''" />
+              </label>
+              <label class="composer__field">
+                <span class="composer__label">MESSAGE / 留言内容 *</span>
+                <textarea
+                  v-model="form.content"
+                  rows="3"
+                  class="composer__input composer__textarea"
+                  placeholder="想说的话…"
+                  @input="formError = ''"
+                />
+              </label>
+            </div>
+
+            <div class="composer__side">
               <p v-if="formError" class="composer__error" role="alert">[ ! ] {{ formError }}</p>
               <p v-if="submitNotice" class="composer__notice" role="status">{{ submitNotice }}</p>
 
@@ -455,6 +457,13 @@ useSection('site/wall');
     @media (min-width: 768px) {
       grid-template-columns: minmax(0, 1fr) 200px;
     }
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
   }
 
   &__field {
