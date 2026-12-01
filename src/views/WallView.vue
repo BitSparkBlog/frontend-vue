@@ -6,6 +6,7 @@ import { useVisitor } from '@/composables/useVisitor';
 import { useAdminAuth } from '@/composables/useAdminAuth';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import { submitWallRequest } from '@/api/site';
+import { fetchCaptcha } from '@/api/auth';
 import { loadSection } from '@/stores/siteState';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
@@ -43,8 +44,23 @@ const form = ref({ content: '' });
 const formError = ref('');
 const submitting = ref(false);
 const submitNotice = ref('');
+const captcha = ref('');
+const captchaId = ref('');
+const captchaImage = ref('');
 const { profile: visitor, openGate, ensure } = useVisitor();
 const { currentUser } = useAdminAuth();
+
+/** 图片验证码：复用后台登录同一套接口，一次性使用 */
+async function refreshCaptcha() {
+  try {
+    const data = await fetchCaptcha();
+    captchaId.value = data.id;
+    captchaImage.value = data.image;
+  } catch {
+    formError.value = '验证码加载失败';
+  }
+  captcha.value = '';
+}
 
 interface PosterIdentity {
   name: string;
@@ -68,6 +84,7 @@ const identity = computed<PosterIdentity | null>(() => {
 /** 进入页面主动恢复身份：已有身份跳过，无身份才弹登记弹窗 */
 onMounted(() => {
   if (!identity.value) void ensure();
+  void refreshCaptcha();
 });
 
 async function submit() {
@@ -80,6 +97,10 @@ async function submit() {
     formError.value = '留言内容不能为空';
     return;
   }
+  if (!captcha.value.trim()) {
+    formError.value = '请输入验证码';
+    return;
+  }
   submitting.value = true;
   formError.value = '';
   submitNotice.value = '';
@@ -88,6 +109,8 @@ async function submit() {
       name: identity.value.name,
       content: form.value.content.trim(),
       avatar: identity.value.avatar || undefined,
+      captchaId: captchaId.value,
+      captcha: captcha.value.trim(),
     });
     form.value.content = '';
     activeTab.value = '全部';
@@ -103,6 +126,8 @@ async function submit() {
     formError.value = error instanceof Error ? error.message : '提交失败';
   } finally {
     submitting.value = false;
+    // 验证码一次性使用：无论提交成功失败都换一张
+    void refreshCaptcha();
   }
 }
 
@@ -189,6 +214,31 @@ useSection('site/wall');
                   @input="formError = ''"
                 />
               </label>
+
+              <div class="composer__field">
+                <span class="composer__label">VERIFY / 验证码 *</span>
+                <div class="composer__captcha">
+                  <input
+                    v-model="captcha"
+                    class="composer__input"
+                    type="text"
+                    autocomplete="off"
+                    maxlength="4"
+                    placeholder="输入图片验证码"
+                    @input="formError = ''"
+                    @keyup.enter="submit"
+                  />
+                  <button
+                    type="button"
+                    class="composer__captcha-img"
+                    title="点击刷新验证码"
+                    :disabled="!captchaImage"
+                    @click="refreshCaptcha"
+                  >
+                    <img v-if="captchaImage" :src="captchaImage" alt="图片验证码" />
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div class="composer__side">
@@ -553,6 +603,46 @@ useSection('site/wall');
     resize: vertical;
     min-height: 92px;
     line-height: 1.6;
+  }
+
+  &__captcha {
+    display: flex;
+    gap: 8px;
+
+    .composer__input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__captcha-img {
+    flex: 0 0 132px;
+    width: 132px;
+    height: 42px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--hud-line-2);
+    background: var(--hud-panel);
+    cursor: pointer;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      object-fit: cover;
+    }
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--hud-red);
+      outline: none;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
   }
 
   &__side {

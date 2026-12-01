@@ -536,6 +536,8 @@ export interface WallPayload {
   content: string;
   avatar?: string;
   site?: string;
+  captchaId: string;
+  captcha: string;
 }
 
 export interface LinkPayload {
