@@ -259,7 +259,7 @@ function move(direction: -1 | 1) {
       }
 
       .random__caption {
-        color: var(--hud-link-hover);
+        color: var(--hud-red);
       }
     }
 
