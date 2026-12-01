@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import type { Article } from '@/types';
 import { articleList } from '@/data';
 import EmptyState from '@/components/common/EmptyState.vue';
 
 /**
  * ArticleRandom —— 随机推荐
- * 卡片分两区：上方取景窗只放图，下方读数条承载编号/分类/标题/元数据，
- * 文字不再与图片装饰重叠；方向键归入底部控制栏，不遮挡卡片内容。
+ * 与评论区同级的裸标题 + 横向卡片流；无面板底色、无卡片容器、无控制栏。
  */
 const props = defineProps<{ currentId?: string }>();
 
@@ -16,21 +15,11 @@ const GAP = 14;
 
 const scroller = ref<HTMLElement | null>(null);
 const cards = ref<Article[]>([]);
-const activeIndex = ref(0);
 const batchKey = ref(0);
-const canPrev = ref(false);
-const canNext = ref(false);
 
 const pad = (value: number, len = 2) => String(value).padStart(len, '0');
 const shortDate = (value?: string) => value?.slice(0, 10) || 'NO DATE';
 const reads = (value?: number) => (value == null ? '---' : pad(value, 3));
-
-function updateEdges() {
-  const el = scroller.value;
-  if (!el) return;
-  canPrev.value = el.scrollLeft > 2;
-  canNext.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
-}
 
 function shuffle() {
   const pool = articleList.filter((item) => String(item.id) !== String(props.currentId ?? ''));
@@ -42,10 +31,8 @@ function shuffle() {
 
   cards.value = pool.slice(0, PAGE_SIZE);
   batchKey.value += 1;
-  activeIndex.value = 0;
   nextTick(() => {
     if (scroller.value) scroller.value.scrollLeft = 0;
-    updateEdges();
   });
 }
 
@@ -53,126 +40,25 @@ function shuffle() {
 const articleIds = computed(() => articleList.map((item) => item.id).join('|'));
 watch([articleIds, () => props.currentId], shuffle, { immediate: true });
 
-function scrollStep() {
-  const card = scroller.value?.querySelector<HTMLElement>('.random__card');
-  return card ? card.offsetWidth + GAP : 0;
-}
-
 function move(direction: -1 | 1) {
   const element = scroller.value;
-  const step = scrollStep();
-  if (!element || !step) return;
+  const card = element?.querySelector<HTMLElement>('.random__card');
+  if (!element || !card) return;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  element.scrollBy({ left: direction * step, behavior: reduceMotion ? 'auto' : 'smooth' });
+  element.scrollBy({
+    left: direction * (card.offsetWidth + GAP),
+    behavior: reduceMotion ? 'auto' : 'smooth',
+  });
 }
-
-function onScroll() {
-  const element = scroller.value;
-  const step = scrollStep();
-  if (!element || !step) return;
-
-  activeIndex.value = Math.min(
-    cards.value.length - 1,
-    Math.max(0, Math.round(element.scrollLeft / step)),
-  );
-  updateEdges();
-}
-
-onMounted(() => {
-  updateEdges();
-  window.addEventListener('resize', updateEdges);
-});
-onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
 </script>
 
 <template>
-  <section v-if="cards.length" class="random hud-frame" aria-labelledby="random-heading">
-    <header class="random__head">
-      <span class="random__square" aria-hidden="true" />
-      <h3 id="random-heading" class="random__title">随机推荐</h3>
-      <span class="random__en">// RANDOM_ACCESS</span>
-    </header>
-
-    <div class="random__viewport">
-      <div
-        ref="scroller"
-        class="random__scroller hide_sliding"
-        role="region"
-        aria-label="随机推荐文章"
-        tabindex="0"
-        @scroll.passive="onScroll"
-        @keydown.left.prevent="move(-1)"
-        @keydown.right.prevent="move(1)"
-      >
-        <RouterLink
-          v-for="(item, i) in cards"
-          :key="`${batchKey}-${item.id}`"
-          :to="`/article/${item.id}`"
-          class="random__card"
-          :style="{ animationDelay: `${i * 45}ms` }"
-          :aria-label="`阅读文章：${item.title}`"
-        >
-          <div class="random__media" :class="{ 'random__media--plain': !item.cover }">
-            <img
-              v-if="item.cover"
-              :src="item.cover"
-              :alt="item.title"
-              loading="lazy"
-              class="random__img"
-            />
-            <span v-else class="random__placeholder">NO COVER // TEXT ONLY</span>
-          </div>
-
-          <div class="random__info">
-            <div class="random__index">
-              <span class="random__no">{{ pad(i + 1) }}</span>
-              <span v-if="item.cateList?.[0]" class="random__cate">
-                {{ item.cateList[0].name }}
-              </span>
-            </div>
-            <h4 class="random__caption">{{ item.title }}</h4>
-            <p class="random__meta">
-              <span>{{ reads(item.readCount) }} READS</span>
-              <span>{{ shortDate(item.createTime) }}</span>
-            </p>
-          </div>
-        </RouterLink>
-      </div>
-    </div>
-
-    <footer class="random__nav">
-      <span class="random__progress">{{ pad(activeIndex + 1) }} / {{ pad(cards.length) }}</span>
-      <div class="random__arrows">
-        <button
-          class="random__arrow"
-          type="button"
-          title="向左浏览"
-          aria-label="向左浏览推荐文章"
-          :disabled="!canPrev"
-          @click="move(-1)"
-        >
-          <AppIcon name="arrow-left-s" :size="12" />
-        </button>
-        <button
-          class="random__arrow"
-          type="button"
-          title="向右浏览"
-          aria-label="向右浏览推荐文章"
-          :disabled="!canNext"
-          @click="move(1)"
-        >
-          <AppIcon name="arrow-right-s" :size="12" />
-        </button>
-      </div>
-      <span class="random__rail" aria-hidden="true">
-        <span
-          v-for="i in cards.length"
-          :key="i"
-          class="random__tick"
-          :class="{ 'is-active': i - 1 === activeIndex }"
-        />
-      </span>
+  <section v-if="cards.length" class="random" aria-labelledby="random-heading">
+    <h3 id="random-heading" class="random__title">
+      <span class="random__title-square" aria-hidden="true" />
+      随机推荐
+      <span class="random__title-en">// RANDOM_ACCESS</span>
       <button
         class="random__shuffle"
         type="button"
@@ -181,9 +67,52 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
         @click="shuffle"
       >
         <AppIcon name="ri-shuffle-line" :size="13" />
-        <span>RESHUFFLE</span>
       </button>
-    </footer>
+    </h3>
+
+    <div
+      ref="scroller"
+      class="random__scroller hide_sliding"
+      role="region"
+      aria-label="随机推荐文章"
+      tabindex="0"
+      @keydown.left.prevent="move(-1)"
+      @keydown.right.prevent="move(1)"
+    >
+      <RouterLink
+        v-for="(item, i) in cards"
+        :key="`${batchKey}-${item.id}`"
+        :to="`/article/${item.id}`"
+        class="random__card"
+        :style="{ animationDelay: `${i * 45}ms` }"
+        :aria-label="`阅读文章：${item.title}`"
+      >
+        <div class="random__media" :class="{ 'random__media--plain': !item.cover }">
+          <img
+            v-if="item.cover"
+            :src="item.cover"
+            :alt="item.title"
+            loading="lazy"
+            class="random__img"
+          />
+          <span v-else class="random__placeholder">NO COVER // TEXT ONLY</span>
+        </div>
+
+        <div class="random__info">
+          <div class="random__index">
+            <span class="random__no">{{ pad(i + 1) }}</span>
+            <span v-if="item.cateList?.[0]" class="random__cate">
+              {{ item.cateList[0].name }}
+            </span>
+          </div>
+          <h4 class="random__caption">{{ item.title }}</h4>
+          <p class="random__meta">
+            <span>{{ reads(item.readCount) }} READS</span>
+            <span>{{ shortDate(item.createTime) }}</span>
+          </p>
+        </div>
+      </RouterLink>
+    </div>
   </section>
 
   <EmptyState v-else compact text="暂无可推荐文章" hint="发布更多文章后自动随机抽取" />
@@ -191,41 +120,31 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
 
 <style scoped lang="scss">
 .random {
-  margin-top: 2rem;
-  border: 1px solid var(--hud-line);
-  background-color: var(--hud-panel);
-
-  &__head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 62px;
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--hud-line);
-    background-color: var(--hud-panel-2);
-    font-family: var(--hud-font);
-  }
-
-  &__square {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    background: var(--hud-red);
-  }
+  margin-top: 2.5rem;
 
   &__title {
-    margin: 0;
-    font-size: 20px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 1rem;
+    font-family: var(--hud-font);
+    font-size: 16px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    line-height: 1;
+    letter-spacing: 0.04em;
     color: var(--hud-white);
   }
 
-  &__en {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 12px;
-    letter-spacing: 0.16em;
+  &__title-square {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    background: var(--hud-red);
+  }
+
+  &__title-en {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
     color: var(--hud-sub);
 
     @media (max-width: 479px) {
@@ -234,18 +153,14 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
   }
 
   &__shuffle {
-    display: inline-flex;
+    display: grid;
     flex: none;
-    align-items: center;
-    gap: 6px;
+    place-items: center;
+    width: 22px;
+    height: 22px;
     margin-left: auto;
-    padding: 5px 8px;
-    border: 1px solid var(--hud-line-2);
+    border: 1px solid transparent;
     background: transparent;
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    line-height: 1;
     color: var(--hud-sub);
     cursor: pointer;
 
@@ -258,16 +173,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
       outline: 1px solid var(--hud-red);
       outline-offset: 2px;
     }
-
-    span {
-      @media (max-width: 639px) {
-        display: none;
-      }
-    }
-  }
-
-  &__viewport {
-    padding: 12px 0;
   }
 
   &__scroller {
@@ -278,11 +183,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     scroll-padding-inline: 14px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    padding-inline: 14px;
 
     &:focus-visible {
       outline: 1px solid var(--hud-red);
-      outline-offset: -1px;
+      outline-offset: 4px;
     }
   }
 
@@ -290,21 +194,17 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     flex: none;
     display: block;
     width: 268px;
-    border: 1px solid var(--hud-line-2);
-    background-color: var(--hud-panel-2);
     cursor: pointer;
     scroll-snap-align: start;
     animation: random-card-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 
     &:hover {
-      border-color: var(--hud-red);
-
       .random__img {
         scale: 1.03;
       }
 
-      .random__no {
-        color: var(--hud-red);
+      .random__caption {
+        color: var(--hud-link-hover);
       }
     }
 
@@ -324,10 +224,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
   &__media--plain {
     display: grid;
     place-items: center;
-    background-color: var(--hud-panel-2);
+    background-color: transparent;
     background-image:
-      linear-gradient(to right, var(--hud-line-2) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--hud-line-2) 1px, transparent 1px);
+      linear-gradient(to right, var(--hud-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--hud-line) 1px, transparent 1px);
     background-size: 24px 24px;
   }
 
@@ -349,8 +249,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
   }
 
   &__info {
-    padding: 10px 12px 12px;
-    border-top: 1px solid var(--hud-line-2);
+    padding-top: 10px;
   }
 
   &__index {
@@ -373,7 +272,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
   &__cate {
     overflow: hidden;
     padding-left: 8px;
-    border-left: 1px solid var(--hud-line-2);
+    border-left: 1px solid var(--hud-line);
     font-size: 10px;
     letter-spacing: 0.06em;
     line-height: 1;
@@ -405,76 +304,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     letter-spacing: 0.05em;
     color: var(--hud-sub);
     white-space: nowrap;
-  }
-
-  &__nav {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 14px;
-    border-top: 1px solid var(--hud-line);
-    background-color: var(--hud-panel-2);
-  }
-
-  &__progress {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    color: var(--hud-red);
-    white-space: nowrap;
-  }
-
-  &__arrows {
-    display: inline-flex;
-    flex: none;
-  }
-
-  &__arrow {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 22px;
-    border: 1px solid var(--hud-line-2);
-    background: transparent;
-    color: var(--hud-sub);
-    cursor: pointer;
-
-    & + & {
-      border-left: 0;
-    }
-
-    &:hover:not(:disabled) {
-      color: var(--hud-red);
-    }
-
-    &:focus-visible {
-      outline: 1px solid var(--hud-red);
-      outline-offset: 1px;
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-  }
-
-  /* 分段刻度尺：每段是一张卡，当前段红色，读数离散可数 */
-  &__rail {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 3px;
-    height: 12px;
-  }
-
-  &__tick {
-    flex: 1;
-    height: 4px;
-    background-color: var(--hud-line-2);
-
-    &.is-active {
-      background-color: var(--hud-red);
-    }
   }
 }
 
