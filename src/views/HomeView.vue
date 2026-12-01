@@ -296,9 +296,8 @@ function buildGeoOption() {
     },
     geo: {
       map: 'china',
-      roam: true,
+      roam: false,
       zoom: 1.1,
-      scaleLimit: { min: 1, max: 6 },
       itemStyle: { areaColor: area, borderColor: line, borderWidth: 1 },
       emphasis: { itemStyle: { areaColor: 'rgba(230,57,70,0.12)', borderColor: accent, borderWidth: 1 }, label: { show: false } },
       select: { disabled: true },

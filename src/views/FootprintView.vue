@@ -88,9 +88,8 @@ function buildOption() {
     },
     geo: {
       map: 'china',
-      roam: true,
+      roam: false,
       zoom: 1.1,
-      scaleLimit: { min: 1, max: 6 },
       itemStyle: { areaColor: AREA, borderColor: LINE, borderWidth: 1 },
       emphasis: {
         itemStyle: { areaColor: AREA_HOVER, borderColor: RED, borderWidth: 1 },
