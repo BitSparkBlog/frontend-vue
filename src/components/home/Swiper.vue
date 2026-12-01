@@ -4,22 +4,33 @@ import { RouterLink } from 'vue-router';
 import { swiperList } from '@/data';
 import Show from '@/components/common/Show.vue';
 /**
- * HUD Banner：读取后台「轮播图管理」配置的图片 / 标题 / 跳转链接，
- * 图片作为整张 slide 的背景，文字信息压在左下角。无配置时显示空状态。
+ * HUD Banner：读取后台「轮播图管理」配置的电脑端 / 移动端图片、标题与跳转链接，
+ * 按视口宽度选图作为整张 slide 的背景，文字信息压在左下角。无配置时显示空状态。
  */
 /** 外链交给原生 <a>，站内路径才交给 RouterLink，避免被拼成 /https://xxx */
 function isExternalUrl(url: string): boolean {
   return /^(https?:)?\/\//i.test(url) || /^(mailto:|tel:)/i.test(url);
 }
 
+/** 移动端（<=767px）优先用移动端图，未配置时回退电脑端图；反之亦然 */
+const mobileQuery = '(max-width: 767px)';
+const isMobile = ref(typeof window !== 'undefined' && window.matchMedia(mobileQuery).matches);
+const syncMobile = (event: MediaQueryListEvent | MediaQueryList) => {
+  isMobile.value = event.matches;
+};
+let mediaQuery: MediaQueryList | undefined;
+
 const list = computed(() =>
   swiperList.map((item, index) => {
     const url = (item.url || '/').trim();
     const external = isExternalUrl(url);
+    const image = isMobile.value
+      ? item.imageMobile || item.image
+      : item.image || item.imageMobile;
     return {
       id: item.id,
       title: item.title || '',
-      image: item.image || '',
+      image: image || '',
       external,
       linkProps: external
         ? { href: url, target: '_blank', rel: 'noopener noreferrer' }
@@ -65,8 +76,16 @@ function stopAuto() {
   timer = null;
 }
 
-onMounted(startAuto);
-onBeforeUnmount(stopAuto);
+onMounted(() => {
+  startAuto();
+  mediaQuery = window.matchMedia(mobileQuery);
+  syncMobile(mediaQuery);
+  mediaQuery.addEventListener('change', syncMobile);
+});
+onBeforeUnmount(() => {
+  stopAuto();
+  mediaQuery?.removeEventListener('change', syncMobile);
+});
 
 /* 配置条数变化时把索引夹回有效范围，避免空白滑道 */
 const activeIndex = computed(() => (list.value.length ? current.value % list.value.length : 0));
@@ -119,7 +138,7 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
 <style scoped lang="scss">
 .swiper {
   position: relative;
-  height: 230px;
+  height: 160px;
   overflow: hidden;
   border: 1px solid var(--hud-line);
   border-radius: 0;

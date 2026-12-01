@@ -37,7 +37,10 @@ import type {
 export interface SwiperItem {
   id: string;
   title: string;
+  /** 电脑端图片 */
   image: string;
+  /** 移动端图片，未配置时回退到 image */
+  imageMobile?: string;
   url: string;
 }
 
