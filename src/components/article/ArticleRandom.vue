@@ -6,8 +6,8 @@ import EmptyState from '@/components/common/EmptyState.vue';
 
 /**
  * ArticleRandom —— 随机推荐
- * 仪器读取舱：标题状态条 + 取景视窗 + 分段刻度尺连成一台硬边设备。
- * 方向由视窗两侧按钮就地反馈，进度由底部刻度尺反馈，换批有交错入场。
+ * 卡片分两区：上方取景窗只放图，下方读数条承载编号/分类/标题/元数据，
+ * 文字不再与图片装饰重叠；方向键归入底部控制栏，不遮挡卡片内容。
  */
 const props = defineProps<{ currentId?: string }>();
 
@@ -23,9 +23,8 @@ const canNext = ref(false);
 
 const pad = (value: number, len = 2) => String(value).padStart(len, '0');
 const shortDate = (value?: string) => value?.slice(0, 10) || 'NO DATE';
-const reads = (value?: number) => (value ? pad(value, 3) : '---');
+const reads = (value?: number) => (value == null ? '---' : pad(value, 3));
 
-/** 到边界则收起对应方向按钮，替代原生滚动条的就地反馈 */
 function updateEdges() {
   const el = scroller.value;
   if (!el) return;
@@ -107,17 +106,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     </header>
 
     <div class="random__viewport">
-      <button
-        v-show="canPrev"
-        class="random__edge random__edge--prev"
-        type="button"
-        title="向左浏览"
-        aria-label="向左浏览推荐文章"
-        @click="move(-1)"
-      >
-        <AppIcon name="arrow-left-s" :size="14" />
-      </button>
-
       <div
         ref="scroller"
         class="random__scroller hide_sliding"
@@ -145,42 +133,51 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
                 loading="lazy"
                 class="random__img"
               />
-              <template v-else>
-                <span class="random__ghost" aria-hidden="true">{{ pad(i + 1) }}</span>
-                <span class="random__signal" aria-hidden="true">NO COVER // TEXT ONLY</span>
-              </template>
-              <span class="random__veil" aria-hidden="true" />
-              <span class="random__scan" aria-hidden="true" />
+              <span v-else class="random__placeholder">NO COVER // TEXT ONLY</span>
+            </div>
 
-              <span class="random__no">{{ pad(i + 1) }}</span>
-              <span v-if="item.cateList?.[0]" class="random__cate">{{ item.cateList[0].name }}</span>
-
-              <div class="random__foot">
-                <h4 class="random__caption">{{ item.title }}</h4>
-                <p class="random__meta">
-                  <span>{{ reads(item.readCount) }} READS</span>
-                  <span>{{ shortDate(item.createTime) }}</span>
-                </p>
+            <div class="random__info">
+              <div class="random__index">
+                <span class="random__no">{{ pad(i + 1) }}</span>
+                <span v-if="item.cateList?.[0]" class="random__cate">
+                  {{ item.cateList[0].name }}
+                </span>
               </div>
+              <h4 class="random__caption">{{ item.title }}</h4>
+              <p class="random__meta">
+                <span>{{ reads(item.readCount) }} READS</span>
+                <span>{{ shortDate(item.createTime) }}</span>
+              </p>
             </div>
           </RouterLink>
         </div>
       </div>
-
-      <button
-        v-show="canNext"
-        class="random__edge random__edge--next"
-        type="button"
-        title="向右浏览"
-        aria-label="向右浏览推荐文章"
-        @click="move(1)"
-      >
-        <AppIcon name="arrow-right-s" :size="14" />
-      </button>
     </div>
 
     <footer class="random__nav">
       <span class="random__progress">{{ pad(activeIndex + 1) }} / {{ pad(cards.length) }}</span>
+      <div class="random__arrows">
+        <button
+          class="random__arrow"
+          type="button"
+          title="向左浏览"
+          aria-label="向左浏览推荐文章"
+          :disabled="!canPrev"
+          @click="move(-1)"
+        >
+          <AppIcon name="arrow-left-s" :size="12" />
+        </button>
+        <button
+          class="random__arrow"
+          type="button"
+          title="向右浏览"
+          aria-label="向右浏览推荐文章"
+          :disabled="!canNext"
+          @click="move(1)"
+        >
+          <AppIcon name="arrow-right-s" :size="12" />
+        </button>
+      </div>
       <span class="random__rail" aria-hidden="true">
         <span
           v-for="i in cards.length"
@@ -189,7 +186,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
           :class="{ 'is-active': i - 1 === activeIndex }"
         />
       </span>
-      <span class="random__hint">SCROLL / DRAG</span>
     </footer>
   </section>
 
@@ -234,6 +230,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     font-size: 10px;
     letter-spacing: 0.16em;
     color: var(--hud-sub);
+
+    @media (max-width: 479px) {
+      display: none;
+    }
   }
 
   &__shuffle {
@@ -250,7 +250,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     line-height: 1;
     color: var(--hud-sub);
     cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
 
     &:hover {
       border-color: var(--hud-red);
@@ -278,43 +277,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
   }
 
   &__viewport {
-    position: relative;
     padding: 12px 0;
-  }
-
-  /* 方向按钮就位到视窗两侧：无原生滚动条也能就地判断与操作 */
-  &__edge {
-    position: absolute;
-    z-index: 4;
-    top: 50%;
-    translate: 0 -50%;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 46px;
-    border: 1px solid var(--hud-line-2);
-    background-color: var(--hud-panel);
-    color: var(--hud-sub);
-    cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
-
-    &:hover {
-      border-color: var(--hud-red);
-      color: var(--hud-red);
-    }
-
-    &:focus-visible {
-      outline: 1px solid var(--hud-red);
-      outline-offset: 2px;
-    }
-
-    &--prev {
-      left: 0;
-    }
-
-    &--next {
-      right: 0;
-    }
   }
 
   &__scroller {
@@ -341,30 +304,21 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     flex: none;
     display: block;
     width: 268px;
-    padding: 6px;
     border: 1px solid var(--hud-line-2);
     background-color: var(--hud-panel);
     cursor: pointer;
     scroll-snap-align: start;
     animation: random-card-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-    transition: border-color 0.2s;
 
     &:hover {
       border-color: var(--hud-red);
 
       .random__img {
-        scale: 1.04;
+        scale: 1.03;
       }
 
       .random__no {
-        color: var(--hud-on-media);
-        background: var(--hud-red);
-        border-color: var(--hud-red);
-      }
-
-      .random__ghost,
-      .random__caption {
-        color: var(--hud-on-media-red);
+        color: var(--hud-red);
       }
     }
 
@@ -376,35 +330,19 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
   &__media {
     position: relative;
     width: 100%;
-    height: 164px;
+    height: 132px;
     overflow: hidden;
     background-color: var(--hud-media-fallback);
   }
 
   &__media--plain {
+    display: grid;
+    place-items: center;
     background-color: var(--hud-panel-2);
-
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      pointer-events: none;
-      background: var(--hud-line-2);
-    }
-
-    &::before {
-      top: 50%;
-      right: 0;
-      left: 0;
-      height: 1px;
-    }
-
-    &::after {
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      width: 1px;
-    }
+    background-image:
+      linear-gradient(to right, var(--hud-line-2) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--hud-line-2) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 
   &__img {
@@ -414,115 +352,61 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  &__ghost {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    translate: -50% -50%;
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 72px;
-    font-weight: 700;
-    letter-spacing: -0.08em;
-    line-height: 1;
-    color: var(--hud-line-2);
-    pointer-events: none;
-    transition: color 0.2s;
-  }
-
-  &__signal {
-    position: absolute;
-    top: calc(50% + 44px);
-    right: 0;
-    left: 0;
+  &__placeholder {
+    padding: 5px 8px;
+    border: 1px solid var(--hud-line-2);
+    background-color: var(--hud-panel);
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 9px;
-    letter-spacing: 0.18em;
-    text-align: center;
+    letter-spacing: 0.16em;
     color: var(--hud-sub);
-    pointer-events: none;
   }
 
-  /* 图片上的文字遮罩固定走深色渐变，保证白字可读（不跟随主题背景） */
-  &__veil {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      rgb(0 0 0 / 48%) 0%,
-      rgb(0 0 0 / 12%) 32%,
-      rgb(0 0 0 / 80%) 100%
-    );
+  &__info {
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--hud-line-2);
   }
 
-  /* 极淡扫描线，呼应 HUD 终端质感 */
-  &__scan {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.14;
-    background: repeating-linear-gradient(
-      0deg,
-      transparent 0 3px,
-      rgb(0 0 0 / 55%) 3px 4px
-    );
+  &__index {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 14px;
+    margin-bottom: 6px;
   }
 
   &__no {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 3;
-    padding: 3px 6px;
-    border: 1px solid rgb(255 255 255 / 32%);
-    background: rgb(0 0 0 / 58%);
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.1em;
     line-height: 1;
     color: var(--hud-red);
-    transition: color 0.2s, background-color 0.2s, border-color 0.2s;
   }
 
   &__cate {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 3;
-    max-width: calc(100% - 60px);
     overflow: hidden;
-    padding: 3px 6px;
-    border: 1px solid rgb(255 255 255 / 32%);
-    background: rgb(0 0 0 / 58%);
+    padding-left: 8px;
+    border-left: 1px solid var(--hud-line-2);
     font-size: 10px;
     letter-spacing: 0.06em;
     line-height: 1;
-    color: var(--hud-on-media);
+    color: var(--hud-sub);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
-  &__foot {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
-    z-index: 3;
-  }
-
   &__caption {
-    margin: 0 0 6px;
     display: -webkit-box;
+    margin: 0 0 8px;
+    overflow: hidden;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     line-height: 1.45;
-    color: var(--hud-on-media);
+    color: var(--hud-white);
     overflow-wrap: anywhere;
-    transition: color 0.2s;
   }
 
   &__meta {
@@ -533,7 +417,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 10px;
     letter-spacing: 0.05em;
-    color: var(--hud-on-media-sub);
+    color: var(--hud-sub);
     white-space: nowrap;
   }
 
@@ -541,7 +425,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 14px;
+    padding: 8px 14px;
     border-top: 1px solid var(--hud-line);
     background-color: var(--hud-panel-2);
   }
@@ -552,6 +436,40 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     letter-spacing: 0.1em;
     color: var(--hud-red);
     white-space: nowrap;
+  }
+
+  &__arrows {
+    display: inline-flex;
+    flex: none;
+  }
+
+  &__arrow {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 22px;
+    border: 1px solid var(--hud-line-2);
+    background: transparent;
+    color: var(--hud-sub);
+    cursor: pointer;
+
+    & + & {
+      border-left: 0;
+    }
+
+    &:hover:not(:disabled) {
+      color: var(--hud-red);
+    }
+
+    &:focus-visible {
+      outline: 1px solid var(--hud-red);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
   }
 
   /* 分段刻度尺：每段是一张卡，当前段红色，读数离散可数 */
@@ -570,18 +488,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
 
     &.is-active {
       background-color: var(--hud-red);
-    }
-  }
-
-  &__hint {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    color: var(--hud-sub);
-    white-space: nowrap;
-
-    @media (max-width: 639px) {
-      display: none;
     }
   }
 }
@@ -603,8 +509,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
     animation: none;
   }
 
-  .random__img,
-  .random__edge {
+  .random__img {
     transition: none;
   }
 }
