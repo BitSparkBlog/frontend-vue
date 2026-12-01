@@ -1,4 +1,4 @@
-import { adminToken } from '@/utils/auth';
+import { adminToken, clearAuth } from '@/utils/auth';
 
 interface ApiResponse<T> {
   code: number;
@@ -15,6 +15,19 @@ function storedToken(): string {
 
 // 兼容既有调用方：访客 token 同样来自统一身份槽
 export { visitorToken } from '@/utils/auth';
+
+/** 后台接口返回 401：身份失效，清掉统一槽并整页跳登录，带上当前地址便于登录后返回 */
+function redirectToLogin(): void {
+  clearAuth();
+  if (typeof window === 'undefined') return;
+  const from = window.location.pathname + window.location.search;
+  window.location.replace(`/superadmin/login?redirect=${encodeURIComponent(from)}`);
+}
+
+/** 需要跳登录的 401：排除登录接口自身的业务错误（验证码/口令错误） */
+function isAuthFailure(status: number, path: string): boolean {
+  return status === 401 && path !== '/login';
+}
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = storedToken();
@@ -41,6 +54,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     } catch {
       // 上游返回非 JSON 时保留状态码提示
     }
+    if (isAuthFailure(response.status, path)) redirectToLogin();
     throw new Error(message);
   }
 
@@ -86,6 +100,7 @@ export async function streamRequest(
     } catch {
       // 非 JSON 错误时保留状态码提示
     }
+    if (isAuthFailure(response.status, path)) redirectToLogin();
     throw new Error(message);
   }
   if (!response.body) {
