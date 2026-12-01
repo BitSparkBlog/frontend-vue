@@ -11,13 +11,13 @@ interface CrudColumn {
   key: string;
   label: string;
   width?: string;
-  kind?: 'no' | 'num' | 'mono' | 'text' | 'truncate' | 'badge' | 'actions' | 'color';
+  kind?: 'no' | 'num' | 'mono' | 'text' | 'truncate' | 'badge' | 'actions' | 'color' | 'images';
   badgeMap?: Record<string, { label: string; cls: string }>;
 }
 interface CrudField {
   key: string;
   label: string;
-  kind?: 'text' | 'textarea' | 'number' | 'select' | 'upload' | 'color';
+  kind?: 'text' | 'textarea' | 'number' | 'select' | 'upload' | 'images' | 'color';
   options?: { label: string; value: string }[];
   placeholder?: string;
   full?: boolean;
@@ -83,6 +83,49 @@ function clearImage(field: CrudField) {
   form[field.key] = '';
 }
 
+/** 多图字段在表单中以 JSON 字符串暂存，保存时还原为数组写入 row */
+function parseImages(raw: string): string[] {
+  if (!raw.trim()) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+async function onImagesUpload(field: CrudField, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const files = Array.from(input.files ?? []);
+  if (!files.length) return;
+
+  uploadingKey.value = field.key;
+  try {
+    const urls = parseImages(form[field.key] ?? '');
+    for (const file of files) {
+      urls.push((await uploadImageRequest(field.uploadType ?? field.key, file)).url);
+    }
+    form[field.key] = JSON.stringify(urls);
+    show('图片已上传');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '图片上传失败');
+  } finally {
+    uploadingKey.value = '';
+    input.value = '';
+  }
+}
+
+function removeImage(field: CrudField, index: number) {
+  const urls = parseImages(form[field.key] ?? '');
+  urls.splice(index, 1);
+  form[field.key] = JSON.stringify(urls);
+}
+
+function displayImages(row: Record<string, unknown>, col: CrudColumn): string {
+  const urls = row[col.key];
+  return Array.isArray(urls) ? `[ ${urls.length} IMG ]` : '—';
+}
+
 const filtered = computed(() => {
   const k = keyword.value.trim().toLowerCase();
   if (!k) return rows.value;
@@ -130,7 +173,9 @@ function openCreate() {
 }
 function openEdit(row: Record<string, unknown>) {
   editingId.value = row.id ?? null;
-  for (const f of props.fields) form[f.key] = String(row[f.key] ?? '');
+  for (const f of props.fields) {
+    form[f.key] = f.kind === 'images' ? JSON.stringify(Array.isArray(row[f.key]) ? row[f.key] : []) : String(row[f.key] ?? '');
+  }
   dialogOpen.value = true;
 }
 async function persistChanges() {
@@ -151,7 +196,8 @@ function save() {
   const payload: Record<string, unknown> = {};
   for (const f of props.fields) {
     const raw = String(form[f.key] ?? '').trim();
-    payload[f.key] = f.kind === 'number' ? Number(raw) || 0 : raw;
+    if (f.kind === 'images') payload[f.key] = parseImages(raw);
+    else payload[f.key] = f.kind === 'number' ? Number(raw) || 0 : raw;
   }
   if (editingId.value !== null) {
     const target = rows.value.find((r) => r.id === editingId.value);
@@ -226,6 +272,7 @@ function remove(row: Record<string, unknown>) {
                   {{ badge(row, col).label }}
                 </span>
                 <span v-else-if="col.kind === 'num'" class="crud-num">{{ display(row[col.key]) }}</span>
+                <span v-else-if="col.kind === 'images'" class="crud-mono">{{ displayImages(row, col) }}</span>
                 <span v-else-if="col.kind === 'color'" class="crud-color">
                   <i class="crud-color__chip" :style="{ backgroundColor: String(row[col.key] || 'transparent') }" />
                   <span class="crud-mono crud-truncate">{{ display(row[col.key]) }}</span>
@@ -248,9 +295,9 @@ function remove(row: Record<string, unknown>) {
         <component
           v-for="f in fields"
           :key="f.key"
-          :is="f.kind === 'upload' ? 'div' : 'label'"
+          :is="f.kind === 'upload' || f.kind === 'images' ? 'div' : 'label'"
           class="admin-field"
-          :class="{ 'admin-form-grid--full': f.full || f.kind === 'textarea' || f.kind === 'upload' }"
+          :class="{ 'admin-form-grid--full': f.full || f.kind === 'textarea' || f.kind === 'upload' || f.kind === 'images' }"
         >
           <span class="admin-field__label">{{ f.label }}</span>
           <div v-if="f.kind === 'upload'" class="crud-upload">
@@ -282,6 +329,26 @@ function remove(row: Record<string, unknown>) {
               class="admin-input crud-upload__url"
               placeholder="图片地址"
             />
+          </div>
+          <div v-else-if="f.kind === 'images'" class="crud-images">
+            <div v-for="(url, i) in parseImages(form[f.key] ?? '')" :key="`${url}-${i}`" class="crud-images__item">
+              <img :src="url" alt="图片预览" class="crud-images__preview" />
+              <button type="button" class="admin-btn admin-btn--sm admin-btn--icon admin-btn--danger" title="移除" @click="removeImage(f, i)">
+                <AppIcon name="ri-delete-bin-line" :size="12" />
+              </button>
+            </div>
+            <label class="admin-btn admin-btn--sm crud-upload__trigger">
+              <AppIcon name="ri-upload-2-line" :size="12" />
+              {{ uploadingKey === f.key ? '上传中…' : '上传图片（可多选）' }}
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                class="crud-upload__input"
+                :disabled="uploadingKey === f.key"
+                @change="onImagesUpload(f, $event)"
+              />
+            </label>
           </div>
           <textarea
             v-else-if="f.kind === 'textarea'"
@@ -453,6 +520,30 @@ function remove(row: Record<string, unknown>) {
   &__url {
     flex: 1;
     min-width: 180px;
+  }
+}
+
+/* 多图字段：缩略图网格 + 批量上传 */
+.crud-images {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 1px solid var(--hud-line-2);
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__preview {
+    width: 64px;
+    height: 64px;
+    border: 1px solid var(--hud-line-2);
+    object-fit: cover;
+    background: var(--hud-panel-2);
   }
 }
 

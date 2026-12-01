@@ -9,6 +9,7 @@ import { recordList } from '@/data/data';
 const columns = [
   { key: 'no', label: 'NO', width: '52px' },
   { key: 'content', label: '内容', kind: 'truncate' as const },
+  { key: 'images', label: '图片', width: '80px', kind: 'images' as const },
   { key: 'mood', label: '心情', width: '70px' },
   { key: 'location', label: '位置', width: '120px' },
   { key: 'likeCount', label: '点赞', width: '70px', kind: 'num' as const },
@@ -17,6 +18,7 @@ const columns = [
 ];
 const fields = [
   { key: 'content', label: 'CONTENT / 闪念内容', kind: 'textarea' as const, placeholder: '记录这一刻的想法…' },
+  { key: 'images', label: 'IMAGES / 图片', kind: 'images' as const, uploadType: 'record' },
   { key: 'mood', label: 'MOOD / 心情', placeholder: '如 😀' },
   { key: 'location', label: 'LOCATION / 位置', placeholder: '如 广东 深圳' },
   { key: 'likeCount', label: 'LIKES / 点赞数', kind: 'number' as const },
