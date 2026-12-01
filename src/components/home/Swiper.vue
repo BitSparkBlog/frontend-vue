@@ -271,16 +271,9 @@ const indexLabel = computed(() => String(activeIndex.value + 1).padStart(2, '0')
 
 @media (max-width: 767px) {
   .swiper {
-    /* 文字整体上移，给右下角的翻页按钮让出位置 */
+    /* 移动端只保留图片与翻页控件，隐藏文字信息层 */
     &__info {
-      right: 1rem;
-      bottom: 3.5rem;
-      left: 1rem;
-      max-width: calc(100% - 2rem);
-    }
-
-    &__title {
-      font-size: 18px;
+      display: none;
     }
 
     /* 移动端翻页固定在右下角，横排两个方形按钮 */
