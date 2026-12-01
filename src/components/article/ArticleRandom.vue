@@ -279,7 +279,7 @@ function move(direction: -1 | 1) {
   &__media--plain {
     display: grid;
     place-items: center;
-    background-color: var(--hud-media-fallback);
+    background-color: var(--hud-panel);
     background-image:
       linear-gradient(to right, var(--hud-line) 1px, transparent 1px),
       linear-gradient(to bottom, var(--hud-line) 1px, transparent 1px);
