@@ -7,7 +7,7 @@ import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import { submitCommentRequest } from '@/api/site';
 import { loadSection } from '@/stores/siteState';
 import Pagination from '../common/Pagination.vue';
-import Show from '../common/Show.vue';
+import EmptyState from '../common/EmptyState.vue';
 
 const props = defineProps<{ articleId: string }>();
 
@@ -183,7 +183,7 @@ function reply(comment: Comment) {
       <Pagination :current="page" :total="allComments.length" :page-size="PAGE_SIZE" @change="(p) => (page = p)" />
     </div>
 
-    <Show v-else text="还没有评论，来抢沙发吧～" height="180px" />
+    <EmptyState v-else text="还没有评论，来抢沙发吧～" />
   </section>
 </template>
 
