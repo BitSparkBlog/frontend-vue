@@ -250,7 +250,9 @@ function onTagClick(params: { data?: unknown }) {
 /* ---------------- 访客地图：粒子从各访客坐标射向家（后台个人资料设置的坐标） ---------------- */
 const geoMapRef = ref<HTMLElement | null>(null);
 let geoChart: echarts.ECharts | null = null;
-const visitorPoints = computed(() => siteData.visitorGeoList ?? []);
+/** 返回浅拷贝：siteData.visitorGeoList 由 splice 原地更新（引用不变），
+ *  若直接返回原数组，watch 会因新旧引用相同而不触发，导致地图从不初始化。 */
+const visitorPoints = computed(() => [...(siteData.visitorGeoList ?? [])]);
 const totalVisitors = computed(() => visitorPoints.value.reduce((sum, p) => sum + p.visitors, 0));
 
 /** 家的坐标：后台个人资料设置维护，与足迹地图同源 */
@@ -418,7 +420,12 @@ watch([() => config.isDark, visitorPoints, homeCoord], async () => {
     geoChart = null;
     return;
   }
-  if (!geoChart && geoMapRef.value) geoChart = echarts.init(geoMapRef.value);
+  // v-if 刚变 true 时容器可能还没挂载，nextTick 后仍取不到则延后一帧再试
+  if (!geoMapRef.value) {
+    await nextTick();
+  }
+  if (!geoMapRef.value) return;
+  if (!geoChart) geoChart = echarts.init(geoMapRef.value);
   renderGeoMap();
 });
 
