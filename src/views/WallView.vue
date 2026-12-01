@@ -2,6 +2,7 @@
 import { useSection } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { wallList as seedWalls } from '@/data';
+import { useGuestAvatar } from '@/composables/useGuestAvatar';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import { submitWallRequest } from '@/api/site';
 import { loadSection } from '@/stores/siteState';
@@ -40,6 +41,8 @@ const form = ref({ name: '', content: '' });
 const formError = ref('');
 const submitting = ref(false);
 const submitNotice = ref('');
+const { avatar: guestAvatar, canShuffle: canShuffleAvatar, shuffle: shuffleAvatar, take: takeAvatar } =
+  useGuestAvatar();
 
 async function submit() {
   if (!form.value.name.trim() || !form.value.content.trim()) {
@@ -53,6 +56,7 @@ async function submit() {
     const result = await submitWallRequest({
       name: form.value.name.trim(),
       content: form.value.content.trim(),
+      avatar: takeAvatar() || undefined,
     });
     form.value = { name: '', content: '' };
     activeTab.value = '全部';
@@ -132,6 +136,12 @@ useSection('site/wall');
             </label>
 
             <div class="composer__side">
+              <div v-if="guestAvatar" class="composer__avatar">
+                <img :src="guestAvatar" alt="当前随机头像" />
+                <span>AVATAR</span>
+                <button v-if="canShuffleAvatar" type="button" @click="shuffleAvatar">[ 换一个 ]</button>
+              </div>
+
               <p v-if="formError" class="composer__error" role="alert">[ ! ] {{ formError }}</p>
               <p v-if="submitNotice" class="composer__notice" role="status">{{ submitNotice }}</p>
 
@@ -493,6 +503,45 @@ useSection('site/wall');
     flex-direction: column;
     gap: 12px;
     padding-top: 2px;
+  }
+
+  &__avatar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    color: var(--hud-sub);
+
+    img {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      padding: 2px;
+      border: 1px solid var(--hud-line);
+      object-fit: cover;
+      background: var(--hud-panel);
+    }
+
+    button {
+      padding: 2px 4px;
+      border: 1px solid var(--hud-line);
+      font-family: inherit;
+      font-size: 10px;
+      color: var(--hud-sub);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        border-color: var(--hud-red);
+        color: var(--hud-red);
+      }
+
+      &:focus-visible {
+        outline: 1px solid var(--hud-red);
+        outline-offset: 2px;
+      }
+    }
   }
 
   &__error {

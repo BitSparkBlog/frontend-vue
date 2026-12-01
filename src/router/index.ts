@@ -227,6 +227,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '轮播图管理' },
       },
       {
+        path: 'guest-avatars',
+        name: 'superadmin-guest-avatars',
+        component: () => import('@/views/superadmin/GuestAvatarsView.vue'),
+        meta: { title: '随机头像库' },
+      },
+      {
         path: 'sponsors',
         name: 'superadmin-sponsors',
         component: () => import('@/views/superadmin/SponsorsView.vue'),

@@ -447,6 +447,39 @@ export interface UploadResult {
   url: string;
 }
 
+/** 访客头像库条目：由后端归一化后返回，url 均为本站 /image/ 地址 */
+export interface GuestAvatar {
+  id: string;
+  url: string;
+}
+
+export interface GuestAvatarPayload {
+  list: GuestAvatar[];
+  random: string;
+}
+
+/** 公开读取头像库；random 为服务端当场抽取的一张头像 */
+export function fetchGuestAvatarsRequest(): Promise<GuestAvatarPayload> {
+  return request<GuestAvatarPayload>('/guest-avatars');
+}
+
+export interface GuestAvatarUploadPayload {
+  list: GuestAvatar[];
+  added: number;
+  errors: string[];
+}
+
+/** 后台批量上传：字段名为 files，单次最多 50 张 */
+export function uploadGuestAvatarsRequest(files: File[]): Promise<GuestAvatarUploadPayload> {
+  const body = new FormData();
+  for (const file of files) body.append('files', file);
+  return request<GuestAvatarUploadPayload>('/admin/guest-avatars/upload', { method: 'POST', body });
+}
+
+export function deleteGuestAvatarRequest(id: string): Promise<{ id: string }> {
+  return request<{ id: string }>(`/admin/guest-avatars/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
 export function uploadAvatarRequest(file: File): Promise<UploadResult> {
   const body = new FormData();
   body.append('file', file);

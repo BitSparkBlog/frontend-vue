@@ -74,6 +74,7 @@ const navGroups: NavGroup[] = [
     en: 'DISPLAY',
     items: [
       { path: `${PREFIX}/slides`, label: '轮播图', en: 'SLIDES', icon: 'ri-slideshow-line' },
+      { path: `${PREFIX}/guest-avatars`, label: '随机头像库', en: 'AVATARS', icon: 'ri-image-add-line' },
       { path: `${PREFIX}/albums`, label: '相册管理', en: 'ALBUMS', icon: 'ri-image-2-line' },
       { path: `${PREFIX}/footprints`, label: '足迹管理', en: 'FOOTPRINT', icon: 'ri-map-pin-line' },
       { path: `${PREFIX}/milestones`, label: '里程碑', en: 'MILESTONE', icon: 'ri-flag-line' },

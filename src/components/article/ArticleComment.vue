@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import type { Comment } from '@/types';
 import { commentList as seedComments } from '@/data';
 import { emojiBag } from '@/data';
+import { useGuestAvatar } from '@/composables/useGuestAvatar';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import { submitCommentRequest } from '@/api/site';
 import { loadSection } from '@/stores/siteState';
@@ -26,6 +27,8 @@ const emojiOpen = ref(false);
 const submitting = ref(false);
 const replyTo = ref<Comment | null>(null);
 const submitNotice = ref('');
+const { avatar: guestAvatar, canShuffle: canShuffleAvatar, shuffle: shuffleAvatar, take: takeAvatar } =
+  useGuestAvatar();
 
 function insertEmoji(emoji: string) {
   form.value.content += emoji;
@@ -51,7 +54,7 @@ async function submit() {
       nickname: form.value.nickname.trim(),
       email: form.value.email.trim(),
       content: replyTo.value ? `@${replyTo.value.nickname} ${form.value.content}` : form.value.content,
-      avatar: avatarOf(form.value.email),
+      avatar: takeAvatar() || avatarOf(form.value.email),
       parentId: replyTo.value?.id ?? null,
     });
     form.value.content = '';
@@ -106,6 +109,18 @@ function reply(comment: Comment) {
       <div class="comment-controls">
         <input v-model="form.nickname" class="mini-input" placeholder="昵称 *" />
         <input v-model="form.email" class="mini-input" placeholder="邮箱（可选）" />
+
+        <button
+          v-if="guestAvatar"
+          class="guest-avatar"
+          type="button"
+          :disabled="!canShuffleAvatar"
+          :title="canShuffleAvatar ? '换一个随机头像' : '正在使用随机头像'"
+          @click="shuffleAvatar"
+        >
+          <img :src="guestAvatar" alt="当前随机头像" />
+          <AppIcon v-if="canShuffleAvatar" name="ri-refresh-line" :size="11" />
+        </button>
 
         <div class="comment-actions">
           <button class="emoji-btn" title="表情" @click="emojiOpen = !emojiOpen">
@@ -237,6 +252,52 @@ function reply(comment: Comment) {
   align-items: center;
   gap: 8px;
   margin-top: 8px;
+}
+
+/* 访客随机头像：与输入控件同高的硬边方块，可点击换一张 */
+.guest-avatar {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 2px;
+  border: 1px solid var(--hud-line);
+  background: transparent;
+  cursor: pointer;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  svg {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    padding: 1px;
+    border: 1px solid var(--hud-line);
+    background: var(--hud-panel);
+    color: var(--hud-red);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--hud-red);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--hud-red);
+    outline-offset: 2px;
+  }
 }
 
 .comment-actions {
