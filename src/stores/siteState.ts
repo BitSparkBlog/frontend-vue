@@ -40,6 +40,7 @@ function emptyData(): SiteBootstrap {
     articleList: [],
     commentList: [],
     wallList: [],
+    visitorGeoList: [],
     echoList: [],
     recordList: [],
     friendList: [],

@@ -63,6 +63,13 @@ export interface AdminBootstrap {
   amapSettings: AmapSettings;
 }
 
+/** 访客地图坐标：城市级聚合，仅坐标与人数，不含个人隐私 */
+export interface VisitorGeoPoint {
+  longitude: number;
+  latitude: number;
+  visitors: number;
+}
+
 export interface AmapSettings {
   configured: boolean;
   updatedAt: string;
@@ -153,6 +160,7 @@ export interface SiteBootstrap {
   articleList: Article[];
   commentList: Comment[];
   wallList: Wall[];
+  visitorGeoList: VisitorGeoPoint[];
   echoList: Echo[];
   recordList: RecordItem[];
   friendList: Web[];

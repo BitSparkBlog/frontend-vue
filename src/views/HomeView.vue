@@ -3,9 +3,10 @@ import { useSection } from '@/composables/useSection';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import * as echarts from 'echarts/core';
-import { BarChart, TreemapChart } from 'echarts/charts';
-import { GridComponent, TooltipComponent } from 'echarts/components';
+import { BarChart, TreemapChart, LinesChart, ScatterChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, GeoComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+import chinaJson from '@/assets/json/china.json';
 import { useConfigStore } from '@/stores/config';
 import { siteData } from '@/stores/siteState';
 import { getHomeArticles, typedWords, statis, tagList, wallList, friendList } from '@/data';
@@ -21,7 +22,11 @@ import AppIcon from '@/components/common/AppIcon.vue';
 import heroDark from '@/assets/image/hero_black.jpg';
 import heroLight from '@/assets/image/hero_white.jpg';
 
-echarts.use([BarChart, TreemapChart, GridComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([
+  BarChart, TreemapChart, LinesChart, ScatterChart,
+  GridComponent, TooltipComponent, GeoComponent, CanvasRenderer,
+]);
+echarts.registerMap('china', chinaJson as never);
 
 const config = useConfigStore();
 const router = useRouter();
@@ -242,9 +247,120 @@ function onTagClick(params: { data?: unknown }) {
   if (id) void router.push(`/tag/${id}`);
 }
 
+/* ---------------- 访客地图：粒子从各访客坐标射向家（后台个人资料设置的坐标） ---------------- */
+const geoMapRef = ref<HTMLElement | null>(null);
+let geoChart: echarts.ECharts | null = null;
+const visitorPoints = computed(() => siteData.visitorGeoList ?? []);
+const totalVisitors = computed(() => visitorPoints.value.reduce((sum, p) => sum + p.visitors, 0));
+
+/** 家的坐标：后台个人资料设置维护，与足迹地图同源 */
+const homeCoord = computed(() => {
+  const { homeLongitude, homeLatitude } = siteData.profile;
+  if (
+    typeof homeLongitude !== 'number' || typeof homeLatitude !== 'number' ||
+    !Number.isFinite(homeLongitude) || !Number.isFinite(homeLatitude)
+  ) {
+    return null;
+  }
+  return [homeLongitude, homeLatitude] as [number, number];
+});
+
+function buildGeoOption() {
+  const { dark, line, text, panel, accent } = chartPalette();
+  const area = dark ? '#1a1c20' : '#f3f4f6';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const origin = homeCoord.value;
+  const points = visitorPoints.value;
+
+  // 飞线：访客坐标 → 家（与足迹地图方向相反），静态线透明只留粒子尾迹
+  const flights = origin
+    ? points.map((p) => ({ coords: [[p.longitude, p.latitude], origin] }))
+    : [];
+
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: panel,
+      borderColor: line,
+      borderWidth: 1,
+      padding: [8, 10],
+      textStyle: { color: text, fontFamily: 'monospace', fontSize: 11 },
+      formatter: (p: { seriesType?: string; data?: { visitors?: number; value?: number[] }; name?: string }) =>
+        p.seriesType === 'scatter' && p.data && p.data.visitors != null
+          ? `[ ${p.data.visitors} ] 位访客 · ${p.data.value?.[0]}, ${p.data.value?.[1]}`
+          : String(p.name ?? ''),
+    },
+    geo: {
+      map: 'china',
+      roam: true,
+      zoom: 1.1,
+      scaleLimit: { min: 1, max: 6 },
+      itemStyle: { areaColor: area, borderColor: line, borderWidth: 1 },
+      emphasis: { itemStyle: { areaColor: 'rgba(230,57,70,0.12)', borderColor: accent, borderWidth: 1 }, label: { show: false } },
+      select: { disabled: true },
+      label: { show: false },
+    },
+    series: [
+      {
+        type: 'lines',
+        coordinateSystem: 'geo',
+        zlevel: 1,
+        effect: {
+          show: !reduceMotion,
+          period: 3,
+          trailLength: 0.28,
+          symbol: 'rect',
+          symbolSize: 3,
+          color: accent,
+        },
+        lineStyle: { color: accent, width: 1, opacity: 0, curveness: 0.22 },
+        silent: true,
+        data: flights,
+      },
+      {
+        type: 'scatter',
+        coordinateSystem: 'geo',
+        symbol: 'rect',
+        symbolSize: 9,
+        itemStyle: { color: panel, borderColor: accent, borderWidth: 2 },
+        label: {
+          show: true,
+          position: 'bottom',
+          distance: 6,
+          formatter: '[ HOME ]',
+          color: accent,
+          fontFamily: 'monospace',
+          fontSize: 10,
+          fontWeight: 'bold',
+        },
+        silent: true,
+        zlevel: 2,
+        data: origin ? [{ value: origin }] : [],
+      },
+      {
+        type: 'scatter',
+        coordinateSystem: 'geo',
+        symbol: 'rect',
+        symbolSize: (val: number[]) => Math.min(16, 7 + Math.sqrt(val[2] ?? 1) * 2),
+        itemStyle: { color: accent, borderColor: panel, borderWidth: 1 },
+        emphasis: { scale: false, itemStyle: { color: panel, borderColor: accent, borderWidth: 2 } },
+        zlevel: 3,
+        data: points.map((p) => ({ value: [p.longitude, p.latitude, p.visitors], visitors: p.visitors })),
+      },
+    ],
+  };
+}
+
+function renderGeoMap() {
+  geoChart?.setOption(buildGeoOption(), true);
+}
+
 function resizeCharts() {
   statChart?.resize();
   tagChart?.resize();
+  geoChart?.resize();
 }
 
 onMounted(() => {
@@ -257,14 +373,20 @@ onMounted(() => {
     renderTagChart();
     tagChart.on('click', onTagClick);
   }
+  if (geoMapRef.value && visitorPoints.value.length) {
+    geoChart = echarts.init(geoMapRef.value);
+    renderGeoMap();
+  }
   window.addEventListener('resize', resizeCharts, { passive: true });
 });
 onUnmounted(() => {
   window.removeEventListener('resize', resizeCharts);
   statChart?.dispose();
   tagChart?.dispose();
+  geoChart?.dispose();
   statChart = null;
   tagChart = null;
+  geoChart = null;
 });
 watch([() => config.isDark, hasStats, readouts], async () => {
   await nextTick();
@@ -288,6 +410,16 @@ watch([() => config.isDark, tagTiles], async () => {
     tagChart.on('click', onTagClick);
   }
   renderTagChart();
+});
+watch([() => config.isDark, visitorPoints, homeCoord], async () => {
+  await nextTick();
+  if (!visitorPoints.value.length || !homeCoord.value) {
+    geoChart?.dispose();
+    geoChart = null;
+    return;
+  }
+  if (!geoChart && geoMapRef.value) geoChart = echarts.init(geoMapRef.value);
+  renderGeoMap();
 });
 
 /** 留言速览：取最新 3 条 */
@@ -423,7 +555,36 @@ useSection('site/home');
               <EmptyState v-else text="暂无留言" hint="去留言墙留下第一条" />
             </section>
 
-            <!-- 04 友链索引：与友链页的完整卡片不同，这里做紧凑终端目录 -->
+            <!-- 04 访客地图：粒子从各访客坐标射向家（后台个人资料坐标） -->
+            <section class="home-block" v-reveal>
+              <RouterLink to="/footprint" class="section-tag">
+                <span class="section-tag__square" aria-hidden="true" />
+                <span class="section-tag__title">访客地图</span>
+                <span class="section-tag__status">
+                  <span class="section-tag__dot" aria-hidden="true" />
+                  VISITORS
+                </span>
+              </RouterLink>
+              <div v-if="visitorPoints.length && homeCoord" class="home-geo hud-frame">
+                <header class="home-geo__bar">
+                  <span class="home-geo__id">// GEO_TRACE</span>
+                  <span class="home-geo__count">[ {{ pad(visitorPoints.length) }} NODES · {{ totalVisitors }} VISITS ]</span>
+                </header>
+                <div
+                  ref="geoMapRef"
+                  class="home-geo__canvas"
+                  role="img"
+                  aria-label="访客来源地图，粒子从访客坐标射向家的坐标"
+                />
+              </div>
+              <EmptyState
+                v-else
+                text="访客地图暂无数据"
+                hint="在后台系统设置配置高德密钥后，访客登记时会自动解析坐标"
+              />
+            </section>
+
+            <!-- 05 友链索引：与友链页的完整卡片不同，这里做紧凑终端目录 -->
             <section class="home-block" v-reveal>
               <RouterLink to="/friend" class="section-tag">
                 <span class="section-tag__square" aria-hidden="true" />
@@ -594,6 +755,41 @@ useSection('site/home');
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 10px;
     color: var(--hud-sub);
+  }
+}
+
+/* 04 访客地图：中国地图 + 粒子飞线，硬边面板 */
+.home-geo {
+  margin-top: 14px;
+  border: 1px solid var(--hud-line);
+  background: var(--hud-panel);
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--hud-line);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+
+  &__id {
+    color: var(--hud-red);
+  }
+
+  &__count {
+    color: var(--hud-sub);
+  }
+
+  &__canvas {
+    width: 100%;
+    height: 420px;
+
+    @media (max-width: 767px) {
+      height: 320px;
+    }
   }
 }
 
