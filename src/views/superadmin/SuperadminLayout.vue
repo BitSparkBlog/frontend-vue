@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, nextTick } from 'vue';
+import { computed, ref, watch, nextTick, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useRouter } from 'vue-router';
 import AppIcon from '@/components/common/AppIcon.vue';
@@ -10,7 +10,7 @@ import { useSection } from '@/composables/useSection';
 import { adminComments } from '@/data/admin';
 
 const { message: toastMessage, visible: toastVisible } = useAdminToast();
-const { logout, currentUser } = useAdminAuth();
+const { logout, currentUser, syncAvatar } = useAdminAuth();
 
 const route = useRoute();
 const router = useRouter();
@@ -19,6 +19,9 @@ const drawerOpen = ref(false);
 const sideNav = ref<HTMLElement | null>(null);
 
 const accountName = computed(() => currentUser.value?.username || 'ADMIN');
+/** 后台头像统一取个人资料设置的头像，未设置时回退首字母 */
+const accountAvatar = computed(() => currentUser.value?.avatar || '');
+onMounted(syncAvatar);
 const accountRole = computed(() => {
   const role = currentUser.value?.role || '';
   return role ? role.toUpperCase() : 'USER';
@@ -200,7 +203,8 @@ watch(drawerOpen, (open) => {
             <AppIcon :name="config.isDark ? 'ri-sun-line' : 'ri-moon-line'" :size="16" />
           </button>
           <div class="admin-topbar__user">
-            <span class="admin-topbar__avatar">{{ accountName.slice(0, 1).toUpperCase() }}</span>
+            <img v-if="accountAvatar" class="admin-topbar__avatar admin-topbar__avatar--image" :src="accountAvatar" alt="管理员头像" />
+            <span v-else class="admin-topbar__avatar">{{ accountName.slice(0, 1).toUpperCase() }}</span>
             <span class="admin-topbar__name">{{ accountName }}</span>
             <span class="admin-topbar__role">[ {{ accountRole }} ]</span>
           </div>
@@ -546,6 +550,7 @@ $side-width: 232px;
 
   &__avatar {
     display: inline-flex;
+    flex: none;
     width: 28px;
     height: 28px;
     align-items: center;
@@ -555,6 +560,13 @@ $side-width: 232px;
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 12px;
     font-weight: 700;
+
+    /* 个人资料头像：硬边直角，与 HUD 身份区一致 */
+    &--image {
+      object-fit: cover;
+      border: 1px solid var(--hud-line);
+      background: var(--hud-panel);
+    }
   }
 
   &__name {
