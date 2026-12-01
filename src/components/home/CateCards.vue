@@ -10,7 +10,8 @@ import AppIcon from '@/components/common/AppIcon.vue';
  * HUD 规范：无圆角、无阴影；明暗两套配色走 --hud-* token。
  */
 // 用 computed 跟随异步站点数据；后台改分类图标后无需刷新即可生效
-const items = computed(() => cateList.slice(0, 6).map((cate) => ({
+// showOnHome 缺省视为 true：兼容后端尚未输出该字段的旧数据
+const items = computed(() => cateList.filter((cate) => cate.showOnHome !== false).slice(0, 6).map((cate) => ({
   ...cate,
   description: cate.description ?? '',
 })));

@@ -59,12 +59,13 @@ const saving = ref(false);
 const form = reactive({
   name: '', slug: '', icon: '', desc: '', bgLight: '', bgDark: '',
   status: 'active' as 'active' | 'hidden',
+  showOnHome: true,
 });
 
 function openCreate() {
   editingId.value = null;
   Object.assign(form, {
-    name: '', slug: '', icon: '', desc: '', bgLight: '', bgDark: '', status: 'active',
+    name: '', slug: '', icon: '', desc: '', bgLight: '', bgDark: '', status: 'active', showOnHome: true,
   });
   dialogOpen.value = true;
 }
@@ -74,11 +75,12 @@ function openEdit(row: AdminCategory) {
   Object.assign(form, {
     name: row.name, slug: row.slug, icon: row.icon ?? '', desc: row.desc,
     bgLight: row.bgLight ?? '', bgDark: row.bgDark ?? '', status: row.status,
+    showOnHome: row.showOnHome !== false,
   });
   dialogOpen.value = true;
 }
 
-function payloadOf(data: Pick<AdminCategory, 'name' | 'slug' | 'icon' | 'desc' | 'bgLight' | 'bgDark' | 'status'>): CategoryPayload {
+function payloadOf(data: Pick<AdminCategory, 'name' | 'slug' | 'icon' | 'desc' | 'bgLight' | 'bgDark' | 'status' | 'showOnHome'>): CategoryPayload {
   return {
     name: data.name.trim(),
     slug: data.slug.trim() || data.name.trim().toLowerCase(),
@@ -87,6 +89,7 @@ function payloadOf(data: Pick<AdminCategory, 'name' | 'slug' | 'icon' | 'desc' |
     bgLight: (data.bgLight ?? '').trim(),
     bgDark: (data.bgDark ?? '').trim(),
     status: data.status,
+    showOnHome: data.showOnHome !== false,
   };
 }
 
@@ -284,6 +287,14 @@ useSection('admin/categories');
             <option value="hidden">隐藏</option>
           </select>
         </label>
+        <div class="admin-field">
+          <span class="admin-field__label">HOME / 首页显示</span>
+          <label class="home-switch">
+            <input v-model="form.showOnHome" type="checkbox" class="home-switch__input" />
+            <span class="home-switch__text">{{ form.showOnHome ? 'ON / 显示' : 'OFF / 隐藏' }}</span>
+          </label>
+          <span class="admin-field__hint">关闭后该分类不在首页分类入口展示，分类页仍可访问</span>
+        </div>
       </div>
       <template #footer>
         <button class="admin-btn" @click="dialogOpen = false">取消</button>
@@ -306,6 +317,56 @@ useSection('admin/categories');
   min-width: 0;
   align-items: center;
   gap: 6px;
+}
+
+.home-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+
+  &__input {
+    appearance: none;
+    position: relative;
+    width: 38px;
+    height: 20px;
+    margin: 0;
+    border: 1px solid var(--hud-line-2);
+    background: var(--hud-panel-2);
+    cursor: pointer;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 12px;
+      height: 12px;
+      background: var(--hud-sub);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    &:checked {
+      border-color: var(--hud-red);
+      background: var(--hud-red);
+
+      &::after {
+        transform: translateX(18px);
+        background: #fff;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--hud-red);
+      outline-offset: 2px;
+    }
+  }
+
+  &__text {
+    font-family: var(--hud-font);
+    font-size: 11px;
+    color: var(--hud-text);
+  }
 }
 
 .cate-bg-upload {

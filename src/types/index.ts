@@ -61,6 +61,8 @@ export interface Cate {
   bgDark?: string;
   articleCount?: number;
   order?: number;
+  /** 后台开关：是否在首页分类入口显示 */
+  showOnHome?: boolean;
   children?: Cate[];
 }
 

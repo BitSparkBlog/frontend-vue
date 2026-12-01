@@ -383,6 +383,7 @@ export interface CategoryPayload {
   bgLight: string;
   bgDark: string;
   status: 'active' | 'hidden';
+  showOnHome: boolean;
 }
 
 export function createCategoryRequest(payload: CategoryPayload): Promise<AdminCategory> {

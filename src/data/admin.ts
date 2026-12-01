@@ -31,6 +31,7 @@ export interface AdminCategory {
   bgDark: string;
   count: number;
   status: 'active' | 'hidden';
+  showOnHome: boolean;
 }
 
 export interface AdminTag {
