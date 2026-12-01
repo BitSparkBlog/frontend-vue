@@ -3,6 +3,7 @@ import { useSection } from '@/composables/useSection';
 import { computed, onMounted, ref } from 'vue';
 import { wallList as seedWalls } from '@/data';
 import { useVisitor } from '@/composables/useVisitor';
+import { useAdminAuth } from '@/composables/useAdminAuth';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import { submitWallRequest } from '@/api/site';
 import { loadSection } from '@/stores/siteState';
@@ -37,20 +38,40 @@ const displayWalls = computed(() => {
 });
 
 /* ---------------- 发布留言 ---------------- */
-/** 昵称与头像由访客档案自动带出并锁定，表单只需填写内容 */
+/** 昵称与头像由当前身份自动带出并锁定，表单只需填写内容 */
 const form = ref({ content: '' });
 const formError = ref('');
 const submitting = ref(false);
 const submitNotice = ref('');
 const { profile: visitor, openGate, ensure } = useVisitor();
+const { currentUser } = useAdminAuth();
 
-/** 进入页面主动恢复访客身份：有 token 直接带出，无则弹登记弹窗 */
+interface PosterIdentity {
+  name: string;
+  avatar: string;
+  kind: 'visitor' | 'admin';
+}
+
+/** 访客档案优先；管理员登录态下直接展示 bitspark:auth 里的管理员信息 */
+const identity = computed<PosterIdentity | null>(() => {
+  // 管理员与访客共用身份槽，管理员身份优先，避免残留访客档案覆盖
+  const admin = currentUser.value;
+  if (admin) {
+    return { name: admin.nickname || admin.username, avatar: admin.avatar || '', kind: 'admin' };
+  }
+  if (visitor.value) {
+    return { name: visitor.value.nickname, avatar: visitor.value.avatar || '', kind: 'visitor' };
+  }
+  return null;
+});
+
+/** 进入页面主动恢复身份：已有身份跳过，无身份才弹登记弹窗 */
 onMounted(() => {
-  if (!visitor.value) void ensure();
+  if (!identity.value) void ensure();
 });
 
 async function submit() {
-  if (!visitor.value) {
+  if (!identity.value) {
     formError.value = '请先登记访客身份';
     openGate();
     return;
@@ -64,9 +85,9 @@ async function submit() {
   submitNotice.value = '';
   try {
     const result = await submitWallRequest({
-      name: visitor.value.nickname,
+      name: identity.value.name,
       content: form.value.content.trim(),
-      avatar: visitor.value.avatar || undefined,
+      avatar: identity.value.avatar || undefined,
     });
     form.value.content = '';
     activeTab.value = '全部';
@@ -132,11 +153,26 @@ useSection('site/wall');
           <div class="composer__body">
             <div class="composer__main">
               <div class="composer__identity">
-                <span class="composer__label">IDENTITY / 访客身份</span>
-                <template v-if="visitor">
-                  <img :src="visitor.avatar" alt="当前访客头像" class="composer__identity-avatar" />
-                  <span class="composer__identity-name">{{ visitor.nickname }}</span>
-                  <button type="button" class="composer__identity-change" @click="openGate">[ 更换身份 ]</button>
+                <span class="composer__label">IDENTITY / {{ identity?.kind === 'admin' ? '管理员' : '访客身份' }}</span>
+                <template v-if="identity">
+                  <img
+                    v-if="identity.avatar"
+                    :src="identity.avatar"
+                    alt="当前身份头像"
+                    class="composer__identity-avatar"
+                  />
+                  <span v-else class="composer__identity-avatar composer__identity-avatar--text">
+                    {{ identity.name.slice(0, 1).toUpperCase() }}
+                  </span>
+                  <span class="composer__identity-name">{{ identity.name }}</span>
+                  <button
+                    v-if="identity.kind === 'visitor'"
+                    type="button"
+                    class="composer__identity-change"
+                    @click="openGate"
+                  >
+                    [ 更换身份 ]
+                  </button>
                 </template>
                 <button v-else type="button" class="composer__identity-change" @click="openGate">
                   [ 未登记 · 点击登记身份 ]
@@ -547,6 +583,23 @@ useSection('site/wall');
       object-fit: cover;
       background: var(--hud-panel);
     }
+  }
+
+  /* 身份无头像时回退首字母，与后台顶栏一致 */
+  &__identity-avatar--text {
+    display: inline-flex;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border: 1px solid var(--hud-line);
+    background: var(--hud-red);
+    color: #fff;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
   }
 
   &__identity-name {
