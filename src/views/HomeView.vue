@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import * as echarts from 'echarts/core';
+import { BarChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
 import { useConfigStore } from '@/stores/config';
 import { siteData } from '@/stores/siteState';
 import { getHomeArticles, typedWords, statis, tagList, wallList, friendList } from '@/data';
@@ -15,6 +19,8 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import heroDark from '@/assets/image/hero_black.jpg';
 import heroLight from '@/assets/image/hero_white.jpg';
+
+echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 const config = useConfigStore();
 /** Hero 背景（slide__bg）：后台按主题上传的图片优先，未配置时回退内置 Hero 图 */
@@ -57,14 +63,18 @@ const pagedArticles = computed(() => {
   return allArticles.value.slice(start, start + size);
 });
 
-/** 数据读数条：方括号终端读数，收尾用 */
+/** 站点读数：6 项异量纲指标，横向柱状图 + 对数轴压缩数量级差异 */
 const readouts = computed(() => [
-  { label: '文章', value: statis.articleCount },
-  { label: '评论', value: statis.commentCount },
-  { label: '标签', value: statis.tagCount },
-  { label: '友链', value: statis.friendCount },
-  { label: '字数', value: `${(statis.totalWords / 10000).toFixed(1)}w` },
-  { label: '运行', value: statis.runDays },
+  { label: '文章', value: statis.articleCount ?? 0, display: String(statis.articleCount ?? 0) },
+  { label: '评论', value: statis.commentCount ?? 0, display: String(statis.commentCount ?? 0) },
+  { label: '标签', value: statis.tagCount ?? 0, display: String(statis.tagCount ?? 0) },
+  { label: '友链', value: statis.friendCount ?? 0, display: String(statis.friendCount ?? 0) },
+  {
+    label: '字数',
+    value: statis.totalWords ?? 0,
+    display: `${((statis.totalWords ?? 0) / 10000).toFixed(1)}w`,
+  },
+  { label: '运行', value: statis.runDays ?? 0, display: String(statis.runDays ?? 0) },
 ]);
 
 /** 站点读数：统计全为 0 时不再展示一排假零 */
@@ -75,6 +85,103 @@ const hasStats = computed(
     statis.tagCount > 0 ||
     statis.friendCount > 0
 );
+
+/* ---------------- 站点读数图表 ---------------- */
+const chartRef = ref<HTMLElement | null>(null);
+let chart: echarts.ECharts | null = null;
+
+interface BarParam {
+  dataIndex: number;
+}
+
+function buildChartOption() {
+  const dark = config.isDark;
+  const sub = dark ? '#888a90' : '#6b7280';
+  const line = dark ? '#26282d' : '#dcdce1';
+  const text = dark ? '#e8e8e8' : '#26282d';
+  const panel = dark ? '#131417' : '#ffffff';
+  const accent = dark ? '#ff5964' : '#e63946';
+  /* log 轴不接受 0，过滤空指标；显示文本用 display，柱长用原始 value */
+  const data = readouts.value.filter((item) => item.value > 0);
+
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    grid: { left: 8, right: 58, top: 8, bottom: 8, containLabel: true },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: panel,
+      borderColor: line,
+      borderWidth: 1,
+      textStyle: { color: text, fontSize: 11, fontFamily: 'monospace' },
+      formatter: (params: BarParam[]) =>
+        `${params[0] ? data[params[0].dataIndex]?.label : ''} : ${data[params[0]?.dataIndex]?.display ?? ''}`,
+    },
+    xAxis: {
+      type: 'log',
+      splitLine: { lineStyle: { color: line, type: 'dashed' } },
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: sub, fontSize: 10, fontFamily: 'monospace' },
+    },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: data.map((item) => item.label),
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: sub, fontSize: 11, fontFamily: 'monospace' },
+    },
+    series: [
+      {
+        type: 'bar',
+        data: data.map((item) => item.value),
+        barWidth: 12,
+        itemStyle: { color: accent, borderRadius: 0 },
+        label: {
+          show: true,
+          position: 'right',
+          color: text,
+          fontSize: 11,
+          fontFamily: 'monospace',
+          formatter: (param: BarParam) => data[param.dataIndex]?.display ?? '',
+        },
+      },
+    ],
+  };
+}
+
+function renderChart() {
+  chart?.setOption(buildChartOption(), true);
+}
+
+function resizeChart() {
+  chart?.resize();
+}
+
+onMounted(() => {
+  if (chartRef.value) {
+    chart = echarts.init(chartRef.value);
+    renderChart();
+  }
+  window.addEventListener('resize', resizeChart, { passive: true });
+});
+onUnmounted(() => {
+  window.removeEventListener('resize', resizeChart);
+  chart?.dispose();
+  chart = null;
+});
+watch([() => config.isDark, hasStats, readouts], async () => {
+  await nextTick();
+  if (!hasStats.value) {
+    chart?.dispose();
+    chart = null;
+    return;
+  }
+  if (!chart && chartRef.value) chart = echarts.init(chartRef.value);
+  renderChart();
+});
 
 /** 留言速览：取最新 3 条 */
 const wallPeek = computed(() => wallList.slice(0, 3));
@@ -153,12 +260,7 @@ useSection('site/home');
                   TELEMETRY
                 </span>
               </div>
-              <div v-if="hasStats" class="home-readout">
-                <div v-for="r in readouts" :key="r.label" class="home-readout__cell">
-                  <span class="home-readout__num">[ {{ r.value }} ]</span>
-                  <span class="home-readout__label">{{ r.label }}</span>
-                </div>
-              </div>
+              <div v-if="hasStats" ref="chartRef" class="home-readout" role="img" aria-label="站点数据柱状图" />
               <EmptyState v-else compact text="站点读数尚未生成" hint="发布内容后自动汇总" />
             </section>
 
@@ -277,42 +379,16 @@ useSection('site/home');
   }
 }
 
-/* 01 数据读数条：等分格 + 方括号终端读数 */
+/* 01 站点读数柱状图：对数轴压缩数量级，容器沿用面板硬边 */
 .home-readout {
   margin-top: 14px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  height: 240px;
   border: 1px solid var(--hud-line);
   background: var(--hud-panel);
 
-  &__cell {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 8px;
-    padding: 14px 8px;
-    border-right: 1px solid var(--hud-line);
-    border-bottom: 1px solid var(--hud-line);
-
-    &:nth-child(3n) {
-      border-right: 0;
-    }
-
-    &:nth-last-child(-n + 3) {
-      border-bottom: 0;
-    }
-  }
-
-  &__num {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--hud-red);
-  }
-
-  &__label {
-    font-size: 11px;
-    color: var(--hud-sub);
+  @media (max-width: 767px) {
+    height: 210px;
   }
 }
 
