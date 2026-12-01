@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { Article } from '@/types';
 import { articleList } from '@/data';
 import EmptyState from '@/components/common/EmptyState.vue';
 
 /**
  * ArticleRandom —— 随机推荐
- * HUD 取景框：hud-frame 网格底 + 四角角标，图片嵌在内缩框里，
- * 顶部编号/分类、底部标题/读数全部走终端语言，明暗主题通用。
+ * 仪器读取舱：标题状态条 + 取景视窗 + 分段刻度尺连成一台硬边设备。
+ * 方向由视窗两侧按钮就地反馈，进度由底部刻度尺反馈，换批有交错入场。
  */
 const props = defineProps<{ currentId?: string }>();
 
@@ -17,10 +17,21 @@ const GAP = 14;
 const scroller = ref<HTMLElement | null>(null);
 const cards = ref<Article[]>([]);
 const activeIndex = ref(0);
+const batchKey = ref(0);
+const canPrev = ref(false);
+const canNext = ref(false);
 
 const pad = (value: number, len = 2) => String(value).padStart(len, '0');
 const shortDate = (value?: string) => value?.slice(0, 10) || 'NO DATE';
 const reads = (value?: number) => (value ? pad(value, 3) : '---');
+
+/** 到边界则收起对应方向按钮，替代原生滚动条的就地反馈 */
+function updateEdges() {
+  const el = scroller.value;
+  if (!el) return;
+  canPrev.value = el.scrollLeft > 2;
+  canNext.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+}
 
 function shuffle() {
   const pool = articleList.filter((item) => String(item.id) !== String(props.currentId ?? ''));
@@ -31,9 +42,11 @@ function shuffle() {
   }
 
   cards.value = pool.slice(0, PAGE_SIZE);
+  batchKey.value += 1;
   activeIndex.value = 0;
   nextTick(() => {
     if (scroller.value) scroller.value.scrollLeft = 0;
+    updateEdges();
   });
 }
 
@@ -64,19 +77,22 @@ function onScroll() {
     cards.value.length - 1,
     Math.max(0, Math.round(element.scrollLeft / step)),
   );
+  updateEdges();
 }
 
-const progress = computed(() =>
-  cards.value.length ? (activeIndex.value + 1) / cards.value.length : 0,
-);
+onMounted(() => {
+  updateEdges();
+  window.addEventListener('resize', updateEdges);
+});
+onBeforeUnmount(() => window.removeEventListener('resize', updateEdges));
 </script>
 
 <template>
-  <section v-if="cards.length" class="random" aria-labelledby="random-heading">
+  <section v-if="cards.length" class="random hud-frame" aria-labelledby="random-heading">
     <header class="random__head">
       <span class="random__square" aria-hidden="true" />
       <h3 id="random-heading" class="random__title">随机推荐</h3>
-      <span class="random__en">// RANDOM</span>
+      <span class="random__en">// RANDOM_ACCESS</span>
       <button
         class="random__shuffle"
         type="button"
@@ -90,77 +106,90 @@ const progress = computed(() =>
       <span class="random__count">[ {{ pad(cards.length) }} ]</span>
     </header>
 
-    <div
-      ref="scroller"
-      class="random__scroller hide_sliding"
-      role="region"
-      aria-label="随机推荐文章"
-      tabindex="0"
-      @scroll.passive="onScroll"
-    >
-      <div class="random__track">
-        <RouterLink
-          v-for="(item, i) in cards"
-          :key="item.id"
-          :to="`/article/${item.id}`"
-          class="random__card hud-frame"
-          :aria-label="`阅读文章：${item.title}`"
-        >
-          <div class="random__media" :class="{ 'random__media--plain': !item.cover }">
-            <img
-              v-if="item.cover"
-              :src="item.cover"
-              :alt="item.title"
-              loading="lazy"
-              class="random__img"
-            />
-            <template v-else>
-              <span class="random__ghost" aria-hidden="true">{{ pad(i + 1) }}</span>
-              <span class="random__signal" aria-hidden="true">NO COVER // TEXT ONLY</span>
-            </template>
-            <span class="random__veil" aria-hidden="true" />
-            <span class="random__scan" aria-hidden="true" />
+    <div class="random__viewport">
+      <button
+        v-show="canPrev"
+        class="random__edge random__edge--prev"
+        type="button"
+        title="向左浏览"
+        aria-label="向左浏览推荐文章"
+        @click="move(-1)"
+      >
+        <AppIcon name="arrow-left-s" :size="14" />
+      </button>
 
-            <span class="random__no">{{ pad(i + 1) }}</span>
-            <span v-if="item.cateList?.[0]" class="random__cate">{{ item.cateList[0].name }}</span>
+      <div
+        ref="scroller"
+        class="random__scroller hide_sliding"
+        role="region"
+        aria-label="随机推荐文章"
+        tabindex="0"
+        @scroll.passive="onScroll"
+        @keydown.left.prevent="move(-1)"
+        @keydown.right.prevent="move(1)"
+      >
+        <div :key="batchKey" class="random__track">
+          <RouterLink
+            v-for="(item, i) in cards"
+            :key="item.id"
+            :to="`/article/${item.id}`"
+            class="random__card"
+            :style="{ animationDelay: `${i * 45}ms` }"
+            :aria-label="`阅读文章：${item.title}`"
+          >
+            <div class="random__media" :class="{ 'random__media--plain': !item.cover }">
+              <img
+                v-if="item.cover"
+                :src="item.cover"
+                :alt="item.title"
+                loading="lazy"
+                class="random__img"
+              />
+              <template v-else>
+                <span class="random__ghost" aria-hidden="true">{{ pad(i + 1) }}</span>
+                <span class="random__signal" aria-hidden="true">NO COVER // TEXT ONLY</span>
+              </template>
+              <span class="random__veil" aria-hidden="true" />
+              <span class="random__scan" aria-hidden="true" />
 
-            <div class="random__foot">
-              <h4 class="random__caption">{{ item.title }}</h4>
-              <p class="random__meta">
-                <span>{{ reads(item.readCount) }} READS</span>
-                <span>{{ shortDate(item.createTime) }}</span>
-              </p>
+              <span class="random__no">{{ pad(i + 1) }}</span>
+              <span v-if="item.cateList?.[0]" class="random__cate">{{ item.cateList[0].name }}</span>
+
+              <div class="random__foot">
+                <h4 class="random__caption">{{ item.title }}</h4>
+                <p class="random__meta">
+                  <span>{{ reads(item.readCount) }} READS</span>
+                  <span>{{ shortDate(item.createTime) }}</span>
+                </p>
+              </div>
             </div>
-          </div>
-        </RouterLink>
+          </RouterLink>
+        </div>
       </div>
+
+      <button
+        v-show="canNext"
+        class="random__edge random__edge--next"
+        type="button"
+        title="向右浏览"
+        aria-label="向右浏览推荐文章"
+        @click="move(1)"
+      >
+        <AppIcon name="arrow-right-s" :size="14" />
+      </button>
     </div>
 
     <footer class="random__nav">
       <span class="random__progress">{{ pad(activeIndex + 1) }} / {{ pad(cards.length) }}</span>
       <span class="random__rail" aria-hidden="true">
-        <span class="random__rail-fill" :style="{ transform: `scaleX(${progress})` }" />
+        <span
+          v-for="i in cards.length"
+          :key="i"
+          class="random__tick"
+          :class="{ 'is-active': i - 1 === activeIndex }"
+        />
       </span>
-      <div class="random__arrows">
-        <button
-          class="random__arrow"
-          type="button"
-          title="向左浏览"
-          aria-label="向左浏览推荐文章"
-          @click="move(-1)"
-        >
-          <AppIcon name="arrow-left-s" :size="14" />
-        </button>
-        <button
-          class="random__arrow"
-          type="button"
-          title="向右浏览"
-          aria-label="向右浏览推荐文章"
-          @click="move(1)"
-        >
-          <AppIcon name="arrow-right-s" :size="14" />
-        </button>
-      </div>
+      <span class="random__hint">SCROLL / DRAG</span>
     </footer>
   </section>
 
@@ -170,16 +199,17 @@ const progress = computed(() =>
 <style scoped lang="scss">
 .random {
   margin-top: 2rem;
+  border: 1px solid var(--hud-line);
+  background-color: var(--hud-panel);
 
   &__head {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 42px;
-    margin-bottom: 12px;
-    padding: 8px 12px;
-    border: 1px solid var(--hud-line);
-    background: var(--hud-panel);
+    min-height: 44px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--hud-line);
+    background-color: var(--hud-panel-2);
     font-family: var(--hud-font);
   }
 
@@ -211,7 +241,7 @@ const progress = computed(() =>
     align-items: center;
     gap: 6px;
     margin-left: auto;
-    padding: 4px 7px;
+    padding: 5px 8px;
     border: 1px solid var(--hud-line-2);
     background: transparent;
     font-family: 'SFMono-Regular', Consolas, monospace;
@@ -247,18 +277,57 @@ const progress = computed(() =>
     white-space: nowrap;
   }
 
-  &__scroller {
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-padding-left: 2px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    padding: 4px 0 10px;
-    border-bottom: 1px solid var(--hud-line);
+  &__viewport {
+    position: relative;
+    padding: 12px 0;
+  }
+
+  /* 方向按钮就位到视窗两侧：无原生滚动条也能就地判断与操作 */
+  &__edge {
+    position: absolute;
+    z-index: 4;
+    top: 50%;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 46px;
+    border: 1px solid var(--hud-line-2);
+    background-color: var(--hud-panel);
+    color: var(--hud-sub);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+
+    &:hover {
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
 
     &:focus-visible {
       outline: 1px solid var(--hud-red);
       outline-offset: 2px;
+    }
+
+    &--prev {
+      left: 0;
+    }
+
+    &--next {
+      right: 0;
+    }
+  }
+
+  &__scroller {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 14px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-inline: 14px;
+
+    &:focus-visible {
+      outline: 1px solid var(--hud-red);
+      outline-offset: -1px;
     }
   }
 
@@ -277,6 +346,7 @@ const progress = computed(() =>
     background-color: var(--hud-panel);
     cursor: pointer;
     scroll-snap-align: start;
+    animation: random-card-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
     transition: border-color 0.2s;
 
     &:hover {
@@ -296,6 +366,10 @@ const progress = computed(() =>
       .random__caption {
         color: var(--hud-on-media-red);
       }
+    }
+
+    @media (max-width: 639px) {
+      width: 236px;
     }
   }
 
@@ -466,8 +540,10 @@ const progress = computed(() =>
   &__nav {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-top: 10px;
+    gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--hud-line);
+    background-color: var(--hud-panel-2);
   }
 
   &__progress {
@@ -478,54 +554,58 @@ const progress = computed(() =>
     white-space: nowrap;
   }
 
+  /* 分段刻度尺：每段是一张卡，当前段红色，读数离散可数 */
   &__rail {
-    position: relative;
-    flex: 1;
-    height: 2px;
-    overflow: hidden;
-    background: var(--hud-line);
-  }
-
-  &__rail-fill {
-    position: absolute;
-    inset: 0;
-    background: var(--hud-red);
-    transform-origin: left center;
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  &__arrows {
     display: flex;
-    gap: 6px;
+    flex: 1;
+    align-items: center;
+    gap: 3px;
+    height: 12px;
   }
 
-  &__arrow {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 30px;
-    border: 1px solid var(--hud-line-2);
-    background: var(--hud-panel);
-    color: var(--hud-text);
-    cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
+  &__tick {
+    flex: 1;
+    height: 4px;
+    background-color: var(--hud-line-2);
 
-    &:hover {
-      border-color: var(--hud-red);
-      color: var(--hud-red);
-    }
-
-    &:focus-visible {
-      outline: 1px solid var(--hud-red);
-      outline-offset: 2px;
+    &.is-active {
+      background-color: var(--hud-red);
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    &__img,
-    &__rail-fill {
-      transition: none;
+  &__hint {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--hud-sub);
+    white-space: nowrap;
+
+    @media (max-width: 639px) {
+      display: none;
     }
+  }
+}
+
+@keyframes random-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .random__card {
+    animation: none;
+  }
+
+  .random__img,
+  .random__edge {
+    transition: none;
   }
 }
 </style>
