@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { Comment } from '@/types';
 import { commentList as seedComments } from '@/data';
 import { emojiBag } from '@/data';
-import { useGuestAvatar } from '@/composables/useGuestAvatar';
+import { useVisitor } from '@/composables/useVisitor';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import { submitCommentRequest } from '@/api/site';
 import { loadSection } from '@/stores/siteState';
@@ -27,8 +27,15 @@ const emojiOpen = ref(false);
 const submitting = ref(false);
 const replyTo = ref<Comment | null>(null);
 const submitNotice = ref('');
-const { avatar: guestAvatar, canShuffle: canShuffleAvatar, shuffle: shuffleAvatar, take: takeAvatar } =
-  useGuestAvatar();
+const { profile: visitor, openGate } = useVisitor();
+/** 访客身份就绪后预填昵称；用户可在表单内临时改写 */
+watch(
+  visitor,
+  (value) => {
+    if (value && !form.value.nickname) form.value.nickname = value.nickname;
+  },
+  { immediate: true }
+);
 
 function insertEmoji(emoji: string) {
   form.value.content += emoji;
@@ -54,7 +61,7 @@ async function submit() {
       nickname: form.value.nickname.trim(),
       email: form.value.email.trim(),
       content: replyTo.value ? `@${replyTo.value.nickname} ${form.value.content}` : form.value.content,
-      avatar: takeAvatar() || avatarOf(form.value.email),
+      avatar: visitor.value?.avatar || avatarOf(form.value.email),
       parentId: replyTo.value?.id ?? null,
     });
     form.value.content = '';
@@ -111,15 +118,14 @@ function reply(comment: Comment) {
         <input v-model="form.email" class="mini-input" placeholder="邮箱（可选）" />
 
         <button
-          v-if="guestAvatar"
+          v-if="visitor?.avatar"
           class="guest-avatar"
           type="button"
-          :disabled="!canShuffleAvatar"
-          :title="canShuffleAvatar ? '换一个随机头像' : '正在使用随机头像'"
-          @click="shuffleAvatar"
+          title="更换访客身份（头像与昵称）"
+          @click="openGate"
         >
-          <img :src="guestAvatar" alt="当前随机头像" />
-          <AppIcon v-if="canShuffleAvatar" name="ri-refresh-line" :size="11" />
+          <img :src="visitor.avatar" alt="当前访客头像" />
+          <AppIcon name="ri-refresh-line" :size="11" />
         </button>
 
         <div class="comment-actions">

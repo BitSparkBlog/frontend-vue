@@ -1,4 +1,4 @@
-import { request, streamRequest } from '@/utils/request';
+import { request, streamRequest, visitorToken } from '@/utils/request';
 import type {
   Album,
   Article,
@@ -455,23 +455,11 @@ export interface GuestAvatar {
 
 export interface GuestAvatarPayload {
   list: GuestAvatar[];
-  /** 服务端按访客 IP 绑定的头像，同一访客稳定不变 */
-  avatar: string;
-  /** 兼容旧字段，与 avatar 同值 */
-  random: string;
 }
 
-/** 公开读取头像库；avatar 为服务端按 IP 绑定的当前头像 */
+/** 公开读取头像库（登记弹窗与后台管理共用） */
 export function fetchGuestAvatarsRequest(): Promise<GuestAvatarPayload> {
   return request<GuestAvatarPayload>('/guest-avatars');
-}
-
-/** 访客主动换头像：服务端校验后写入当前 IP 的绑定 */
-export function selectGuestAvatarRequest(url: string): Promise<{ avatar: string }> {
-  return request<{ avatar: string }>('/guest-avatars/select', {
-    method: 'POST',
-    body: JSON.stringify({ url }),
-  });
 }
 
 export interface GuestAvatarUploadPayload {
@@ -560,12 +548,20 @@ export interface LinkPayload {
 
 /** 访客提交评论：公开接口，服务端按互动设置决定是否需要审核 */
 export function submitCommentRequest(payload: CommentPayload): Promise<SubmitResult> {
-  return request('/comment', { method: 'POST', body: JSON.stringify(payload) });
+  return request('/comment', {
+    method: 'POST',
+    headers: visitorHeaders(),
+    body: JSON.stringify(payload),
+  });
 }
 
 /** 访客提交留言 */
 export function submitWallRequest(payload: WallPayload): Promise<SubmitResult> {
-  return request('/wall', { method: 'POST', body: JSON.stringify(payload) });
+  return request('/wall', {
+    method: 'POST',
+    headers: visitorHeaders(),
+    body: JSON.stringify(payload),
+  });
 }
 
 /** 访客申请友链 */
@@ -626,4 +622,30 @@ export function aiWriteStreamRequest(
     },
     signal
   );
+}
+
+/** 访客身份：独立于后台登录，token 只用于访客接口 */
+export interface VisitorProfile {
+  token: string;
+  id: string;
+  nickname: string;
+  avatar: string;
+}
+
+function visitorHeaders(): HeadersInit {
+  const token = visitorToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/** 注册/更新访客身份（公开接口），头像须来自后台头像库 */
+export function registerVisitorRequest(nickname: string, avatar: string): Promise<VisitorProfile> {
+  return request<VisitorProfile>('/visitor/register', {
+    method: 'POST',
+    body: JSON.stringify({ nickname, avatar }),
+  });
+}
+
+/** 读取当前访客档案：token 优先、IP 兜底；token 失效时服务端会回签新 token */
+export function fetchVisitorRequest(): Promise<VisitorProfile> {
+  return request<VisitorProfile>('/visitor/me', { headers: visitorHeaders() });
 }

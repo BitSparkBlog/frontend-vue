@@ -8,15 +8,26 @@ import TheFooter from './components/layout/TheFooter.vue';
 import FloatingBlock from './components/layout/FloatingBlock.vue';
 import ThemeTransition from './components/layout/ThemeTransition.vue';
 import SearchModal from './components/layout/SearchModal.vue';
+import VisitorGate from './components/layout/VisitorGate.vue';
 import PerfHud from './components/layout/PerfHud.vue';
 import PageLoader from './components/common/PageLoader.vue';
 import { usePageLoader } from './composables/usePageLoader';
+import { useVisitor } from './composables/useVisitor';
 
 const router = useRouter();
 const route = useRoute();
 /** superadmin 是独立全屏后台，绕过前台 header/footer/悬浮件 */
 const standalone = computed(() => Boolean(route.meta.standalone));
 const { visible, progress, status, title, start, done } = usePageLoader();
+/** 前台访客身份：进入首页即判定有无 token，无则弹出登记弹窗（后台不触发） */
+const visitor = useVisitor();
+watch(
+  standalone,
+  (isStandalone) => {
+    if (!isStandalone) void visitor.ensure();
+  },
+  { immediate: true }
+);
 
 /* 站点标识由网站设置驱动：favicon / 标题 / SEO 描述与关键词实时同步 */
 watch(
@@ -106,6 +117,7 @@ onMounted(() => {
       <FloatingBlock />
       <SearchModal />
       <PerfHud />
+      <VisitorGate />
     </template>
     <ThemeTransition />
   </div>

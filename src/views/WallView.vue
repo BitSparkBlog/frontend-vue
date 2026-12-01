@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { wallList as seedWalls } from '@/data';
-import { useGuestAvatar } from '@/composables/useGuestAvatar';
+import { useVisitor } from '@/composables/useVisitor';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import { submitWallRequest } from '@/api/site';
 import { loadSection } from '@/stores/siteState';
@@ -41,8 +41,15 @@ const form = ref({ name: '', content: '' });
 const formError = ref('');
 const submitting = ref(false);
 const submitNotice = ref('');
-const { avatar: guestAvatar, canShuffle: canShuffleAvatar, shuffle: shuffleAvatar, take: takeAvatar } =
-  useGuestAvatar();
+const { profile: visitor, openGate } = useVisitor();
+/** 访客身份就绪后预填昵称；用户可在表单内临时改写 */
+watch(
+  visitor,
+  (value) => {
+    if (value && !form.value.name) form.value.name = value.nickname;
+  },
+  { immediate: true }
+);
 
 async function submit() {
   if (!form.value.name.trim() || !form.value.content.trim()) {
@@ -56,7 +63,7 @@ async function submit() {
     const result = await submitWallRequest({
       name: form.value.name.trim(),
       content: form.value.content.trim(),
-      avatar: takeAvatar() || undefined,
+      avatar: visitor.value?.avatar || undefined,
     });
     form.value = { name: '', content: '' };
     activeTab.value = '全部';
@@ -121,10 +128,10 @@ useSection('site/wall');
 
           <div class="composer__body">
             <div class="composer__main">
-              <div v-if="guestAvatar" class="composer__avatar">
-                <img :src="guestAvatar" alt="当前随机头像" />
+              <div v-if="visitor?.avatar" class="composer__avatar">
+                <img :src="visitor.avatar" alt="当前访客头像" />
                 <span>AVATAR</span>
-                <button v-if="canShuffleAvatar" type="button" @click="shuffleAvatar">[ 换一个 ]</button>
+                <button type="button" @click="openGate">[ 更换身份 ]</button>
               </div>
 
               <label class="composer__field">

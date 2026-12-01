@@ -4,6 +4,33 @@ interface ApiResponse<T> {
   data: T;
 }
 
+/** 访客 token：与后台 token 分离存储，避免访客身份污染后台鉴权 */
+const VISITOR_KEY = 'bitspark:visitor-auth';
+
+export function visitorToken(): string {
+  try {
+    return localStorage.getItem(VISITOR_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveVisitorToken(token: string): void {
+  try {
+    if (token) localStorage.setItem(VISITOR_KEY, token);
+  } catch {
+    /* 隐私模式下忽略持久化失败，仍允许本次会话使用 */
+  }
+}
+
+export function clearVisitorToken(): void {
+  try {
+    localStorage.removeItem(VISITOR_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 const BASE_URL = import.meta.env.VITE_API_BASE ?? '/api';
 
 function storedToken(): string {
