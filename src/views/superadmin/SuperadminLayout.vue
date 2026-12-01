@@ -10,13 +10,19 @@ import { useSection } from '@/composables/useSection';
 import { adminComments } from '@/data/admin';
 
 const { message: toastMessage, visible: toastVisible } = useAdminToast();
-const { logout } = useAdminAuth();
+const { logout, currentUser } = useAdminAuth();
 
 const route = useRoute();
 const router = useRouter();
 const config = useConfigStore();
 const drawerOpen = ref(false);
 const sideNav = ref<HTMLElement | null>(null);
+
+const accountName = computed(() => currentUser.value?.username || 'ADMIN');
+const accountRole = computed(() => {
+  const role = currentUser.value?.role || '';
+  return role ? role.toUpperCase() : 'USER';
+});
 
 function onLogout() {
   logout();
@@ -193,9 +199,9 @@ watch(drawerOpen, (open) => {
             <AppIcon :name="config.isDark ? 'ri-sun-line' : 'ri-moon-line'" :size="16" />
           </button>
           <div class="admin-topbar__user">
-            <span class="admin-topbar__avatar">S</span>
-            <span class="admin-topbar__name">Sam</span>
-            <span class="admin-topbar__role">[ ROOT ]</span>
+            <span class="admin-topbar__avatar">{{ accountName.slice(0, 1).toUpperCase() }}</span>
+            <span class="admin-topbar__name">{{ accountName }}</span>
+            <span class="admin-topbar__role">[ {{ accountRole }} ]</span>
           </div>
           <button class="admin-topbar__icon admin-topbar__logout" title="退出登录" @click="onLogout">
             <AppIcon name="ri-logout-box-r-line" :size="16" />

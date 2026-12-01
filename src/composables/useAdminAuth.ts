@@ -1,5 +1,5 @@
 import { readonly, ref } from 'vue';
-import { login as loginRequest } from '@/api/auth';
+import { login as loginRequest, type AdminUser } from '@/api/auth';
 
 const STORAGE_KEY = 'bitspark:admin-auth';
 
@@ -42,11 +42,38 @@ function read(): boolean {
 
 const loggedIn = ref<boolean>(read());
 
+function userFrom(raw: string): AdminUser | null {
+  try {
+    if (!raw || raw === '1') return null;
+    const parsed = JSON.parse(raw) as Partial<AdminUser>;
+    if (typeof parsed.username !== 'string' || typeof parsed.token !== 'string') return null;
+    return {
+      username: parsed.username,
+      nickname: typeof parsed.nickname === 'string' ? parsed.nickname : '',
+      role: typeof parsed.role === 'string' ? parsed.role : '',
+      token: parsed.token,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function storedUser(): AdminUser | null {
+  try {
+    return userFrom(localStorage.getItem(STORAGE_KEY) ?? '');
+  } catch {
+    return null;
+  }
+}
+
+const currentUser = ref<AdminUser | null>(storedUser());
+
 export function useAdminAuth() {
   async function login(username: string, password: string, captchaId: string, captcha: string): Promise<boolean> {
     try {
       const user = await loginRequest(username.trim(), password, captchaId, captcha);
       loggedIn.value = true;
+      currentUser.value = user;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
       } catch {
@@ -60,6 +87,7 @@ export function useAdminAuth() {
 
   function logout() {
     loggedIn.value = false;
+    currentUser.value = null;
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -67,5 +95,5 @@ export function useAdminAuth() {
     }
   }
 
-  return { loggedIn: readonly(loggedIn), login, logout };
+  return { loggedIn: readonly(loggedIn), currentUser: readonly(currentUser), login, logout };
 }
