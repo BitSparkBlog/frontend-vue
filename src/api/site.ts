@@ -455,12 +455,23 @@ export interface GuestAvatar {
 
 export interface GuestAvatarPayload {
   list: GuestAvatar[];
+  /** 服务端按访客 IP 绑定的头像，同一访客稳定不变 */
+  avatar: string;
+  /** 兼容旧字段，与 avatar 同值 */
   random: string;
 }
 
-/** 公开读取头像库；random 为服务端当场抽取的一张头像 */
+/** 公开读取头像库；avatar 为服务端按 IP 绑定的当前头像 */
 export function fetchGuestAvatarsRequest(): Promise<GuestAvatarPayload> {
   return request<GuestAvatarPayload>('/guest-avatars');
+}
+
+/** 访客主动换头像：服务端校验后写入当前 IP 的绑定 */
+export function selectGuestAvatarRequest(url: string): Promise<{ avatar: string }> {
+  return request<{ avatar: string }>('/guest-avatars/select', {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  });
 }
 
 export interface GuestAvatarUploadPayload {
