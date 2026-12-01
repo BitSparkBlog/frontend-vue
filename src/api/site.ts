@@ -469,10 +469,10 @@ export interface GuestAvatarUploadPayload {
   errors: string[];
 }
 
-/** 后台批量上传：字段名为 files，单次最多 50 张 */
+/** 后台批量上传：字段名必须为 files[]，否则 PHP 只保留最后一个同名字段 */
 export function uploadGuestAvatarsRequest(files: File[]): Promise<GuestAvatarUploadPayload> {
   const body = new FormData();
-  for (const file of files) body.append('files', file);
+  for (const file of files) body.append('files[]', file);
   return request<GuestAvatarUploadPayload>('/admin/guest-avatars/upload', { method: 'POST', body });
 }
 
