@@ -31,6 +31,8 @@ const target = computed<AdminArticle | null>(() =>
   editingId.value ? adminArticles.find((a) => a.id === editingId.value) ?? null : null
 );
 const categoryOptions = computed(() => adminCategories.filter((c) => c.status === 'active').map((c) => c.name));
+/** 移动端窄屏默认收起预览，桌面端保持双栏 */
+const previewDefault = !(typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
 
 const form = reactive({
   title: '',
@@ -318,6 +320,7 @@ async function save() {
             language="zh-CN"
             height="560px"
             preview-theme="github"
+            :preview="previewDefault"
             :toolbars="toolbars"
             :on-upload-img="onArticleUploadImg"
             class="article-editor__md"
