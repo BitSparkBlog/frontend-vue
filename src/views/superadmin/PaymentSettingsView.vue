@@ -93,11 +93,12 @@ async function save() {
     <div class="payment-grid">
       <!-- 微信支付 -->
       <AdminPanel title="微信支付" en="WECHAT_PAY_V3" :count="siteData.admin.paymentSettings?.wechat?.configured ? 1 : 0">
-        <div class="pay-field">
-          <label class="pay-label">启用微信支付</label>
-          <label class="pay-switch">
+        <div class="pay-field pay-field--switch">
+          <span class="pay-label">启用微信支付</span>
+          <label class="pay-toggle">
             <input v-model="form.wechat.enabled" type="checkbox" />
-            <span>{{ form.wechat.enabled ? '已启用' : '未启用' }}</span>
+            <span class="pay-toggle__track" aria-hidden="true"><span class="pay-toggle__thumb"></span></span>
+            <span class="pay-toggle__state">{{ form.wechat.enabled ? '已启用 / ON' : '未启用 / OFF' }}</span>
           </label>
         </div>
         <p class="pay-status">
@@ -148,11 +149,12 @@ async function save() {
 
       <!-- 支付宝 -->
       <AdminPanel title="支付宝" en="ALIPAY_WEB" :count="siteData.admin.paymentSettings?.alipay?.configured ? 1 : 0">
-        <div class="pay-field">
-          <label class="pay-label">启用支付宝</label>
-          <label class="pay-switch">
+        <div class="pay-field pay-field--switch">
+          <span class="pay-label">启用支付宝</span>
+          <label class="pay-toggle">
             <input v-model="form.alipay.enabled" type="checkbox" />
-            <span>{{ form.alipay.enabled ? '已启用' : '未启用' }}</span>
+            <span class="pay-toggle__track" aria-hidden="true"><span class="pay-toggle__thumb"></span></span>
+            <span class="pay-toggle__state">{{ form.alipay.enabled ? '已启用 / ON' : '未启用 / OFF' }}</span>
           </label>
         </div>
         <p class="pay-status">
@@ -237,7 +239,79 @@ async function save() {
   }
 }
 
-.pay-switch,
+.pay-field--switch {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hud-line-2);
+}
+
+.pay-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+
+  // 原生 checkbox 仅保留可访问性与键盘焦点，视觉完全交给轨道
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  &__track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 42px;
+    height: 22px;
+    border: 1px solid var(--hud-line-2);
+    background: var(--hud-panel-2);
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  &__thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: var(--hud-sub);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+
+  &__state {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--hud-sub);
+    min-width: 78px;
+  }
+
+  input:checked + &__track {
+    border-color: var(--hud-red);
+    background: var(--hud-red);
+
+    .pay-toggle__thumb {
+      transform: translateX(20px);
+      background: var(--hud-bg);
+    }
+  }
+
+  input:focus-visible + &__track {
+    outline: 1px solid var(--hud-red);
+    outline-offset: 2px;
+  }
+}
+
 .pay-clear {
   display: inline-flex;
   align-items: center;
