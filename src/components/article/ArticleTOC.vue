@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .toc-host {
-  --toc-width: 180px;
+  --toc-width: 220px;
   --toc-gap: 24px;
 
   display: flex;
