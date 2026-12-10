@@ -59,6 +59,8 @@ const form = reactive({
 const initialized = ref(false);
 const resourceUploading = ref(false);
 const resourceInput = ref<HTMLInputElement | null>(null);
+/** 付费但缺文件：保存时配置会被整条丢弃，提前警示 */
+const paidWithoutFile = computed(() => form.resourceMode === 'paid' && !form.resource?.key);
 
 function resetForm() {
   Object.assign(form, {
@@ -243,9 +245,13 @@ async function save() {
     show('请先创建并启用分类');
     return;
   }
-  // 付费资源必须有有效金额，且金额上限 100 万元（与后端一致）
+  // 付费资源必须配套上传文件：后端要求 resource.key 合法，无文件时整条配置会被丢弃
   let amountCent = 0;
-  if (form.resourceMode === 'paid' && form.resource) {
+  if (form.resourceMode === 'paid') {
+    if (!form.resource?.key) {
+      show('付费资源请先上传文件，再填写金额并保存');
+      return;
+    }
     const yuan = Number(form.resourcePrice);
     if (!Number.isFinite(yuan) || yuan <= 0 || yuan > 1000000) {
       show('请填写有效的付费金额（0.01 - 1000000 元）');
@@ -407,6 +413,9 @@ async function save() {
             <span class="article-resource__size">{{ formatSize(form.resource.size) }}</span>
             <button type="button" class="article-resource__remove" @click="form.resource = null">[ 移除 ]</button>
           </div>
+          <p v-if="paidWithoutFile" class="article-resource__warn" role="alert">
+            [!] 付费资源必须先上传文件：仅填金额而不上传，付费配置不会被保存
+          </p>
           <span class="admin-field__hint">最多 50MB；付费资源需设置金额，购买并支付成功后访客方可下载</span>
         </div>
         <div class="admin-field admin-form-grid--full article-editor">
@@ -523,6 +532,17 @@ async function save() {
 
   &__file {
     display: none;
+  }
+
+  &__warn {
+    margin: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--hud-red);
+    background: var(--hud-panel-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--hud-red);
   }
 
   &__price-label {
