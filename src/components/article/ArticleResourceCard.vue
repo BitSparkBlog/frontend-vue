@@ -196,7 +196,7 @@ onBeforeUnmount(stopPoll);
       <a v-if="!isPaid" class="article-resource-card__download" :href="resource.url" download>
         <AppIcon name="download" :size="15" /> 下载
       </a>
-      <button v-else type="button" class="article-resource-card__download" @click="paid ? undefined : download()">
+      <button v-else type="button" class="article-resource-card__download" @click="download()">
         <AppIcon name="download" :size="15" /> {{ paid ? '立即下载' : '购买 / 下载' }}
       </button>
     </div>
