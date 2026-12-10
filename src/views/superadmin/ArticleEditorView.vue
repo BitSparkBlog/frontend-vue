@@ -53,6 +53,8 @@ const form = reactive({
   top: false,
   resourceMode: 'free' as ResourceMode,
   resource: null as ArticleResource | null,
+  /** 付费资源金额（元），保存时换算为分 */
+  resourcePrice: '',
 });
 const initialized = ref(false);
 const resourceUploading = ref(false);
@@ -70,7 +72,13 @@ function resetForm() {
     top: false,
     resourceMode: 'free' as ResourceMode,
     resource: null,
+    resourcePrice: '',
   });
+}
+
+/** 分转元：编辑回填时展示，整数分精确到两位小数 */
+function centToYuan(cent: number): string {
+  return cent > 0 ? (cent / 100).toFixed(2) : '';
 }
 
 /* section 是异步返回的：等数据到位再回填一次，之后不再覆盖用户输入 */
@@ -93,6 +101,7 @@ watch(
         top: article.top,
         resourceMode: article.resource?.mode ?? 'free',
         resource: article.resource ?? null,
+        resourcePrice: centToYuan(article.resource?.amountCent ?? 0),
       });
       initialized.value = true;
     }
@@ -139,7 +148,7 @@ async function onResourceChange(event: Event) {
   resourceUploading.value = true;
   try {
     const result = await uploadArticleResourceRequest(file);
-    form.resource = { ...result, mode: form.resourceMode };
+    form.resource = { ...result, mode: form.resourceMode, amountCent: 0 };
     show('资源已上传，保存文章后生效');
   } catch (error) {
     show(error instanceof Error ? error.message : '资源上传失败');
@@ -234,12 +243,22 @@ async function save() {
     show('请先创建并启用分类');
     return;
   }
+  // 付费资源必须有有效金额，且金额上限 100 万元（与后端一致）
+  let amountCent = 0;
+  if (form.resourceMode === 'paid' && form.resource) {
+    const yuan = Number(form.resourcePrice);
+    if (!Number.isFinite(yuan) || yuan <= 0 || yuan > 1000000) {
+      show('请填写有效的付费金额（0.01 - 1000000 元）');
+      return;
+    }
+    amountCent = Math.round(yuan * 100);
+  }
   const payload = {
     title: form.title.trim(),
     content: form.content,
     seoDescription: form.seoDescription.trim(),
     keywords: form.keywords.trim(),
-    resource: form.resource ? { ...form.resource, mode: form.resourceMode } : null,
+    resource: form.resource ? { ...form.resource, mode: form.resourceMode, amountCent } : null,
     category: form.category,
     tags: form.tags.split(/[、,，]/).map((t) => t.trim()).filter(Boolean),
     status: form.status,
@@ -369,12 +388,26 @@ async function save() {
               {{ resourceUploading ? '上传中…' : '[ 上传资源 ]' }}
             </button>
           </div>
+          <div v-if="form.resourceMode === 'paid'" class="article-resource__price">
+            <label class="article-resource__price-label" for="resource-price">PRICE / 付费金额（元）</label>
+            <input
+              id="resource-price"
+              v-model="form.resourcePrice"
+              type="number"
+              min="0.01"
+              max="1000000"
+              step="0.01"
+              inputmode="decimal"
+              class="admin-input article-resource__price-input"
+              placeholder="0.00"
+            />
+          </div>
           <div v-if="form.resource" class="article-resource__item">
             <span class="article-resource__name">{{ form.resource.name }}</span>
             <span class="article-resource__size">{{ formatSize(form.resource.size) }}</span>
             <button type="button" class="article-resource__remove" @click="form.resource = null">[ 移除 ]</button>
           </div>
-          <span class="admin-field__hint">最多 50MB；付费仅作标记展示，暂不拦截下载</span>
+          <span class="admin-field__hint">最多 50MB；付费资源需设置金额，购买并支付成功后访客方可下载</span>
         </div>
         <div class="admin-field admin-form-grid--full article-editor">
           <span class="admin-field__label">CONTENT / 正文（Markdown）</span>
@@ -476,6 +509,25 @@ async function save() {
 
   &__file {
     display: none;
+  }
+
+  &__price {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__price-label {
+    flex: none;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+
+  &__price-input {
+    width: 140px;
+    flex: none;
   }
 
   &__item {

@@ -26,13 +26,40 @@ export interface ArticleConfig {
   [key: string]: unknown;
 }
 
-/** 文章附加资源：mode=free/paid，付费仅标记展示，暂不拦截下载 */
+/** 文章附加资源：mode=free/paid；paid 需金额与已购订单才可下载 */
 export interface ArticleResource {
   mode: 'free' | 'paid';
   key: string;
   name: string;
   size: number;
+  /** 付费金额，单位：分 */
+  amountCent: number;
   url: string;
+}
+
+/** 支付渠道 */
+export type PaymentChannel = 'wechat' | 'alipay';
+
+/** 创建支付订单返回：微信返回二维码链接，支付宝返回可提交的自动表单 */
+export interface PaymentOrderResult {
+  orderNo: string;
+  status: 'pending' | 'paid';
+  paid?: boolean;
+  message?: string;
+  channel?: PaymentChannel;
+  payType?: 'qrcode' | 'form';
+  codeUrl?: string;
+  formHtml?: string;
+  amountCent?: number;
+}
+
+/** 订单状态查询结果 */
+export interface PaymentOrderStatus {
+  orderNo: string;
+  status: 'pending' | 'paid' | 'closed';
+  paid: boolean;
+  amountCent: number;
+  channel: PaymentChannel;
 }
 
 export interface Article {

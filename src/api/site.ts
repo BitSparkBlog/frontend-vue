@@ -20,6 +20,9 @@ import type {
   Wall,
   Web,
   WebConfig,
+  PaymentOrderResult,
+  PaymentOrderStatus,
+  PaymentChannel,
 } from '@/types';
 import type {
   AdminActivity,
@@ -29,6 +32,7 @@ import type {
   AdminComment,
   AdminLink,
   AdminMessage,
+  AdminPaymentOrder,
   AdminSettingGroup,
   AdminTag,
   AdminVisitor,
@@ -57,12 +61,15 @@ export interface AdminBootstrap {
   adminAlbums: AdminAlbum[];
   adminLinks: AdminLink[];
   adminVisitors: AdminVisitor[];
+  adminPaymentOrders: AdminPaymentOrder[];
   adminActivities: AdminActivity[];
   adminSettings: AdminSettingGroup[];
   /** AI 编写配置（脱敏）：密钥只返回是否已配置，不返回明文 */
   adminAiSettings: AiSettings;
   /** 高德配置（脱敏）：密钥只返回是否已配置，不返回明文 */
   amapSettings: AmapSettings;
+  /** 支付配置（脱敏）：密钥只返回是否已配置，不返回明文 */
+  paymentSettings: PaymentSettingsView;
 }
 
 /** 访客地图坐标：城市级聚合，仅坐标与人数，不含个人隐私 */
@@ -188,7 +195,7 @@ export type SiteSection =
 /** 后台 section：与 superadmin 各管理页面一一对应 */
 export type AdminSection =
   | 'dashboard' | 'articles' | 'categories' | 'tags' | 'comments' | 'messages'
-  | 'albums' | 'links' | 'visitors' | 'settings' | 'baidu' | 'slides' | 'resume' | 'profile'
+  | 'albums' | 'links' | 'visitors' | 'payments' | 'settings' | 'baidu' | 'slides' | 'resume' | 'profile'
   | 'records' | 'wall' | 'fishpond' | 'echoes' | 'footprints' | 'milestones'
   | 'equipments' | 'sponsors';
 
@@ -710,3 +717,81 @@ export function registerVisitorRequest(username: string, password: string, avata
 export function fetchVisitorRequest(): Promise<VisitorProfile> {
   return request<VisitorProfile>('/visitor/me', { headers: visitorHeaders() });
 }
+
+/* ---------------- 付费资源订单 ---------------- */
+
+/** 创建支付订单：微信返回二维码链接，支付宝返回自动提交表单 */
+export function createPaymentOrderRequest(
+  articleId: string,
+  channel: PaymentChannel,
+  device: 'pc' | 'h5' = 'pc'
+): Promise<PaymentOrderResult> {
+  return request<PaymentOrderResult>('/payment/order', {
+    method: 'POST',
+    headers: visitorHeaders(),
+    body: JSON.stringify({ articleId, channel, device }),
+  });
+}
+
+/** 查询订单状态：前端轮询确认支付结果 */
+export function queryPaymentOrderRequest(orderNo: string): Promise<PaymentOrderStatus> {
+  return request<PaymentOrderStatus>(`/payment/order/${encodeURIComponent(orderNo)}`, {
+    headers: visitorHeaders(),
+  });
+}
+
+/** 支付配置视图：只含非敏感字段与是否已配置 */
+export interface PaymentSettingsView {
+  wechat: {
+    enabled: boolean;
+    configured: boolean;
+    mchid: string;
+    appid: string;
+    serialNo: string;
+    publicKeyId: string;
+    notifyUrl: string;
+    updatedAt: string;
+  };
+  alipay: {
+    enabled: boolean;
+    configured: boolean;
+    appId: string;
+    notifyUrl: string;
+    returnUrl: string;
+    updatedAt: string;
+  };
+}
+
+export interface PaymentSettingsPayload {
+  wechat: {
+    enabled: boolean;
+    mchid: string;
+    appid: string;
+    serialNo: string;
+    publicKeyId: string;
+    publicKey: string;
+    notifyUrl: string;
+    privateKey: string;
+    clearPrivateKey?: boolean;
+    apiV3Key: string;
+    clearApiV3Key?: boolean;
+  };
+  alipay: {
+    enabled: boolean;
+    appId: string;
+    publicKey: string;
+    notifyUrl: string;
+    returnUrl: string;
+    privateKey: string;
+    clearPrivateKey?: boolean;
+  };
+}
+
+export function savePaymentSettingsRequest(payload: PaymentSettingsPayload): Promise<{ paymentSettings: PaymentSettingsView }> {
+  return request('/config/payment', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export type { AdminPaymentOrder } from '@/data/admin';

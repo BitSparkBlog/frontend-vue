@@ -221,6 +221,18 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '访客列表' },
       },
       {
+        path: 'payment-orders',
+        name: 'superadmin-payment-orders',
+        component: () => import('@/views/superadmin/PaymentOrdersView.vue'),
+        meta: { title: '支付订单' },
+      },
+      {
+        path: 'payment-settings',
+        name: 'superadmin-payment-settings',
+        component: () => import('@/views/superadmin/PaymentSettingsView.vue'),
+        meta: { title: '支付配置' },
+      },
+      {
         path: 'albums',
         name: 'superadmin-albums',
         component: () => import('@/views/superadmin/AlbumsView.vue'),

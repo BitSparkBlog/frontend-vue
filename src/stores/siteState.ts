@@ -75,10 +75,12 @@ function emptyData(): SiteBootstrap {
       adminAlbums: [],
       adminLinks: [],
       adminVisitors: [],
+      adminPaymentOrders: [],
       adminActivities: [],
       adminSettings: [],
       adminAiSettings: {} as SiteBootstrap['admin']['adminAiSettings'],
       amapSettings: {} as SiteBootstrap['admin']['amapSettings'],
+      paymentSettings: {} as SiteBootstrap['admin']['paymentSettings'],
     },
   };
 }

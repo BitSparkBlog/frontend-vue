@@ -192,7 +192,7 @@ useSection('site/article');
 
             <MD :content="article.content" />
 
-            <ArticleResourceCard v-if="article.resource" :resource="article.resource" />
+            <ArticleResourceCard v-if="article.resource" :resource="article.resource" :article-id="article.id" />
 
             <ArticleActionBar
               :article-id="article.id"

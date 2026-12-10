@@ -9,6 +9,8 @@ export interface ArticleResource {
   key: string;
   name: string;
   size: number;
+  /** 付费金额，单位：分 */
+  amountCent: number;
   url: string;
 }
 
@@ -50,6 +52,23 @@ export interface AdminTag {
   slug: string;
   count: number;
   heat: number;
+}
+
+/** 后台支付订单 */
+export interface AdminPaymentOrder {
+  id: string;
+  orderNo: string;
+  articleId: string;
+  articleTitle: string;
+  resourceKey: string;
+  visitorId: string;
+  visitor: string;
+  amountCent: number;
+  channel: 'wechat' | 'alipay';
+  status: 'pending' | 'paid' | 'closed';
+  tradeNo: string;
+  paidTime: string;
+  createTime: string;
 }
 
 export interface AdminComment {
@@ -140,4 +159,5 @@ export const adminAlbums = siteData.admin.adminAlbums as AdminAlbum[];
 export const adminLinks = siteData.admin.adminLinks as AdminLink[];
 export const adminActivities = siteData.admin.adminActivities as AdminActivity[];
 export const adminVisitors = siteData.admin.adminVisitors as AdminVisitor[];
+export const adminPaymentOrders = siteData.admin.adminPaymentOrders as AdminPaymentOrder[];
 export const adminSettings = siteData.admin.adminSettings as AdminSettingGroup[];
