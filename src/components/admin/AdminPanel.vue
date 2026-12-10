@@ -86,6 +86,7 @@ withDefaults(
   &__body {
     position: relative;
     z-index: 1;
+    padding: 10px;
   }
 }
 
