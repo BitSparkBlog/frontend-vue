@@ -381,26 +381,26 @@ async function save() {
             />
             <button
               type="button"
-              class="admin-btn admin-btn--sm"
+              class="admin-btn article-resource__upload"
               :disabled="resourceUploading"
               @click="resourceInput?.click()"
             >
               {{ resourceUploading ? '上传中…' : '[ 上传资源 ]' }}
             </button>
-          </div>
-          <div v-if="form.resourceMode === 'paid'" class="article-resource__price">
-            <label class="article-resource__price-label" for="resource-price">PRICE / 付费金额（元）</label>
-            <input
-              id="resource-price"
-              v-model="form.resourcePrice"
-              type="number"
-              min="0.01"
-              max="1000000"
-              step="0.01"
-              inputmode="decimal"
-              class="admin-input article-resource__price-input"
-              placeholder="0.00"
-            />
+            <template v-if="form.resourceMode === 'paid'">
+              <label class="article-resource__price-label" for="resource-price">PRICE / 付费金额（元）</label>
+              <input
+                id="resource-price"
+                v-model="form.resourcePrice"
+                type="number"
+                min="0.01"
+                max="1000000"
+                step="0.01"
+                inputmode="decimal"
+                class="admin-input article-resource__price-input"
+                placeholder="0.00"
+              />
+            </template>
           </div>
           <div v-if="form.resource" class="article-resource__item">
             <span class="article-resource__name">{{ form.resource.name }}</span>
@@ -498,23 +498,31 @@ async function save() {
 
   &__bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }
 
+  // 一行内所有控件等高对齐（admin-select / admin-input 默认 34px）
+  &__mode,
+  &__price-input {
+    min-height: 34px;
+    flex: none;
+  }
+
   &__mode {
     width: 120px;
+  }
+
+  // 双类选择器提高特异性，覆盖全局 .admin-btn 的 min-height: 30px
+  &__upload.admin-btn {
+    min-height: 34px;
     flex: none;
+    padding: 0 12px;
   }
 
   &__file {
     display: none;
-  }
-
-  &__price {
-    display: flex;
-    align-items: center;
-    gap: 10px;
   }
 
   &__price-label {
@@ -527,7 +535,6 @@ async function save() {
 
   &__price-input {
     width: 140px;
-    flex: none;
   }
 
   &__item {
