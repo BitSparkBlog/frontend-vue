@@ -101,6 +101,7 @@ onBeforeUnmount(() => window.clearTimeout(bumpTimer));
   }
 
   &.is-liked {
+    border-color: transparent;
     background-color: rgb(230 57 70 / 18%);
   }
 
