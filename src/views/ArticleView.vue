@@ -190,9 +190,9 @@ useSection('site/article');
             <ArticleTOC :headings="headings">
             <ArticleSummary :abstract="article.abstract" />
 
-            <MD :content="article.content" />
-
             <ArticleResourceCard v-if="article.resource" :resource="article.resource" :article-id="article.id" />
+
+            <MD :content="article.content" />
 
             <ArticleActionBar
               :article-id="article.id"
