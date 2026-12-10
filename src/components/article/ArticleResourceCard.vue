@@ -181,13 +181,16 @@ onBeforeUnmount(stopPoll);
     <div class="article-resource-card__head">
       <span class="article-resource-card__eyebrow">// ATTACHED_RESOURCE</span>
       <span class="article-resource-card__tag" :class="{ 'is-paid': isPaid }">
-        {{ isPaid ? `付费 ¥${priceText}` : '免费资源' }}
+        {{ isPaid ? '付费资源' : '免费资源' }}
       </span>
     </div>
     <div class="article-resource-card__body">
       <AppIcon name="attachment" :size="22" class="article-resource-card__icon" />
       <div class="article-resource-card__meta">
-        <span class="article-resource-card__name" :title="resource.name">{{ resource.name }}</span>
+        <div class="article-resource-card__nameline">
+          <span class="article-resource-card__name" :title="resource.name">{{ resource.name }}</span>
+          <span v-if="isPaid" class="article-resource-card__price">¥ {{ priceText }}</span>
+        </div>
         <span class="article-resource-card__size">{{ size }}</span>
       </div>
       <a v-if="!isPaid" class="article-resource-card__download" :href="resource.url" download>
@@ -304,11 +307,27 @@ onBeforeUnmount(stopPoll);
     gap: 4px;
   }
 
+  &__nameline {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    gap: 8px;
+  }
+
   &__name {
+    min-width: 0;
     overflow: hidden;
     font-size: 13px;
     color: var(--hud-text);
     text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__price {
+    flex: none;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px;
+    color: var(--hud-red);
     white-space: nowrap;
   }
 
