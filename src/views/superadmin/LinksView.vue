@@ -160,7 +160,12 @@ useSection('admin/links');
         </template>
         <template #cell-actions="{ row }">
           <div class="row-actions">
-            <button class="admin-btn admin-btn--sm admin-btn--icon" title="通过" @click="audit(row as AdminLink, 'approved')">
+            <button
+              v-if="(row as AdminLink).status !== 'approved'"
+              class="admin-btn admin-btn--sm admin-btn--icon"
+              title="通过"
+              @click="audit(row as AdminLink, 'approved')"
+            >
               <AppIcon name="ri-check-line" :size="13" />
             </button>
             <button class="admin-btn admin-btn--sm admin-btn--icon" title="编辑" @click="openEdit(row as AdminLink)">

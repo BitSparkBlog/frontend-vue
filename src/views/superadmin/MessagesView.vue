@@ -120,7 +120,12 @@ useSection('admin/messages');
         </template>
         <template #cell-actions="{ row }">
           <div class="row-actions">
-            <button class="admin-btn admin-btn--sm admin-btn--icon" title="通过" @click="audit(row as AdminMessage, 'approved')">
+            <button
+              v-if="(row as AdminMessage).status !== 'approved'"
+              class="admin-btn admin-btn--sm admin-btn--icon"
+              title="通过"
+              @click="audit(row as AdminMessage, 'approved')"
+            >
               <AppIcon name="ri-check-line" :size="13" />
             </button>
             <button class="admin-btn admin-btn--sm admin-btn--icon" title="垃圾" @click="audit(row as AdminMessage, 'spam')">
