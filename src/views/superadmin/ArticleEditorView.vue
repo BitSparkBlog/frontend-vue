@@ -147,6 +147,11 @@ async function onResourceChange(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
+  if (file.size > 60 * 1024 * 1024) {
+    show('资源文件不能超过 60MB');
+    input.value = '';
+    return;
+  }
   resourceUploading.value = true;
   try {
     const result = await uploadArticleResourceRequest(file);
@@ -416,7 +421,7 @@ async function save() {
           <p v-if="paidWithoutFile" class="article-resource__warn" role="alert">
             [!] 付费资源必须先上传文件：仅填金额而不上传，付费配置不会被保存
           </p>
-          <span class="admin-field__hint">最多 50MB；付费资源需设置金额，购买并支付成功后访客方可下载</span>
+          <span class="admin-field__hint">最多 60MB；付费资源需设置金额，购买并支付成功后访客方可下载</span>
         </div>
         <div class="admin-field admin-form-grid--full article-editor">
           <span class="admin-field__label">CONTENT / 正文（Markdown）</span>
