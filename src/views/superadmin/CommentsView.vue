@@ -139,7 +139,12 @@ useSection('admin/comments');
         </template>
         <template #cell-actions="{ row }">
           <div class="row-actions">
-            <button class="admin-btn admin-btn--sm admin-btn--icon" title="通过" @click.stop="audit(row as AdminComment, 'approved')">
+            <button
+              v-if="(row as AdminComment).status !== 'approved'"
+              class="admin-btn admin-btn--sm admin-btn--icon"
+              title="通过"
+              @click.stop="audit(row as AdminComment, 'approved')"
+            >
               <AppIcon name="ri-check-line" :size="13" />
             </button>
             <button class="admin-btn admin-btn--sm admin-btn--icon" title="垃圾" @click.stop="audit(row as AdminComment, 'spam')">
@@ -167,7 +172,7 @@ useSection('admin/comments');
         <div class="detail-actions">
           <button class="admin-btn" @click="audit(detail, 'pending')">转回待审</button>
           <button class="admin-btn" @click="audit(detail, 'spam')">标记垃圾</button>
-          <button class="admin-btn admin-btn--primary" @click="audit(detail, 'approved')">[ 通过 ]</button>
+          <button v-if="detail.status !== 'approved'" class="admin-btn admin-btn--primary" @click="audit(detail, 'approved')">[ 通过 ]</button>
         </div>
       </template>
       <template #footer>
