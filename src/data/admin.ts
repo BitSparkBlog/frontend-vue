@@ -87,6 +87,19 @@ export interface AdminActivity {
   time: string;
 }
 
+export interface AdminVisitor {
+  id: string;
+  username: string;
+  nickname: string;
+  avatar: string;
+  /** 截断后的 IP 哈希，仅用于同 IP 访客识别 */
+  ipHash: string;
+  longitude: number | null;
+  latitude: number | null;
+  createTime: string;
+  updateTime: string;
+}
+
 export interface AdminSettingGroup {
   key: string;
   label: string;
@@ -116,4 +129,5 @@ export const adminMessages = siteData.admin.adminMessages as AdminMessage[];
 export const adminAlbums = siteData.admin.adminAlbums as AdminAlbum[];
 export const adminLinks = siteData.admin.adminLinks as AdminLink[];
 export const adminActivities = siteData.admin.adminActivities as AdminActivity[];
+export const adminVisitors = siteData.admin.adminVisitors as AdminVisitor[];
 export const adminSettings = siteData.admin.adminSettings as AdminSettingGroup[];

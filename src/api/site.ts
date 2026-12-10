@@ -31,6 +31,7 @@ import type {
   AdminMessage,
   AdminSettingGroup,
   AdminTag,
+  AdminVisitor,
   PublishStatus,
 } from '@/data/admin';
 
@@ -55,6 +56,7 @@ export interface AdminBootstrap {
   adminMessages: AdminMessage[];
   adminAlbums: AdminAlbum[];
   adminLinks: AdminLink[];
+  adminVisitors: AdminVisitor[];
   adminActivities: AdminActivity[];
   adminSettings: AdminSettingGroup[];
   /** AI 编写配置（脱敏）：密钥只返回是否已配置，不返回明文 */
@@ -186,7 +188,7 @@ export type SiteSection =
 /** 后台 section：与 superadmin 各管理页面一一对应 */
 export type AdminSection =
   | 'dashboard' | 'articles' | 'categories' | 'tags' | 'comments' | 'messages'
-  | 'albums' | 'links' | 'settings' | 'baidu' | 'slides' | 'resume' | 'profile'
+  | 'albums' | 'links' | 'visitors' | 'settings' | 'baidu' | 'slides' | 'resume' | 'profile'
   | 'records' | 'wall' | 'fishpond' | 'echoes' | 'footprints' | 'milestones'
   | 'equipments' | 'sponsors';
 

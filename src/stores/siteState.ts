@@ -74,6 +74,7 @@ function emptyData(): SiteBootstrap {
       adminMessages: [],
       adminAlbums: [],
       adminLinks: [],
+      adminVisitors: [],
       adminActivities: [],
       adminSettings: [],
       adminAiSettings: {} as SiteBootstrap['admin']['adminAiSettings'],

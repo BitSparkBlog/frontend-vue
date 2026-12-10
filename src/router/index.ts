@@ -215,6 +215,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '留言管理' },
       },
       {
+        path: 'visitors',
+        name: 'superadmin-visitors',
+        component: () => import('@/views/superadmin/VisitorsView.vue'),
+        meta: { title: '访客列表' },
+      },
+      {
         path: 'albums',
         name: 'superadmin-albums',
         component: () => import('@/views/superadmin/AlbumsView.vue'),

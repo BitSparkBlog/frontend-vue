@@ -67,6 +67,7 @@ const navGroups: NavGroup[] = [
     items: [
       { path: `${PREFIX}/comments`, label: '评论管理', en: 'COMMENTS', icon: 'ri-chat-3-line' },
       { path: `${PREFIX}/messages`, label: '留言管理', en: 'MESSAGES', icon: 'ri-message-3-line' },
+      { path: `${PREFIX}/visitors`, label: '访客列表', en: 'VISITORS', icon: 'ri-group-line' },
       { path: `${PREFIX}/wall`, label: '留言墙', en: 'WALL', icon: 'ri-sticky-note-line' },
       { path: `${PREFIX}/echoes`, label: '回声管理', en: 'ECHOES', icon: 'ri-radio-line' },
       { path: `${PREFIX}/fishpond`, label: '鱼塘管理', en: 'FISHPOND', icon: 'ri-compass-3-line' },
