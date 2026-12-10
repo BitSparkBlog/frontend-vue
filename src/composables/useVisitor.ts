@@ -8,7 +8,7 @@ import { clearAuth, isVisitorAuth, readAuth, visitorToken, writeAuth } from '@/u
 
 /**
  * 前台访客身份（模块级单例）：与后台共用 bitspark:auth 统一身份槽。
- * 进入首页调用 ensure()：管理员身份直接跳过，无访客身份才弹登记弹窗。
+ * 进入前台调用 load() 静默恢复；无身份时不主动弹窗，由评论/留言提交时按需触发。
  */
 const profile = ref<VisitorProfile | null>(null);
 const ready = ref(false);
@@ -57,18 +57,12 @@ async function load(): Promise<boolean> {
   }
 }
 
-/** 首页调用：管理员跳过登记；已有有效访客身份直接恢复，否则弹出登记弹窗 */
-async function ensure() {
-  const ok = await load();
-  if (!ok) gateOpen.value = true;
-}
-
-/** 登记访客身份：昵称 + 头像库内头像；会覆盖统一槽内的旧身份 */
-async function register(nickname: string, avatar: string): Promise<boolean> {
+/** 账号密码登记访客身份：未注册自动注册，已注册校验密码；会覆盖统一槽内的旧身份 */
+async function register(username: string, password: string, avatar: string): Promise<boolean> {
   loading.value = true;
   error.value = '';
   try {
-    apply(await registerVisitorRequest(nickname.trim(), avatar));
+    apply(await registerVisitorRequest(username.trim(), password, avatar));
     gateOpen.value = false;
     return true;
   } catch (err) {
@@ -84,8 +78,7 @@ function openGate() {
 }
 
 function closeGate() {
-  // 未登记身份不允许关闭：否则访客无法提交互动
-  if (profile.value) gateOpen.value = false;
+  gateOpen.value = false;
 }
 
 export function useVisitor() {
@@ -95,7 +88,6 @@ export function useVisitor() {
     gateOpen: computed(() => gateOpen.value),
     loading: computed(() => loading.value),
     error: computed(() => error.value),
-    ensure,
     load,
     register,
     openGate,

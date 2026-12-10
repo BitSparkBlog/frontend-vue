@@ -35,7 +35,7 @@ const submitNotice = ref('');
 const captcha = ref('');
 const captchaId = ref('');
 const captchaImage = ref('');
-const { profile: visitor, openGate, ensure } = useVisitor();
+const { profile: visitor, openGate, load } = useVisitor();
 const { currentUser } = useAdminAuth();
 
 interface PosterIdentity {
@@ -69,7 +69,7 @@ async function refreshCaptcha() {
 }
 
 onMounted(() => {
-  if (!identity.value) void ensure();
+  void load();
   void refreshCaptcha();
 });
 

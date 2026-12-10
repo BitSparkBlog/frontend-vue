@@ -19,12 +19,12 @@ const route = useRoute();
 /** superadmin 是独立全屏后台，绕过前台 header/footer/悬浮件 */
 const standalone = computed(() => Boolean(route.meta.standalone));
 const { visible, progress, status, title, start, done } = usePageLoader();
-/** 前台访客身份：进入首页即判定有无 token，无则弹出登记弹窗（后台不触发） */
+/** 前台访客身份：进入前台仅静默恢复已有身份，弹窗留给评论/留言提交时按需触发 */
 const visitor = useVisitor();
 watch(
   standalone,
   (isStandalone) => {
-    if (!isStandalone) void visitor.ensure();
+    if (!isStandalone) void visitor.load();
   },
   { immediate: true }
 );

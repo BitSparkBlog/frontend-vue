@@ -47,7 +47,7 @@ const submitNotice = ref('');
 const captcha = ref('');
 const captchaId = ref('');
 const captchaImage = ref('');
-const { profile: visitor, openGate, ensure } = useVisitor();
+const { profile: visitor, openGate, load } = useVisitor();
 const { currentUser } = useAdminAuth();
 
 /** 图片验证码：复用后台登录同一套接口，一次性使用 */
@@ -81,9 +81,9 @@ const identity = computed<PosterIdentity | null>(() => {
   return null;
 });
 
-/** 进入页面主动恢复身份：已有身份跳过，无身份才弹登记弹窗 */
+/** 进入页面仅静默恢复身份，不主动弹登记弹窗 */
 onMounted(() => {
-  if (!identity.value) void ensure();
+  void load();
   void refreshCaptcha();
 });
 

@@ -666,6 +666,7 @@ export function aiWriteStreamRequest(
 export interface VisitorProfile {
   token: string;
   id: string;
+  username?: string;
   nickname: string;
   avatar: string;
 }
@@ -675,11 +676,11 @@ function visitorHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-/** 注册/更新访客身份（公开接口），头像须来自后台头像库 */
-export function registerVisitorRequest(nickname: string, avatar: string): Promise<VisitorProfile> {
+/** 账号密码登记访客身份（公开接口）：未注册自动注册，已注册校验密码 */
+export function registerVisitorRequest(username: string, password: string, avatar: string): Promise<VisitorProfile> {
   return request<VisitorProfile>('/visitor/register', {
     method: 'POST',
-    body: JSON.stringify({ nickname, avatar }),
+    body: JSON.stringify({ username, password, avatar }),
   });
 }
 

@@ -3,12 +3,14 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { fetchGuestAvatarsRequest } from '@/api/site';
 import { useVisitor } from '@/composables/useVisitor';
 import EmptyState from '@/components/common/EmptyState.vue';
+import AppIcon from '@/components/common/AppIcon.vue';
 
-const { gateOpen, loading, error, register } = useVisitor();
+const { gateOpen, loading, error, register, closeGate } = useVisitor();
 
 const avatars = ref<string[]>([]);
 const selected = ref('');
-const nickname = ref('');
+const username = ref('');
+const password = ref('');
 const localError = ref('');
 const fetching = ref(false);
 
@@ -29,19 +31,30 @@ watch(gateOpen, (open) => {
   document.body.style.overflow = open ? 'hidden' : '';
 });
 
-const canSubmit = computed(() => nickname.value.trim() !== '' && selected.value !== '');
+const canSubmit = computed(
+  () =>
+    /^[A-Za-z0-9]{1,32}$/.test(username.value.trim()) &&
+    password.value.length >= 6 &&
+    password.value.length <= 64 &&
+    selected.value !== '',
+);
 
 async function submit() {
+  const account = username.value.trim();
   if (selected.value === '') {
     localError.value = '请先选择一个头像';
     return;
   }
-  if (nickname.value.trim() === '') {
-    localError.value = '请填写昵称';
+  if (!/^[A-Za-z0-9]+$/.test(account) || account.length > 32) {
+    localError.value = '账号仅支持英文和数字，且不超过 32 位';
+    return;
+  }
+  if (password.value.length < 6 || password.value.length > 64) {
+    localError.value = '密码长度需为 6-64 位';
     return;
   }
   localError.value = '';
-  await register(nickname.value, selected.value);
+  await register(account, password.value, selected.value);
 }
 </script>
 
@@ -60,10 +73,13 @@ async function submit() {
             <span class="visitor-gate__square" aria-hidden="true" />
             <h2 class="visitor-gate__title">访客身份登记</h2>
             <span class="visitor-gate__en">// VISITOR_IDENTITY</span>
+            <button type="button" class="visitor-gate__close" aria-label="关闭" @click="closeGate">
+              <AppIcon name="ri-close-line" :size="14" />
+            </button>
           </header>
 
           <p class="visitor-gate__desc">
-            选择一个头像并填写昵称，用于你在评论、留言中的身份展示。同一浏览器将自动记住你的身份。
+            选择一个头像并填写账号密码（未注册用户将自动注册），用于你在评论、留言中的身份展示。欢迎来到河南地下城。
           </p>
 
           <div class="visitor-gate__section">
@@ -93,12 +109,27 @@ async function submit() {
           </div>
 
           <label class="visitor-gate__section visitor-gate__field">
-            <span class="visitor-gate__label">NICKNAME / 昵称 *</span>
+            <span class="visitor-gate__label">ACCOUNT / 账号 *</span>
             <input
-              v-model="nickname"
+              v-model="username"
               class="visitor-gate__input"
               maxlength="32"
-              placeholder="你的昵称"
+              placeholder="英文或数字"
+              autocomplete="username"
+              @input="localError = ''"
+              @keyup.enter="submit"
+            />
+          </label>
+
+          <label class="visitor-gate__section visitor-gate__field">
+            <span class="visitor-gate__label">PASSWORD / 密码 *</span>
+            <input
+              v-model="password"
+              class="visitor-gate__input"
+              type="password"
+              maxlength="64"
+              placeholder="至少 6 位"
+              autocomplete="current-password"
               @input="localError = ''"
               @keyup.enter="submit"
             />
@@ -175,6 +206,27 @@ async function submit() {
     font-size: 10px;
     letter-spacing: 0.14em;
     color: var(--hud-sub);
+  }
+
+  &__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin-left: auto;
+    padding: 0;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--hud-sub);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--hud-line-2);
+      color: var(--hud-white);
+      outline: none;
+    }
   }
 
   &__desc {
