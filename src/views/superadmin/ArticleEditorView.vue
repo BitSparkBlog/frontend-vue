@@ -11,13 +11,21 @@ import {
   aiWriteStreamRequest,
   createArticleRequest,
   updateArticleRequest,
+  uploadArticleResourceRequest,
   uploadImageRequest,
   type AiWriteMode,
 } from '@/api/site';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
-import { adminArticles, adminCategories, type AdminArticle, type PublishStatus } from '@/data/admin';
+import {
+  adminArticles,
+  adminCategories,
+  type AdminArticle,
+  type ArticleResource,
+  type PublishStatus,
+  type ResourceMode,
+} from '@/data/admin';
 
 const route = useRoute();
 const router = useRouter();
@@ -43,8 +51,12 @@ const form = reactive({
   tags: '',
   status: 'published' as PublishStatus,
   top: false,
+  resourceMode: 'free' as ResourceMode,
+  resource: null as ArticleResource | null,
 });
 const initialized = ref(false);
+const resourceUploading = ref(false);
+const resourceInput = ref<HTMLInputElement | null>(null);
 
 function resetForm() {
   Object.assign(form, {
@@ -56,6 +68,8 @@ function resetForm() {
     tags: '',
     status: 'published' as PublishStatus,
     top: false,
+    resourceMode: 'free' as ResourceMode,
+    resource: null,
   });
 }
 
@@ -77,6 +91,8 @@ watch(
         tags: article.tags.join('、'),
         status: article.status,
         top: article.top,
+        resourceMode: article.resource?.mode ?? 'free',
+        resource: article.resource ?? null,
       });
       initialized.value = true;
     }
@@ -113,6 +129,30 @@ async function onArticleUploadImg(
   } catch (error) {
     show(error instanceof Error ? error.message : '图片上传失败');
   }
+}
+
+/** 资源先上传拿到 key，真正归属由文章保存时的 config 决定 */
+async function onResourceChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  resourceUploading.value = true;
+  try {
+    const result = await uploadArticleResourceRequest(file);
+    form.resource = { ...result, mode: form.resourceMode };
+    show('资源已上传，保存文章后生效');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '资源上传失败');
+  } finally {
+    resourceUploading.value = false;
+    input.value = '';
+  }
+}
+
+function formatSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
 function openAi() {
@@ -199,6 +239,7 @@ async function save() {
     content: form.content,
     seoDescription: form.seoDescription.trim(),
     keywords: form.keywords.trim(),
+    resource: form.resource ? { ...form.resource, mode: form.resourceMode } : null,
     category: form.category,
     tags: form.tags.split(/[、,，]/).map((t) => t.trim()).filter(Boolean),
     status: form.status,
@@ -305,6 +346,36 @@ async function save() {
           />
           <span class="admin-field__hint">逗号分隔；留空时沿用站点关键词</span>
         </label>
+        <div class="admin-field admin-form-grid--full article-resource">
+          <span class="admin-field__label">RESOURCE / 附加资源</span>
+          <div class="article-resource__bar">
+            <select v-model="form.resourceMode" class="admin-select article-resource__mode">
+              <option value="free">免费</option>
+              <option value="paid">付费</option>
+            </select>
+            <input
+              ref="resourceInput"
+              type="file"
+              class="article-resource__file"
+              accept=".zip,.rar,.7z,.tar,.gz,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.json,.csv,.epub,.mobi,.apk,.ipa,.dmg"
+              @change="onResourceChange"
+            />
+            <button
+              type="button"
+              class="admin-btn admin-btn--sm"
+              :disabled="resourceUploading"
+              @click="resourceInput?.click()"
+            >
+              {{ resourceUploading ? '上传中…' : '[ 上传资源 ]' }}
+            </button>
+          </div>
+          <div v-if="form.resource" class="article-resource__item">
+            <span class="article-resource__name">{{ form.resource.name }}</span>
+            <span class="article-resource__size">{{ formatSize(form.resource.size) }}</span>
+            <button type="button" class="article-resource__remove" @click="form.resource = null">[ 移除 ]</button>
+          </div>
+          <span class="admin-field__hint">最多 50MB；付费仅作标记展示，暂不拦截下载</span>
+        </div>
         <div class="admin-field admin-form-grid--full article-editor">
           <span class="admin-field__label">CONTENT / 正文（Markdown）</span>
           <div v-if="aiStreaming" class="ai-stream" role="status" aria-live="polite">
@@ -387,6 +458,59 @@ async function save() {
   gap: 8px;
   padding: 14px 18px;
   border-top: 1px solid var(--hud-line-2);
+}
+
+.article-resource {
+  gap: 8px;
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__mode {
+    width: 120px;
+    flex: none;
+  }
+
+  &__file {
+    display: none;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--hud-line-2);
+    background: var(--hud-panel-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+  }
+
+  &__name {
+    overflow: hidden;
+    color: var(--hud-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__size {
+    flex: none;
+    color: var(--hud-sub);
+  }
+
+  &__remove {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--hud-red);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
 }
 
 .editor-state {

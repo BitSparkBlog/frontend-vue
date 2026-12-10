@@ -368,6 +368,12 @@ export interface ArticleWritePayload {
   content: string;
   seoDescription: string;
   keywords: string;
+  resource?: {
+    mode: 'free' | 'paid';
+    key: string;
+    name: string;
+    size: number;
+  } | null;
   category: string;
   tags: string[];
   status: PublishStatus;
@@ -530,6 +536,20 @@ export function uploadImageRequest(type: string, file: File): Promise<UploadResu
   const body = new FormData();
   body.append('file', file);
   return request<UploadResult>(`/upload/${type}`, { method: 'POST', body });
+}
+
+/** 文章资源上传：返回 key / 原始文件名 / 大小 / 下载路径 */
+export interface ArticleResourceUploadResult {
+  key: string;
+  name: string;
+  size: number;
+  url: string;
+}
+
+export function uploadArticleResourceRequest(file: File): Promise<ArticleResourceUploadResult> {
+  const body = new FormData();
+  body.append('file', file);
+  return request<ArticleResourceUploadResult>('/article/resource', { method: 'POST', body });
 }
 
 export function saveBrandRequest(payload: BrandConfig): Promise<BrandConfig> {

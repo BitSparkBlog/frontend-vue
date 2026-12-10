@@ -26,6 +26,15 @@ export interface ArticleConfig {
   [key: string]: unknown;
 }
 
+/** 文章附加资源：mode=free/paid，付费仅标记展示，暂不拦截下载 */
+export interface ArticleResource {
+  mode: 'free' | 'paid';
+  key: string;
+  name: string;
+  size: number;
+  url: string;
+}
+
 export interface Article {
   id: string;
   title: string;
@@ -33,6 +42,7 @@ export interface Article {
   /** 页面级 SEO；description 留空时前台回退到 abstract */
   seoDescription?: string;
   keywords?: string;
+  resource?: ArticleResource | null;
   content?: string;
   cover?: string;
   createTime: string;

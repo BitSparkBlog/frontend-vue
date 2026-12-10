@@ -22,6 +22,7 @@ import ArticleCopyright from '@/components/article/ArticleCopyright.vue';
 import ArticleUpAndDown from '@/components/article/ArticleUpAndDown.vue';
 import ArticleRandom from '@/components/article/ArticleRandom.vue';
 import ArticleComment from '@/components/article/ArticleComment.vue';
+import ArticleResourceCard from '@/components/article/ArticleResourceCard.vue';
 import ArticleTOC from '@/components/article/ArticleTOC.vue';
 import ReadingProgress from '@/components/article/ReadingProgress.vue';
 import LikeButton from '@/components/article/LikeButton.vue';
@@ -190,6 +191,8 @@ useSection('site/article');
             <ArticleSummary :abstract="article.abstract" />
 
             <MD :content="article.content" />
+
+            <ArticleResourceCard v-if="article.resource" :resource="article.resource" />
 
             <ArticleActionBar
               :article-id="article.id"

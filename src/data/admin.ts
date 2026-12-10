@@ -2,6 +2,15 @@ import { siteData } from '@/stores/siteState';
 
 export type PublishStatus = 'published' | 'draft' | 'review' | 'no_home';
 export type AuditStatus = 'approved' | 'pending' | 'spam';
+export type ResourceMode = 'free' | 'paid';
+
+export interface ArticleResource {
+  mode: ResourceMode;
+  key: string;
+  name: string;
+  size: number;
+  url: string;
+}
 
 export interface AdminArticle {
   id: string;
@@ -10,6 +19,7 @@ export interface AdminArticle {
   /** 页面级 SEO 描述；留空时前台回退到文章摘要 */
   seoDescription?: string;
   keywords?: string;
+  resource?: ArticleResource | null;
   category: string;
   tags: string[];
   author: string;
