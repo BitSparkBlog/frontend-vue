@@ -620,6 +620,17 @@ export function setArticleLikeRequest(
   });
 }
 
+/** 上报文章阅读数，服务端按 visitorId 去重 */
+export function recordArticleViewRequest(
+  articleId: string,
+  visitorId: string,
+): Promise<{ articleId: string; readCount: number }> {
+  return request(`/article/${encodeURIComponent(articleId)}/view`, {
+    method: 'POST',
+    body: JSON.stringify({ visitorId }),
+  });
+}
+
 export type AiWriteMode = 'outline' | 'article' | 'continue' | 'polish';
 
 export interface AiStreamPayload {

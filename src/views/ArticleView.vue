@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router';
 import { useConfigStore } from '@/stores/config';
 import { siteData } from '@/stores/siteState';
 import { getArticleById, getAdjacentArticle } from '@/data';
-import { getArticleLikeStateRequest, setArticleLikeRequest } from '@/api/site';
+import { getArticleLikeStateRequest, setArticleLikeRequest, recordArticleViewRequest } from '@/api/site';
 import { getVisitorId } from '@/utils';
 import heroDark from '@/assets/image/hero_black.jpg';
 import heroLight from '@/assets/image/hero_white.jpg';
@@ -43,9 +43,10 @@ const heroImage = computed(() => {
   return configured || (config.isDark ? heroDark : heroLight);
 });
 
-/* 点赞 / 分享计数：Hero 与底部操作栏共享同一份数据 */
+/* 点赞 / 分享 / 阅读计数：Hero 与底部操作栏共享同一份数据 */
 const likeCount = ref(article.value?.likeCount ?? 0);
 const shareCount = ref(article.value?.shareCount ?? 0);
+const readCount = ref(article.value?.readCount ?? 0);
 const visitorId = getVisitorId();
 const liked = ref(false);
 const likePending = ref(false);
@@ -57,13 +58,28 @@ function syncArticleLikeCount(count: number) {
   if (source) source.likeCount = count;
 }
 
-/* 文章 ID 变化时读取服务端点赞状态；查询失败时保留 section 已有计数 */
+/** 同步阅读数到单一数据源，避免 section 合并时把计数覆盖回旧值 */
+function syncArticleReadCount(count: number) {
+  const source = siteData.articleList.find((item) => String(item.id) === articleId.value);
+  if (source) source.readCount = count;
+}
+
+/* 文章 ID 变化时上报阅读数并读取点赞状态；两者互不阻塞，失败时保留 section 已有计数 */
 watch(
   articleId,
   async (id) => {
     liked.value = false;
     likeError.value = '';
     if (!id || !visitorId) return;
+    // 阅读数：服务端按 visitorId 去重，首次访问才递增
+    void recordArticleViewRequest(id, visitorId)
+      .then((state) => {
+        readCount.value = state.readCount;
+        syncArticleReadCount(state.readCount);
+      })
+      .catch(() => {
+        // 阅读体验优先：上报失败不阻断正文
+      });
     try {
       const state = await getArticleLikeStateRequest(id, visitorId);
       liked.value = state.liked;
@@ -80,6 +96,7 @@ watch(
 watch(article, (value) => {
   likeCount.value = value?.likeCount ?? 0;
   shareCount.value = value?.shareCount ?? 0;
+  readCount.value = value?.readCount ?? 0;
 });
 
 async function onLike() {
@@ -137,7 +154,7 @@ useSection('site/article');
 
             <span class="hero-meta__item">
               <AppIcon name="fire" class="hero-meta__icon" />
-              <span>{{ article.readCount }}</span>
+              <span>{{ readCount }}</span>
             </span>
 
             <span class="hero-meta__item">
@@ -180,7 +197,7 @@ useSection('site/article');
               :description="article.abstract"
               :cover="article.cover"
               :create-time="article.createTime"
-              :view="article.readCount"
+              :view="readCount"
               :like-count="likeCount"
               :liked="liked"
               :like-disabled="likePending"

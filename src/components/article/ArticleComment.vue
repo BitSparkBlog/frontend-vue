@@ -14,7 +14,10 @@ import EmptyState from '../common/EmptyState.vue';
 
 const props = defineProps<{ articleId: string }>();
 
-const allComments = computed(() => seedComments);
+/* 只展示当前文章的评论，避免每篇文章都显示同一批全站评论 */
+const allComments = computed(() =>
+  seedComments.filter((item) => String(item.articleId ?? '') === props.articleId),
+);
 
 const PAGE_SIZE = 8;
 const page = ref(1);
