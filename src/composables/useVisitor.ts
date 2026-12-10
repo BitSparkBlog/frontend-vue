@@ -18,12 +18,16 @@ const error = ref('');
 
 function apply(profileData: VisitorProfile) {
   profile.value = profileData;
+  // 接口偶尔不带 token（例如旧版 /visitor/me 表示 token 仍有效），此时保留本地已有访客 token
+  const existing = readAuth();
+  const token = profileData.token || (existing && isVisitorAuth(existing) ? existing.token : '');
+  if (!token) return;
   // 访客身份结构化写入统一槽，role 明确标记，避免与管理员混淆
   writeAuth({
     role: 'visitor',
     nickname: profileData.nickname,
     avatar: profileData.avatar,
-    token: profileData.token,
+    token,
     id: profileData.id,
   });
 }
