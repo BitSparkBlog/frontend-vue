@@ -149,7 +149,7 @@ useSection('site/article');
 
           <div class="hero-meta">
             <span v-if="article.cateList?.[0]" class="hero-meta__cate">
-              {{ article.cateList[0].name }}
+              <span class="hero-meta__cate-text">{{ article.cateList[0].name }}</span>
             </span>
 
             <span class="hero-meta__item">
@@ -316,11 +316,34 @@ useSection('site/article');
 }
 
 .hero-meta__cate {
+  position: relative;
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
   padding: 3px 8px;
   border: 1px solid var(--hud-on-media-red);
-  color: var(--hud-on-media);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--hud-on-media-red);
+  white-space: nowrap;
+
+  /* 左上角标：HUD 设备面板语言，与硬边同色 */
+  &::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    width: 4px;
+    height: 4px;
+    background: var(--hud-on-media-red);
+  }
+}
+
+.hero-meta__cate-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hero-meta__item {
