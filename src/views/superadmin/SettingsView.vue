@@ -4,6 +4,7 @@ import { reactive, ref, watch } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import IconPicker from '@/components/common/IconPicker.vue';
+import CoordinatePicker from '@/components/common/CoordinatePicker.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
 import { adminSettings } from '@/data/admin';
@@ -750,33 +751,15 @@ useSection('admin/settings');
             <input v-model="profile.location" class="admin-input" />
           </label>
 
-          <p class="settings-subhead admin-form-grid--full">// HOME · 家的坐标（足迹地图起点）</p>
-          <label class="admin-field">
-            <span class="admin-field__label">LONGITUDE / 经度</span>
-            <input
-              v-model.number="profile.homeLongitude"
-              type="number"
-              min="-180"
-              max="180"
-              step="0.0001"
-              class="admin-input"
-              placeholder="如：112.53"
+          <div class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">HOME / 家的坐标（足迹地图起点）</span>
+            <CoordinatePicker
+              v-model:longitude="profile.homeLongitude"
+              v-model:latitude="profile.homeLatitude"
+              placeholder="点击拾取家的坐标，或手动输入 经度,纬度"
             />
-            <span class="admin-field__hint">范围 -180 ~ 180</span>
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">LATITUDE / 纬度</span>
-            <input
-              v-model.number="profile.homeLatitude"
-              type="number"
-              min="-90"
-              max="90"
-              step="0.0001"
-              class="admin-input"
-              placeholder="如：32.99"
-            />
-            <span class="admin-field__hint">范围 -90 ~ 90；留空则地图不显示 HOME 标记</span>
-          </label>
+            <span class="admin-field__hint">留空则足迹地图不显示 HOME 标记；点击拾取可在地图上点选并自动解析地址</span>
+          </div>
 
           <label class="admin-field">
             <span class="admin-field__label">EMAIL / 邮箱</span>

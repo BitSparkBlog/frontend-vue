@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { siteData } from '@/stores/siteState';
@@ -10,7 +10,11 @@ import { siteData } from '@/stores/siteState';
  * - Key 优先取后台「系统设置 → 高德地图」的 JSAPI Key，源码内不内置任何可用密钥
  * - 未配置 Key 时仍可手动输入经纬度，地图区给出配置提示
  *
- * 输出格式：地址（可选） + 英文括号包裹的 `经度,纬度`，例如：
+ * 两种用法：
+ * - 单字段（闪念 LOCATION）：v-model 写入 `地址 (经度,纬度)` 文本
+ * - 分离字段（家的坐标 / 足迹）：传 longitude/latitude 数值，分别 emit update:longitude / update:latitude
+ *
+ * 单字段输出格式：地址（可选） + 英文括号包裹的 `经度,纬度`，例如：
  *   广东省深圳市南山区 (114.057900,22.543100)
  *   114.057900,22.543100
  */
@@ -18,10 +22,26 @@ const props = withDefaults(
   defineProps<{
     modelValue?: string;
     placeholder?: string;
+    /** 分离字段模式：传入任一值时启用（可为 null/空串，表示尚未设置） */
+    longitude?: number | string | null;
+    latitude?: number | string | null;
   }>(),
   { modelValue: '', placeholder: '点击拾取坐标或直接输入 经度,纬度' }
 );
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>();
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void;
+  (e: 'update:longitude', value: number | null): void;
+  (e: 'update:latitude', value: number | null): void;
+}>();
+
+/** 是否使用分离经纬度字段（设置页家的坐标 / 足迹记录） */
+const splitMode = computed(() => props.longitude !== undefined || props.latitude !== undefined);
+
+function normalizeCoord(value: number | string | null | undefined): number | null {
+  if (value === undefined || value === null || value === '') return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
 
 /* -------------------- 高德 JSAPI 最小类型 -------------------- */
 type LngLatTuple = [number, number];
@@ -94,7 +114,31 @@ function formatValue(lng: number, lat: number, address = ''): string {
 
 function commit(lng: number, lat: number, address = '') {
   pickedText.value = formatValue(lng, lat, address);
+  if (splitMode.value) {
+    emit('update:longitude', lng);
+    emit('update:latitude', lat);
+    return;
+  }
   emit('update:modelValue', pickedText.value);
+}
+
+/** 分离字段模式下的只读展示值；单字段模式沿用 modelValue */
+const displayValue = computed(() => {
+  if (!splitMode.value) return props.modelValue ?? '';
+  const lng = normalizeCoord(props.longitude);
+  const lat = normalizeCoord(props.latitude);
+  if (lng === null || lat === null) return '';
+  return formatValue(lng, lat);
+});
+
+/** 弹窗打开时的初始坐标：分离字段优先，否则从文本解析 */
+function initialCoordinate(): LngLatTuple | null {
+  if (splitMode.value) {
+    const lng = normalizeCoord(props.longitude);
+    const lat = normalizeCoord(props.latitude);
+    return lng !== null && lat !== null ? [lng, lat] : null;
+  }
+  return parseCoordinate(pickedText.value);
 }
 
 /** Key 来源：后台系统设置优先，环境变量兜底；安全密钥同理 */
@@ -183,8 +227,8 @@ function locateManual() {
 async function openMap() {
   mapOpen.value = true;
   loadError.value = '';
-  pickedText.value = props.modelValue ?? '';
-  const parsed = parseCoordinate(pickedText.value);
+  pickedText.value = displayValue.value;
+  const parsed = initialCoordinate();
   lngInput.value = parsed ? String(parsed[0]) : String(CHINA_CENTER[0]);
   latInput.value = parsed ? String(parsed[1]) : String(CHINA_CENTER[1]);
   await nextTick();
@@ -234,7 +278,7 @@ onBeforeUnmount(() => {
   <div class="coord-picker">
     <div class="coord-picker__bar">
       <input
-        :value="modelValue"
+        :value="displayValue"
         class="admin-input coord-picker__input"
         :placeholder="placeholder"
         readonly

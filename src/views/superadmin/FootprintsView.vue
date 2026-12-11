@@ -18,8 +18,13 @@ const columns = [
 const fields = [
   { key: 'title', label: 'TITLE / 标题', placeholder: '足迹标题' },
   { key: 'address', label: 'ADDRESS / 地点', placeholder: '如 云南 大理' },
-  { key: 'longitude', label: 'LNG / 经度', kind: 'number' as const },
-  { key: 'latitude', label: 'LAT / 纬度', kind: 'number' as const },
+  {
+    key: 'longitude',
+    label: 'LOCATION / 坐标',
+    kind: 'coordinate' as const,
+    latKey: 'latitude',
+    placeholder: '点击拾取足迹坐标，或手动输入 经度,纬度',
+  },
   { key: 'createTime', label: 'DATE / 日期', placeholder: 'YYYY-MM-DD' },
   { key: 'description', label: 'DESC / 描述', kind: 'textarea' as const, placeholder: '旅途记录…' },
 ];

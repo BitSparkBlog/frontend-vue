@@ -24,6 +24,8 @@ interface CrudField {
   full?: boolean;
   /** kind=upload 时的后端上传类型（需在白名单内） */
   uploadType?: string;
+  /** kind=coordinate 且经纬度分列存储时，纬度字段名（key 作为经度字段） */
+  latKey?: string;
 }
 
 const props = withDefaults(
@@ -169,6 +171,7 @@ function openCreate() {
   editingId.value = null;
   for (const f of props.fields) {
     form[f.key] = f.kind === 'select' ? (f.options?.[0]?.value ?? '') : '';
+    if (f.latKey) form[f.latKey] = '';
   }
   dialogOpen.value = true;
 }
@@ -176,6 +179,7 @@ function openEdit(row: Record<string, unknown>) {
   editingId.value = row.id ?? null;
   for (const f of props.fields) {
     form[f.key] = f.kind === 'images' ? JSON.stringify(Array.isArray(row[f.key]) ? row[f.key] : []) : String(row[f.key] ?? '');
+    if (f.latKey) form[f.latKey] = String(row[f.latKey] ?? '');
   }
   dialogOpen.value = true;
 }
@@ -195,10 +199,17 @@ function save() {
     return;
   }
   const payload: Record<string, unknown> = {};
+  const consumed = new Set<string>();
   for (const f of props.fields) {
+    if (consumed.has(f.key)) continue;
     const raw = String(form[f.key] ?? '').trim();
     if (f.kind === 'images') payload[f.key] = parseImages(raw);
-    else payload[f.key] = f.kind === 'number' ? Number(raw) || 0 : raw;
+    else if (f.kind === 'coordinate' && f.latKey) {
+      // 经纬度分离：key 为经度字段，latKey 为纬度字段，拾取组件分别写入两处
+      payload[f.key] = Number(raw) || 0;
+      payload[f.latKey] = Number(form[f.latKey] ?? '') || 0;
+      consumed.add(f.latKey);
+    } else payload[f.key] = f.kind === 'number' ? Number(raw) || 0 : raw;
   }
   if (editingId.value !== null) {
     const target = rows.value.find((r) => r.id === editingId.value);
@@ -377,9 +388,13 @@ function remove(row: Record<string, unknown>) {
           </div>
           <CoordinatePicker
             v-else-if="f.kind === 'coordinate'"
-            :model-value="form[f.key] ?? ''"
+            :model-value="f.latKey ? '' : (form[f.key] ?? '')"
+            :longitude="f.latKey ? (form[f.key] ?? '') : undefined"
+            :latitude="f.latKey ? (form[f.latKey] ?? '') : undefined"
             :placeholder="f.placeholder ?? ''"
             @update:model-value="form[f.key] = $event"
+            @update:longitude="form[f.key] = String($event ?? '')"
+            @update:latitude="f.latKey && (form[f.latKey] = String($event ?? ''))"
           />
           <input
             v-else
