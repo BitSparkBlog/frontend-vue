@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
           <span>纬度 LAT</span>
           <input v-model="latInput" class="admin-input" type="number" step="0.000001" min="-90" max="90" />
         </label>
-        <button type="button" class="admin-btn admin-btn--sm" @click="locateManual">定位</button>
+        <button type="button" class="admin-btn admin-btn--sm coord-picker__locate" @click="locateManual">定位</button>
       </div>
 
       <div class="coord-picker__map-wrap">
@@ -319,6 +319,16 @@ onBeforeUnmount(() => {
     font-family: 'SFMono-Regular', Consolas, monospace;
     font-size: 10px;
     color: var(--hud-sub);
+  }
+
+  /* 输入框有 8px 上下 padding，实际高于按钮的 min-height:30px，统一锁成同一高度 */
+  &__manual {
+    .admin-input,
+    .coord-picker__locate {
+      box-sizing: border-box;
+      height: 36px;
+      min-height: 36px;
+    }
   }
 
   &__map-wrap {
