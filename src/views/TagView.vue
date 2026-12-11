@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { useSections } from '@/composables/useSection';
-import { computed, ref, watch } from 'vue';
+import { useSection } from '@/composables/useSection';
+import { usePagedArticles } from '@/composables/usePagedArticles';
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { tagList, getArticlesByTag } from '@/data';
+import { tagList } from '@/data';
 import { siteData } from '@/stores/siteState';
 import { useConfigStore } from '@/stores/config';
 import Slide from '@/components/home/Slide.vue';
@@ -27,31 +28,27 @@ const heroImage = computed(() => {
   return configured || (config.isDark ? heroDark : heroLight);
 });
 
-/** 文章分页：每页条数由后台「显示设置」统一控制 */
+/* 文章分页：标签筛选与页码都交给服务端，每页条数由后台「显示设置」统一控制 */
 const PAGE_SIZE = computed(() => Math.max(1, config.listPageSize || 8));
-const page = ref(1);
-const articles = computed(() => getArticlesByTag(tagId.value));
-const pagedArticles = computed(() => {
-  const start = (page.value - 1) * PAGE_SIZE.value;
-  return articles.value.slice(start, start + PAGE_SIZE.value);
-});
-watch(tagId, () => (page.value = 1));
+const {
+  articles: pagedArticles,
+  total,
+  page,
+  go: goPage,
+} = usePagedArticles(() => ({ tagId: tagId.value }), () => PAGE_SIZE.value);
 
-/** 相邻标签：按真实文章数排序，提供横向跳转入口 */
+/** 相邻标签：文章数来自标签统计，不再为排序拉取全量文章 */
 const siblingTags = computed(() =>
   tagList
     .filter((item) => item.id !== tagId.value)
-    .map((item) => ({
-      ...item,
-      count: getArticlesByTag(item.id).length || item.articleCount || 0,
-    }))
+    .map((item) => ({ ...item, count: item.articleCount ?? 0 }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 8)
 );
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-useSections(['site/tagList', 'site/articleList']);
+useSection('site/tagList');
 </script>
 
 <template>
@@ -66,7 +63,7 @@ useSections(['site/tagList', 'site/articleList']);
           {{ tag?.name ?? '未知标签' }}
           <span class="tag-hero__bracket" aria-hidden="true">]</span>
         </h1>
-        <p class="tag-hero__count">{{ articles.length }} ARTICLES LOADED</p>
+        <p class="tag-hero__count">{{ total }} ARTICLES LOADED</p>
       </div>
     </Slide>
 
@@ -112,9 +109,9 @@ useSections(['site/tagList', 'site/articleList']);
               </div>
               <Pagination
                 :current="page"
-                :total="articles.length"
+                :total="total"
                 :page-size="PAGE_SIZE"
-                @change="(p) => (page = p)"
+                @change="goPage"
               />
             </template>
             <EmptyState

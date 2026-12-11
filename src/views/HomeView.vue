@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSections } from '@/composables/useSection';
+import { usePagedArticles } from '@/composables/usePagedArticles';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import * as echarts from 'echarts/core';
@@ -9,7 +10,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import chinaJson from '@/assets/json/china.json';
 import { useConfigStore } from '@/stores/config';
 import { siteData } from '@/stores/siteState';
-import { getHomeArticles, typedWords, statis, tagList, wallList, friendList } from '@/data';
+import { typedWords, statis, tagList, wallList, friendList } from '@/data';
 import Slide from '@/components/home/Slide.vue';
 import Swiper from '@/components/home/Swiper.vue';
 import TheContainer from '@/components/layout/TheContainer.vue';
@@ -46,9 +47,6 @@ const PAGE_SIZE = computed(() => {
   return Math.max(1, size || 5);
 });
 
-const page = ref(1);
-watch(PAGE_SIZE, () => (page.value = 1));
-
 let mediaQuery: MediaQueryList | undefined;
 const syncMobile = (event: MediaQueryListEvent | MediaQueryList) => {
   isMobile.value = event.matches;
@@ -60,15 +58,13 @@ onMounted(() => {
 });
 onUnmounted(() => mediaQuery?.removeEventListener('change', syncMobile));
 
-/* 异步 section 到位前 articleList 为空，必须用 computed 跟随，不能一次性快照 */
-const allArticles = computed(() => getHomeArticles());
-const total = computed(() => allArticles.value.length);
-
-const pagedArticles = computed(() => {
-  const size = PAGE_SIZE.value;
-  const start = (page.value - 1) * size;
-  return allArticles.value.slice(start, start + size);
-});
+/* 文章列表由服务端分页返回；筛选与页码变化都会重新请求 */
+const {
+  articles: pagedArticles,
+  total,
+  page,
+  go: goPage,
+} = usePagedArticles(() => ({ home: true }), () => PAGE_SIZE.value);
 
 /** 站点读数：6 项异量纲指标，横向柱状图 + 对数轴压缩数量级差异 */
 const readouts = computed(() => [
@@ -437,7 +433,6 @@ const hostOf = (url: string) => url.replace(/^https?:\/\//, '').split('/')[0];
 const pad = (n: number) => String(n).padStart(2, '0');
 
 useSections([
-  'site/articleList',
   'site/tagList',
   'site/wall',
   'site/friend',
@@ -497,7 +492,7 @@ useSections([
               />
             </div>
 
-            <Pagination :current="page" :total="total" :page-size="PAGE_SIZE" @change="(p) => (page = p)" />
+            <Pagination :current="page" :total="total" :page-size="PAGE_SIZE" @change="goPage" />
           </template>
 
           <EmptyState v-else text="还没有文章哦" hint="发布第一篇文章后展示" />

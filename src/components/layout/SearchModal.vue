@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
+import type { Article } from '@/types';
 import { useConfigStore } from '@/stores/config';
-import { loadSection } from '@/stores/siteState';
-import { articleList } from '@/data';
+import { fetchArticleList } from '@/api/site';
 import { dayFormat } from '@/utils/dayFormat';
 
 const config = useConfigStore();
@@ -14,32 +14,57 @@ const router = useRouter();
 const keyword = ref('');
 const inputRef = ref<HTMLInputElement | null>(null);
 
-const results = computed(() => {
-  const kw = keyword.value.trim().toLowerCase();
-  if (!kw) return [];
-  return articleList
-    .filter(
-      (a) =>
-        a.title.toLowerCase().includes(kw) ||
-        a.abstract?.toLowerCase().includes(kw) ||
-        a.tagList?.some((t) => t.name.toLowerCase().includes(kw))
-    )
-    .slice(0, 8);
+const results = ref<Article[]>([]);
+const searching = ref(false);
+let timer: ReturnType<typeof setTimeout> | undefined;
+let requestId = 0;
+
+/** 关键词搜索走服务端分页接口，每次只取前 8 条，不加载全站文章 */
+async function runSearch(keywordValue: string) {
+  const current = ++requestId;
+  searching.value = true;
+  try {
+    const result = await fetchArticleList({ keyword: keywordValue, page: 1, pageSize: 8 });
+    if (current !== requestId) return;
+    results.value = result.articleList;
+  } catch {
+    if (current !== requestId) return;
+    results.value = [];
+  } finally {
+    if (current === requestId) searching.value = false;
+  }
+}
+
+watch(keyword, (value) => {
+  if (timer) clearTimeout(timer);
+  const kw = value.trim();
+  if (!kw) {
+    ++requestId;
+    results.value = [];
+    searching.value = false;
+    return;
+  }
+  timer = setTimeout(() => void runSearch(kw), 250);
 });
 
 watch(searchOpen, async (val) => {
   if (val) {
     keyword.value = '';
-    void Promise.allSettled([
-      loadSection('site', 'articleList'),
-      loadSection('site', 'tagList'),
-    ]);
+    results.value = [];
     document.body.style.overflow = 'hidden';
     await nextTick();
     inputRef.value?.focus();
   } else {
     document.body.style.overflow = '';
+    if (timer) clearTimeout(timer);
+    ++requestId;
+    results.value = [];
   }
+});
+
+onBeforeUnmount(() => {
+  if (timer) clearTimeout(timer);
+  document.body.style.overflow = '';
 });
 
 function close() {
@@ -95,8 +120,8 @@ function onKeydown(e: KeyboardEvent) {
             </template>
 
             <div v-else-if="keyword" class="py-10 text-center text-sm text-gray-400">
-              <AppIcon name="face-frown" class="mb-2 text-2xl" />
-              <p>没有找到与「{{ keyword }}」相关的内容</p>
+              <AppIcon :name="searching ? 'spinner' : 'face-frown'" class="mb-2 text-2xl" />
+              <p>{{ searching ? '正在检索…' : `没有找到与「${keyword}」相关的内容` }}</p>
             </div>
 
             <div v-else class="py-8 text-center text-sm text-gray-400">

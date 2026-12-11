@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { useSections } from '@/composables/useSection';
 import { computed, ref } from 'vue';
-import { tagList, articleList } from '@/data';
-import { getArticlesByTag } from '@/data';
+import { tagList, statis } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import LoadMore from '@/components/common/LoadMore.vue';
 /** 标签墙数据（含文章数） */
 const tags = computed(() =>
-  tagList.map((t) => ({ ...t, count: getArticlesByTag(t.id).length || t.articleCount || 0 }))
+  tagList.map((t) => ({ ...t, count: t.articleCount ?? 0 }))
 );
 
 /** 分批加载：每次 30 个 */
@@ -20,10 +19,10 @@ function loadMore() {
   loaded.value = Math.min(loaded.value + PAGE, tags.value.length);
 }
 
-const totalArticles = articleList.length;
+const totalArticles = computed(() => statis.articleCount ?? 0);
 const pad = (n: number) => String(n).padStart(2, '0');
 
-useSections(['site/tagList', 'site/articleList']);
+useSections(['site/tagList', 'site/statis']);
 </script>
 
 <template>

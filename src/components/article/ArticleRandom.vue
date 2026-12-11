@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import type { Article } from '@/types';
-import { articleList } from '@/data';
+import { fetchArticleRandom } from '@/api/site';
 import EmptyState from '@/components/common/EmptyState.vue';
 
 /**
@@ -58,24 +58,25 @@ const pad = (value: number, len = 2) => String(value).padStart(len, '0');
 const shortDate = (value?: string) => value?.slice(0, 10) || 'NO DATE';
 const reads = (value?: number) => (value == null ? '---' : pad(value, 3));
 
-function shuffle() {
-  const pool = articleList.filter((item) => String(item.id) !== String(props.currentId ?? ''));
-
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+let requestId = 0;
+async function shuffle() {
+  const current = ++requestId;
+  try {
+    const result = await fetchArticleRandom(PAGE_SIZE, String(props.currentId ?? ''));
+    if (current !== requestId) return;
+    cards.value = result.articleRandomList;
+    batchKey.value += 1;
+    nextTick(() => {
+      if (scroller.value) scroller.value.scrollLeft = 0;
+    });
+  } catch {
+    if (current !== requestId) return;
+    cards.value = [];
   }
-
-  cards.value = pool.slice(0, PAGE_SIZE);
-  batchKey.value += 1;
-  nextTick(() => {
-    if (scroller.value) scroller.value.scrollLeft = 0;
-  });
 }
 
-/* 文章列表异步到达后重抽，避免初始化时取到空数组 */
-const articleIds = computed(() => articleList.map((item) => item.id).join('|'));
-watch([articleIds, () => props.currentId], shuffle, { immediate: true });
+/* 进入文章页或切换文章时重新取一批，随机逻辑完全在服务端 */
+watch(() => props.currentId, () => void shuffle(), { immediate: true });
 
 function move(direction: -1 | 1) {
   const element = scroller.value;

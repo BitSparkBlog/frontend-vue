@@ -94,13 +94,9 @@ export function getMapMarkers(): MapMarker[] {
   return (siteData.about.mapMarkers ?? []) as MapMarker[];
 }
 
-/** 热力图按文章真实创建时间统计，没有任何预置数据。 */
+/** 热力图按后端 articleCalendar 接口统计的真实创建日期渲染，不读取全量文章 */
 export function getCalendarData(): { date: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const article of siteData.articleList) {
-    const date = article.createTime.slice(0, 10);
-    counts.set(date, (counts.get(date) ?? 0) + 1);
-  }
+  const counts = new Map(siteData.articleCalendar.map((item) => [item.date, item.count]));
   const days: { date: string; count: number }[] = [];
   const today = new Date();
   for (let i = 363; i >= 0; i--) {

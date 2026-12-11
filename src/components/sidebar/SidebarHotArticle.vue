@@ -1,12 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { getHotArticles } from '@/data';
+import { onMounted, ref } from 'vue';
+import type { Article } from '@/types';
+import { fetchArticleHot } from '@/api/site';
 import { dayFormat } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
 import EmptyState from '../common/EmptyState.vue';
 
-/* 数据异步到位后要跟着刷新，不能在 setup 时快照空数组 */
-const articles = computed(() => getHotArticles(5));
+/* 热门文章由服务端按阅读数限条返回，侧栏不再加载全量文章 */
+const articles = ref<Article[]>([]);
+
+onMounted(() => {
+  void fetchArticleHot(5).then((result) => {
+    articles.value = result.articleHotList;
+  }).catch(() => {
+    articles.value = [];
+  });
+});
 </script>
 
 <template>

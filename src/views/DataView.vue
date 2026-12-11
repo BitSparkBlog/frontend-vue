@@ -6,7 +6,7 @@ import * as echarts from 'echarts/core';
 import { PieChart } from 'echarts/charts';
 import { TooltipComponent, LegendComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-import { statis, cateList, tagList, getArchive, getSiteStartDate, articleList } from '@/data';
+import { statis, cateList, tagList, getArchive, getSiteStartDate } from '@/data';
 import { getRunTime } from '@/utils/dayFormat';
 import { useConfigStore } from '@/stores/config';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
@@ -132,9 +132,8 @@ function toggle(key: string) {
   else openKeys.value.push(key);
 }
 
-const totalWords = computed(() =>
-  articleList.reduce((sum, a) => sum + (a.content?.replace(/\s+/g, '').length ?? 0), 0)
-);
+/* 累计字数由后端统计接口给出，不再为统计加载全量文章 */
+const totalWords = computed(() => statis.totalWords ?? 0);
 
 /** 次级指标：与上方「文章/评论/分类/友链」区分层级，用数据带而不是卡片 */
 const vitals = computed(() => [
@@ -148,7 +147,7 @@ useSections([
   'site/statis',
   'site/siteStartDate',
   'site/cateList',
-  'site/articleList',
+  'site/articleArchive',
   'site/tagList',
 ]);
 </script>

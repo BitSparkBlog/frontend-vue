@@ -62,11 +62,12 @@ function upsertMeta(name: string, content: string) {
   meta.content = content;
 }
 
-/** 文章详情页用文章自己的 SEO；列表异步到位后 computed 会重算并刷新 meta */
+/** 文章详情页用详情接口的文章自己的 SEO，无需加载全量文章列表 */
 const currentArticle = computed(() => {
   if (route.name !== 'article') return null;
   const id = String(route.params.id ?? '');
-  return siteData.articleList.find((item) => String(item.id) === id) ?? null;
+  const article = siteData.articleDetail;
+  return article && String(article.id) === id ? article : null;
 });
 
 watch(

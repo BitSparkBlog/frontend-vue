@@ -3,8 +3,7 @@ import { useSections } from '@/composables/useSection';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useConfigStore } from '@/stores/config';
-import { siteData } from '@/stores/siteState';
-import { getArticleById, getAdjacentArticle } from '@/data';
+import { loadSection, siteData } from '@/stores/siteState';
 import { getArticleLikeStateRequest, setArticleLikeRequest, recordArticleViewRequest } from '@/api/site';
 import { getVisitorId } from '@/utils';
 import heroDark from '@/assets/image/hero_black.jpg';
@@ -30,8 +29,11 @@ import LikeButton from '@/components/article/LikeButton.vue';
 const route = useRoute();
 // 文章 id 是 UUID 字符串，不能 Number()，否则 NaN 导致永远匹配不到文章
 const articleId = computed(() => String(route.params.id ?? ''));
-const article = computed(() => getArticleById(articleId.value));
-const adjacent = computed(() => getAdjacentArticle(articleId.value));
+const article = computed(() => siteData.articleDetail);
+const adjacent = computed(() => ({
+  prev: siteData.articlePrev ?? undefined,
+  next: siteData.articleNext ?? undefined,
+}));
 const headings = computed(() => extractArticleHeadings(article.value?.content ?? ''));
 
 const config = useConfigStore();
@@ -55,23 +57,30 @@ const likeError = ref('');
 
 /** 同步单一数据源，避免 section 后续合并时把点赞数覆盖回旧值 */
 function syncArticleLikeCount(count: number) {
-  const source = siteData.articleList.find((item) => String(item.id) === articleId.value);
-  if (source) source.likeCount = count;
+  const source = siteData.articleDetail;
+  if (source && String(source.id) === articleId.value) source.likeCount = count;
 }
 
 /** 同步阅读数到单一数据源，避免 section 合并时把计数覆盖回旧值 */
 function syncArticleReadCount(count: number) {
-  const source = siteData.articleList.find((item) => String(item.id) === articleId.value);
-  if (source) source.readCount = count;
+  const source = siteData.articleDetail;
+  if (source && String(source.id) === articleId.value) source.readCount = count;
 }
 
-/* 文章 ID 变化时上报阅读数并读取点赞状态；两者互不阻塞，失败时保留 section 已有计数 */
+/* 文章 ID 变化时单独取详情、上报阅读数并读取点赞状态；三者互不阻塞 */
 watch(
   articleId,
   async (id) => {
     liked.value = false;
     likeError.value = '';
-    if (!id || !visitorId) return;
+    siteData.articleDetail = null;
+    siteData.articlePrev = null;
+    siteData.articleNext = null;
+    if (!id) return;
+    void loadSection('site', 'articleDetail', { id }).catch(() => {
+      // 正文加载失败时由模板空状态兜底，不阻断其它交互
+    });
+    if (!visitorId) return;
     // 阅读数：服务端按 visitorId 去重，首次访问才递增
     void recordArticleViewRequest(id, visitorId)
       .then((state) => {
@@ -129,7 +138,7 @@ function formatDateTime(value: string | number) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-useSections(['site/articleList', 'site/commentList']);
+useSections(['site/commentList']);
 </script>
 
 <template>

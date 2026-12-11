@@ -38,6 +38,12 @@ function emptyData(): SiteBootstrap {
     cateList: [],
     tagList: [],
     articleList: [],
+    articleDetail: null,
+    articlePrev: null,
+    articleNext: null,
+    articleHotList: [],
+    articleArchive: [],
+    articleCalendar: [],
     commentList: [],
     wallList: [],
     visitorGeoList: [],
@@ -128,11 +134,23 @@ function mergeSection(data: SectionPayload): void {
 }
 
 /** 页面/版块按需取数；每次进入页面都会拉取，保证与数据库一致 */
-export async function loadSection(group: 'site', section: SiteSection): Promise<void>;
-export async function loadSection(group: 'admin', section: AdminSection): Promise<void>;
-export async function loadSection(group: 'site' | 'admin', section: string): Promise<void> {
+export async function loadSection(
+  group: 'site',
+  section: SiteSection,
+  params?: Record<string, unknown>
+): Promise<void>;
+export async function loadSection(
+  group: 'admin',
+  section: AdminSection,
+  params?: Record<string, unknown>
+): Promise<void>;
+export async function loadSection(
+  group: 'site' | 'admin',
+  section: string,
+  params?: Record<string, unknown>
+): Promise<void> {
   const data = group === 'site'
-    ? await fetchSiteSection(section as SiteSection)
+    ? await fetchSiteSection(section as SiteSection, params)
     : await fetchAdminSection(section as AdminSection);
   mergeSection(data);
 }
@@ -153,8 +171,8 @@ export function sectionTitle(route: TitleRoute): string {
     }
   }
   if (route.name === 'article') {
-    const article = siteData.articleList.find((item) => String(item.id) === id);
-    if (article) return article.title || fallback;
+    const article = siteData.articleDetail;
+    if (article && String(article.id) === id && article.title) return article.title;
   }
   return fallback;
 }

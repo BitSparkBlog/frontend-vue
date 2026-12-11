@@ -60,7 +60,6 @@ async function persist() {
     await syncResourceRequest('tag', payload as Record<string, unknown>[]);
     await Promise.all([
       loadSection('site', 'tagList'),
-      loadSection('site', 'articleList'),
       loadSection('admin', 'tags'),
     ]);
     show('已保存到数据库');

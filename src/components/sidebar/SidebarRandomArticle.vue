@@ -1,18 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { articleList } from '@/data';
+import { onMounted, ref } from 'vue';
+import type { Article } from '@/types';
+import { fetchArticleRandom } from '@/api/site';
 import Panel from '../common/Panel.vue';
 import EmptyState from '../common/EmptyState.vue';
-function pickRandom() {
-  const copy = [...articleList];
-  const result = [];
-  while (result.length < 5 && copy.length) {
-    result.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
-  }
-  return result;
-}
 
-const list = computed(() => pickRandom());
+const list = ref<Article[]>([]);
+
+onMounted(() => {
+  void fetchArticleRandom(5).then((result) => {
+    list.value = result.articleRandomList;
+  }).catch(() => {
+    list.value = [];
+  });
+});
 </script>
 
 <template>

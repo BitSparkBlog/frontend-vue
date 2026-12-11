@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { useSections } from '@/composables/useSection';
-import { computed, ref } from 'vue';
+import { useSection } from '@/composables/useSection';
+import { usePagedArticles } from '@/composables/usePagedArticles';
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { cateList, getArticlesByCate } from '@/data';
+import { cateList } from '@/data';
 import { useConfigStore } from '@/stores/config';
 import Slide from '@/components/home/Slide.vue';
 import TheContainer from '@/components/layout/TheContainer.vue';
@@ -38,18 +39,18 @@ const heroImage = computed(() => {
   return configured || (config.isDark ? heroDark : heroLight);
 });
 
-/* 文章分页：每页条数由后台「显示设置」统一控制 */
+/* 文章分页：分类筛选与页码都交给服务端，每页条数由后台「显示设置」统一控制 */
 const PAGE_SIZE = computed(() => Math.max(1, config.listPageSize || 8));
-const page = ref(1);
-const articles = computed(() => getArticlesByCate(cateId.value));
-const pagedArticles = computed(() => {
-  const start = (page.value - 1) * PAGE_SIZE.value;
-  return articles.value.slice(start, start + PAGE_SIZE.value);
-});
+const {
+  articles: pagedArticles,
+  total,
+  page,
+  go: goPage,
+} = usePagedArticles(() => ({ cateId: cateId.value }), () => PAGE_SIZE.value);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-useSections(['site/cateList', 'site/articleList']);
+useSection('site/cateList');
 </script>
 
 <template>
@@ -64,7 +65,7 @@ useSections(['site/cateList', 'site/articleList']);
           <span class="cate-hero__bracket" aria-hidden="true">]</span>
         </h1>
         <p v-if="cate?.description" class="cate-hero__subtitle">{{ cate.description }}</p>
-        <p class="cate-hero__count">{{ articles.length }} ARTICLES LOADED</p>
+        <p class="cate-hero__count">{{ total }} ARTICLES LOADED</p>
       </div>
     </Slide>
 
@@ -107,7 +108,7 @@ useSections(['site/cateList', 'site/articleList']);
                   :article="item"
                 />
               </div>
-              <Pagination :current="page" :total="articles.length" :page-size="PAGE_SIZE" @change="(p) => (page = p)" />
+              <Pagination :current="page" :total="total" :page-size="PAGE_SIZE" @change="goPage" />
             </template>
             <EmptyState v-else text="该分类下暂无文章" />
           </div>

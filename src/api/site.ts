@@ -153,6 +153,42 @@ export interface AiSettingsPayload {
   clearApiKey: boolean;
 }
 
+export interface ArticlePagination {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface ArticleListQuery {
+  page?: number;
+  pageSize?: number;
+  cateId?: string;
+  tagId?: string;
+  keyword?: string;
+  /** true = 排除 status=no_home 的文章 */
+  home?: boolean;
+  excludeId?: string;
+}
+
+export interface ArticleListResult {
+  articleList: Article[];
+  articlePagination: ArticlePagination;
+}
+
+export interface ArticleArchiveGroup {
+  year: number;
+  month: number;
+  label: string;
+  words: number;
+  articles: Pick<Article, 'id' | 'title' | 'createTime'>[];
+}
+
+export interface ArticleCalendarItem {
+  date: string;
+  count: number;
+}
+
 export interface SiteBootstrap {
   profile: Profile;
   webConfig: WebConfig;
@@ -166,7 +202,14 @@ export interface SiteBootstrap {
   theme: Record<string, unknown>;
   cateList: Cate[];
   tagList: Tag[];
+  /** 兼容旧版聚合 section；新页面均改用独立分页/详情接口 */
   articleList: Article[];
+  articleDetail: Article | null;
+  articlePrev: Article | null;
+  articleNext: Article | null;
+  articleHotList: Article[];
+  articleArchive: ArticleArchiveGroup[];
+  articleCalendar: ArticleCalendarItem[];
   commentList: Comment[];
   wallList: Wall[];
   visitorGeoList: VisitorGeoPoint[];
@@ -189,7 +232,8 @@ export interface SiteBootstrap {
 /** 前台 section：每个 section 只返回一个数据域，由页面/组件按需单独请求 */
 export type SiteSection =
   | 'webConfig' | 'profile' | 'statis' | 'siteStartDate' | 'typedWords' | 'emojiBag'
-  | 'swiper' | 'theme' | 'cateList' | 'tagList' | 'articleList' | 'commentList'
+  | 'swiper' | 'theme' | 'cateList' | 'tagList' | 'articleList' | 'articleDetail'
+  | 'articleRandom' | 'articleHot' | 'articleArchive' | 'articleCalendar' | 'commentList'
   | 'recordList' | 'about' | 'visitorGeoList' | 'sponsorTiers' | 'sponsorRecords'
   | 'brandPartners' | 'album' | 'wall' | 'record' | 'friend' | 'footprint'
   | 'milestone' | 'fishpond' | 'echoes' | 'equipment' | 'resume' | 'my';
@@ -204,8 +248,36 @@ export type AdminSection =
 /** section 返回片段：admin 后台接口统一包在 admin 键下 */
 export type SectionPayload = Partial<SiteBootstrap> & { admin?: Partial<AdminBootstrap> };
 
-export function fetchSiteSection(section: SiteSection): Promise<SectionPayload> {
-  return request<SectionPayload>(`/site/${section}`);
+function sectionQuery(params?: Record<string, unknown>): string {
+  if (!params) return '';
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue;
+    search.set(key, String(value));
+  }
+  const query = search.toString();
+  return query ? `?${query}` : '';
+}
+
+export function fetchSiteSection(section: SiteSection, params?: Record<string, unknown>): Promise<SectionPayload> {
+  return request<SectionPayload>(`/site/${section}${sectionQuery(params)}`);
+}
+
+/** 文章列表分页：筛选与页码都交给服务端，不再返回全站文章 */
+export function fetchArticleList(params: ArticleListQuery = {}): Promise<ArticleListResult> {
+  return request<ArticleListResult>(`/site/articleList${sectionQuery(params as Record<string, unknown>)}`);
+}
+
+/** 随机推荐：服务端限条返回，前端只负责展示 */
+export function fetchArticleRandom(size = 6, excludeId = ''): Promise<{ articleRandomList: Article[] }> {
+  return request<{ articleRandomList: Article[] }>(
+    `/site/articleRandom${sectionQuery({ size, excludeId })}`
+  );
+}
+
+/** 热门文章：按阅读数排序取前 N 条 */
+export function fetchArticleHot(size = 5): Promise<{ articleHotList: Article[] }> {
+  return request<{ articleHotList: Article[] }>(`/site/articleHot${sectionQuery({ size })}`);
 }
 
 export function fetchAdminSection(section: AdminSection): Promise<SectionPayload> {
