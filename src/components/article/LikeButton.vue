@@ -89,20 +89,16 @@ onBeforeUnmount(() => window.clearTimeout(bumpTimer));
   justify-content: center;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--hud-red);
   color: var(--hud-red);
-  background: rgb(0 0 0 / 30%);
   cursor: pointer;
   transition: color 0.2s, background-color 0.2s;
 
   &:hover {
     color: #fff;
-    background: var(--hud-red);
   }
 
   &.is-liked {
     border-color: transparent;
-    background-color: rgb(230 57 70 / 18%);
   }
 
   &:disabled {
