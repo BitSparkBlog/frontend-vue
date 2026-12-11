@@ -9,39 +9,43 @@ const fullDate = computed(() => dayFormat(props.article.createTime));
 const category = computed(() => props.article.cateList?.[0]?.name ?? '未分类');
 /** 置顶：接口 is_top → camel() → isTop（0/1 或 boolean），真值才渲染，不 mock */
 const isPinned = computed(() => Number(props.article.isTop) === 1);
+const hasCover = computed(() => !!props.article.cover?.trim());
 </script>
 
 <template>
   <!--
     长条文字卡（参考图）：标题 / 摘要 / 分类+时间+浏览量。
+    有封面时在右侧补一张缩略图，无封面保持纯文字布局。
     整卡是链接（meta 里没有其它链接，不会嵌套 <a>），四角都可点。
   -->
-  <RouterLink :to="`/article/${article.id}`" class="post-card">
-    <h3 class="post-card__title">
-      <span v-if="isPinned" class="post-card__pin" aria-label="置顶">TOP</span>{{ article.title }}
-    </h3>
+  <RouterLink :to="`/article/${article.id}`" class="post-card" :class="{ 'post-card--with-cover': hasCover }">
+    <div class="post-card__body">
+      <h3 class="post-card__title">
+        <span v-if="isPinned" class="post-card__pin" aria-label="置顶">TOP</span>{{ article.title }}
+      </h3>
 
-    <p class="post-card__desc">{{ article.abstract }}</p>
+      <p class="post-card__desc">{{ article.abstract }}</p>
 
-    <div class="post-card__meta">
-      <span class="post-card__cate">{{ category }}</span>
-      <span class="post-card__stat">
-        <AppIcon name="clock" size="11px" />
-        {{ fullDate }}
-      </span>
-      <span class="post-card__stat">
-        <AppIcon name="eye" size="11px" />
-        {{ article.readCount }}
-      </span>
+      <div class="post-card__meta">
+        <span class="post-card__cate">{{ category }}</span>
+        <span class="post-card__stat">
+          <AppIcon name="clock" size="11px" />
+          {{ fullDate }}
+        </span>
+        <span class="post-card__stat">
+          <AppIcon name="eye" size="11px" />
+          {{ article.readCount }}
+        </span>
+      </div>
     </div>
+
+    <img v-if="hasCover" :src="article.cover" :alt="article.title" loading="lazy" class="post-card__thumb" />
   </RouterLink>
 </template>
 
 <style scoped lang="scss">
 .post-card {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
   min-height: 118px;
   padding: 16px;
   border: 1px solid var(--hud-line);
@@ -58,6 +62,27 @@ const isPinned = computed(() => Number(props.article.isTop) === 1);
     .post-card__title {
       color: var(--hud-red);
     }
+  }
+
+  /* 有封面：左侧文字 + 右侧缩略图 */
+  &--with-cover {
+    gap: 16px;
+  }
+
+  &__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  &__thumb {
+    flex: none;
+    width: 108px;
+    height: 84px;
+    border: 1px solid var(--hud-line-2);
+    object-fit: cover;
   }
 
   &__title {
@@ -118,10 +143,21 @@ const isPinned = computed(() => Number(props.article.isTop) === 1);
 
 @media (max-width: 640px) {
   .post-card {
-    gap: 8px;
+    &--with-cover {
+      gap: 10px;
+    }
+
+    &__body {
+      gap: 8px;
+    }
 
     &__title {
       font-size: 15px;
+    }
+
+    &__thumb {
+      width: 84px;
+      height: 68px;
     }
   }
 }
