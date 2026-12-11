@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import * as echarts from 'echarts/core';
+import { LineChart, PieChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
 import { useSection } from '@/composables/useSection';
 import { useSyncedRows } from '@/composables/useSyncedRows';
 import AppIcon from '@/components/common/AppIcon.vue';
@@ -9,6 +13,8 @@ import AdminPager from '@/components/admin/AdminPager.vue';
 import { useConfigStore } from '@/stores/config';
 import { adminPaymentOrders, type AdminPaymentOrder } from '@/data/admin';
 
+echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
+
 const rows = useSyncedRows(adminPaymentOrders);
 const keyword = ref('');
 const filter = ref<'all' | 'pending' | 'paid' | 'closed'>('all');
@@ -17,6 +23,16 @@ const config = useConfigStore();
 const pageSize = computed(() => Math.max(1, config.listPageSize || 8));
 
 useSection('admin/payments');
+
+const statusMap: Record<string, string> = {
+  paid: '已支付',
+  pending: '待支付',
+  closed: '已关闭',
+};
+const channelMap: Record<string, string> = {
+  wechat: '微信支付',
+  alipay: '支付宝',
+};
 
 const paidCount = computed(() => rows.value.filter((r) => r.status === 'paid').length);
 const paidAmount = computed(() => rows.value
@@ -35,15 +51,145 @@ function yuan(cent: number) {
   return `¥${(cent / 100).toFixed(2)}`;
 }
 
-const statusMap: Record<string, string> = {
-  paid: '已支付',
-  pending: '待支付',
-  closed: '已关闭',
-};
-const channelMap: Record<string, string> = {
-  wechat: '微信支付',
-  alipay: '支付宝',
-};
+// 已支付订单按日期聚合收入（元）
+const trendData = computed(() => {
+  const map = new Map<string, number>();
+  rows.value.filter((r) => r.status === 'paid').forEach((r) => {
+    const day = String(r.paidTime || r.createTime || '').slice(0, 10);
+    if (!day) return;
+    map.set(day, (map.get(day) ?? 0) + r.amountCent / 100);
+  });
+  return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
+});
+
+// 已支付订单按渠道聚合数量
+const channelData = computed(() => {
+  const map = new Map<string, number>();
+  rows.value.filter((r) => r.status === 'paid').forEach((r) => {
+    const name = channelMap[r.channel] || r.channel || '其他';
+    map.set(name, (map.get(name) ?? 0) + 1);
+  });
+  return [...map.entries()].map(([name, value]) => ({ name, value }));
+});
+
+const trendRef = ref<HTMLElement | null>(null);
+const channelRef = ref<HTMLElement | null>(null);
+let trendChart: echarts.ECharts | null = null;
+let channelChart: echarts.ECharts | null = null;
+
+function palette() {
+  const dark = config.isDark;
+  return {
+    text: dark ? '#888a90' : '#6b7280',
+    line: dark ? '#26282d' : '#dcdce1',
+    red: '#e63946',
+    panel: dark ? '#131417' : '#ffffff',
+    grid: dark ? '#1c1f26' : '#f4f6f9',
+  };
+}
+
+function buildOption() {
+  const c = palette();
+  const trend = {
+    backgroundColor: 'transparent',
+    animation: false,
+    grid: { top: 30, right: 16, bottom: 26, left: 52 },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: c.panel,
+      borderColor: c.line,
+      borderWidth: 1,
+      textStyle: { color: c.text, fontSize: 11, fontFamily: 'monospace' },
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: trendData.value.map(([d]) => d.slice(5)),
+      axisLine: { lineStyle: { color: c.line } },
+      axisTick: { show: false },
+      axisLabel: { color: c.text, fontSize: 10, fontFamily: 'monospace' },
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: c.grid, type: 'dashed' } },
+      axisLabel: { color: c.text, fontSize: 10, fontFamily: 'monospace' },
+    },
+    series: [
+      {
+        name: '收入',
+        type: 'line',
+        step: 'end',
+        symbol: 'rect',
+        symbolSize: 5,
+        data: trendData.value.map(([, v]) => Number(v.toFixed(2))),
+        lineStyle: { color: c.red, width: 2 },
+        itemStyle: { color: c.red },
+        areaStyle: { color: c.red, opacity: 0.08 },
+      },
+    ],
+  };
+
+  const shades = config.isDark ? ['#e63946', '#8c232c'] : ['#e63946', '#f17b84'];
+  const channel = {
+    backgroundColor: 'transparent',
+    animation: false,
+    color: shades,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: c.panel,
+      borderColor: c.line,
+      borderWidth: 1,
+      textStyle: { color: c.text, fontSize: 11, fontFamily: 'monospace' },
+    },
+    legend: {
+      bottom: 0,
+      left: 'center',
+      itemWidth: 10,
+      itemHeight: 10,
+      itemGap: 10,
+      textStyle: { color: c.text, fontSize: 10 },
+    },
+    series: [
+      {
+        type: 'pie',
+        radius: ['42%', '68%'],
+        center: ['50%', '44%'],
+        avoidLabelOverlap: false,
+        label: { show: false },
+        labelLine: { show: false },
+        itemStyle: { borderColor: c.panel, borderWidth: 2, borderRadius: 0 },
+        data: channelData.value,
+      },
+    ],
+  };
+  return { trend, channel };
+}
+
+function render() {
+  const opt = buildOption();
+  trendChart?.setOption(opt.trend, true);
+  channelChart?.setOption(opt.channel, true);
+}
+
+function resize() {
+  trendChart?.resize();
+  channelChart?.resize();
+}
+
+onMounted(() => {
+  if (trendRef.value) trendChart = echarts.init(trendRef.value);
+  if (channelRef.value) channelChart = echarts.init(channelRef.value);
+  render();
+  window.addEventListener('resize', resize);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', resize);
+  trendChart?.dispose();
+  channelChart?.dispose();
+});
+
+watch([() => config.isDark, trendData, channelData], render, { deep: true });
 </script>
 
 <template>
@@ -60,6 +206,15 @@ const channelMap: Record<string, string> = {
         <span>{{ yuan(paidAmount) }} REVENUE</span>
       </div>
     </header>
+
+    <div class="payment-charts">
+      <AdminPanel title="收入趋势" en="REVENUE_TREND" :code="`// ${trendData.length} DAYS`">
+        <div ref="trendRef" class="payment-chart payment-chart--trend" />
+      </AdminPanel>
+      <AdminPanel title="渠道分布" en="CHANNEL_DIST" :code="`// ${channelData.length} TYPES`">
+        <div ref="channelRef" class="payment-chart payment-chart--channel" />
+      </AdminPanel>
+    </div>
 
     <AdminPanel title="订单列表" en="PAYMENT_ORDERS" :count="filtered.length">
       <div class="admin-toolbar">
@@ -124,6 +279,23 @@ const channelMap: Record<string, string> = {
 
 <style scoped lang="scss">
 @use '@/styles/admin-page';
+
+.payment-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.payment-chart {
+  position: relative;
+  z-index: 1;
+
+  &--trend,
+  &--channel {
+    height: 250px;
+  }
+}
 
 .order-no {
   font-family: 'SFMono-Regular', Consolas, monospace;
