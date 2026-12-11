@@ -5,12 +5,16 @@ export type AuditStatus = 'approved' | 'pending' | 'spam';
 export type ResourceMode = 'free' | 'paid';
 
 export interface ArticleResource {
+  /** file=上传文件，link=外部链接；旧数据缺省按 file 处理 */
+  kind?: 'file' | 'link';
   mode: ResourceMode;
   key: string;
   name: string;
   size: number;
   /** 付费金额，单位：分 */
   amountCent: number;
+  /** 链接型资源的真实地址（仅广告/免费下发；付费由解锁接口返回） */
+  link?: string;
   url: string;
 }
 

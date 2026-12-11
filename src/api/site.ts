@@ -452,10 +452,12 @@ export interface ArticleWritePayload {
   seoDescription: string;
   keywords: string;
   resource?: {
+    kind?: 'file' | 'link';
     mode: 'free' | 'paid';
     key: string;
     name: string;
     size: number;
+    link?: string;
   } | null;
   category: string;
   tags: string[];

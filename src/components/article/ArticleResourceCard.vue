@@ -15,6 +15,7 @@ const props = defineProps<{ resource: ArticleResource; articleId: string }>();
 const { openGate } = useVisitor();
 
 const isPaid = computed(() => props.resource.mode === 'paid');
+const isLink = computed(() => props.resource.kind === 'link');
 const priceText = computed(() => (props.resource.amountCent / 100).toFixed(2));
 const size = computed(() => {
   const value = props.resource.size;
@@ -140,9 +141,42 @@ function onPaid() {
   qrDataUrl.value = '';
 }
 
-/** 下载：免费直接跳；付费用带访客 token 的请求拿文件，未购返回 403 时弹收银台 */
-async function download() {
-  if (!isPaid.value) return;
+/** 链接型：免费直接打开已下发地址；付费走解锁接口校验订单后再打开 */
+async function openLink() {
+  // 免费链接随文章下发真实地址，无需请求接口
+  if (!isPaid.value && props.resource.link) {
+    window.open(props.resource.link, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const token = visitorToken();
+  // 付费链接必须先登记访客，否则后端无法识别已购订单
+  if (isPaid.value && !token) {
+    openGate();
+    return;
+  }
+  try {
+    const response = await fetch(`/api/article/resource/${encodeURIComponent(props.resource.key)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (response.status === 403) {
+      if (isPaid.value) openCheckout();
+      else openGate();
+      return;
+    }
+    if (!response.ok) {
+      throw new Error('链接获取失败，请稍后重试');
+    }
+    const result = (await response.json()) as { code: number; data?: { url: string } };
+    const url = result.data?.url ?? '';
+    if (!url) throw new Error('资源链接无效');
+    window.open(url, '_blank', 'noopener,noreferrer');
+  } catch (error) {
+    payError.value = error instanceof Error ? error.message : '链接打开失败';
+  }
+}
+
+/** 文件型付费下载：带访客 token 拿文件，未购返回 403 时弹收银台 */
+async function downloadFile() {
   const token = visitorToken();
   if (!token) {
     openGate();
@@ -173,6 +207,15 @@ async function download() {
   }
 }
 
+/** 统一入口：链接型跳转，文件型下载；付费均先校验购买状态 */
+async function activate() {
+  if (isLink.value) {
+    await openLink();
+  } else {
+    await downloadFile();
+  }
+}
+
 onBeforeUnmount(stopPoll);
 </script>
 
@@ -191,13 +234,21 @@ onBeforeUnmount(stopPoll);
           <span class="article-resource-card__name" :title="resource.name">{{ resource.name }}</span>
           <span v-if="isPaid" class="article-resource-card__price">¥ {{ priceText }}</span>
         </div>
-        <span class="article-resource-card__size">{{ size }}</span>
+        <span class="article-resource-card__size">{{ isLink ? '外部链接' : size }}</span>
       </div>
-      <a v-if="!isPaid" class="article-resource-card__download" :href="resource.url" download>
+      <!-- 文件型免费：直链下载，无需访客身份 -->
+      <a
+        v-if="!isLink && !isPaid"
+        class="article-resource-card__download"
+        :href="resource.url"
+        download
+      >
         <AppIcon name="download" :size="15" /> 下载
       </a>
-      <button v-else type="button" class="article-resource-card__download" @click="download()">
-        <AppIcon name="download" :size="15" /> {{ paid ? '立即下载' : '购买 / 下载' }}
+      <button v-else type="button" class="article-resource-card__download" @click="activate()">
+        <AppIcon :name="isLink ? 'link' : 'download'" :size="15" />
+        <template v-if="isLink">{{ isPaid ? (paid ? '访问链接' : '购买 / 访问') : '访问链接' }}</template>
+        <template v-else>{{ paid ? '立即下载' : '购买 / 下载' }}</template>
       </button>
     </div>
 

@@ -28,12 +28,16 @@ export interface ArticleConfig {
 
 /** 文章附加资源：mode=free/paid；paid 需金额与已购订单才可下载 */
 export interface ArticleResource {
+  /** file=上传文件，link=外部链接；旧数据缺省按 file 处理 */
+  kind?: 'file' | 'link';
   mode: 'free' | 'paid';
   key: string;
   name: string;
   size: number;
   /** 付费金额，单位：分 */
   amountCent: number;
+  /** 链接型资源地址；付费链接由解锁接口校验后返回，前台数据里为空 */
+  link?: string;
   url: string;
 }
 

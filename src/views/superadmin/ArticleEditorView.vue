@@ -55,7 +55,12 @@ const form = reactive({
   status: 'published' as PublishStatus,
   top: false,
   resourceMode: 'free' as ResourceMode,
+  /** 资源来源：上传文件 / 填写链接 */
+  resourceKind: 'file' as 'file' | 'link',
   resource: null as ArticleResource | null,
+  /** 链接型：名称与地址；key 由后端按 URL 稳定派生，前端无需填写 */
+  resourceLinkName: '',
+  resourceLinkUrl: '',
   /** 付费资源金额（元），保存时换算为分 */
   resourcePrice: '',
 });
@@ -64,8 +69,40 @@ const coverUploading = ref(false);
 const coverInput = ref<HTMLInputElement | null>(null);
 const resourceUploading = ref(false);
 const resourceInput = ref<HTMLInputElement | null>(null);
-/** 付费但缺文件：保存时配置会被整条丢弃，提前警示 */
-const paidWithoutFile = computed(() => form.resourceMode === 'paid' && !form.resource?.key);
+/** 付费但缺资源：文件需先上传、链接需填地址，保存时配置才会落库 */
+const paidWithoutResource = computed(() => {
+  if (form.resourceMode !== 'paid') return false;
+  return form.resourceKind === 'link'
+    ? !form.resourceLinkUrl.trim()
+    : !form.resource?.key;
+});
+/** 从 URL 安全取域名作为默认显示名 */
+function linkHostname(url: string): string {
+  try {
+    return new URL(url).hostname || '外部链接';
+  } catch {
+    return '外部链接';
+  }
+}
+
+/** 当前有效资源：链接模式由表单实时派生，文件模式取上传结果 */
+const activeResource = computed<ArticleResource | null>(() => {
+  if (form.resourceKind === 'link') {
+    const url = form.resourceLinkUrl.trim();
+    if (!url) return null;
+    return {
+      kind: 'link',
+      mode: form.resourceMode,
+      key: form.resource?.kind === 'link' ? form.resource.key : '',
+      name: form.resourceLinkName.trim() || linkHostname(url),
+      size: 0,
+      link: url,
+      amountCent: 0,
+      url: '',
+    };
+  }
+  return form.resource?.kind === 'file' || !form.resource?.kind ? form.resource : null;
+});
 
 function resetForm() {
   Object.assign(form, {
@@ -79,7 +116,10 @@ function resetForm() {
     status: 'published' as PublishStatus,
     top: false,
     resourceMode: 'free' as ResourceMode,
+    resourceKind: 'file' as const,
     resource: null,
+    resourceLinkName: '',
+    resourceLinkUrl: '',
     resourcePrice: '',
   });
 }
@@ -109,7 +149,10 @@ watch(
         status: article.status,
         top: article.top,
         resourceMode: article.resource?.mode ?? 'free',
+        resourceKind: article.resource?.kind === 'link' ? 'link' : 'file',
         resource: article.resource ?? null,
+        resourceLinkName: article.resource?.kind === 'link' ? article.resource.name : '',
+        resourceLinkUrl: article.resource?.kind === 'link' ? article.resource.link ?? '' : '',
         resourcePrice: centToYuan(article.resource?.amountCent ?? 0),
       });
       initialized.value = true;
@@ -181,7 +224,8 @@ async function onResourceChange(event: Event) {
   resourceUploading.value = true;
   try {
     const result = await uploadArticleResourceRequest(file);
-    form.resource = { ...result, mode: form.resourceMode, amountCent: 0 };
+    form.resourceKind = 'file';
+    form.resource = { kind: 'file', ...result, mode: form.resourceMode, amountCent: 0 };
     show('资源已上传，保存文章后生效');
   } catch (error) {
     show(error instanceof Error ? error.message : '资源上传失败');
@@ -305,13 +349,24 @@ async function save() {
     show('请先创建并启用分类');
     return;
   }
-  // 付费资源必须配套上传文件：后端要求 resource.key 合法，无文件时整条配置会被丢弃
-  let amountCent = 0;
-  if (form.resourceMode === 'paid') {
-    if (!form.resource?.key) {
-      show('付费资源请先上传文件，再填写金额并保存');
+  // 链接型必须填 http(s) 地址；文件型付费必须先上传文件
+  if (form.resourceKind === 'link' && form.resourceLinkUrl.trim()) {
+    try {
+      const parsed = new URL(form.resourceLinkUrl.trim());
+      if (!/^https?:$/.test(parsed.protocol)) throw new Error('bad protocol');
+    } catch {
+      show('资源链接必须是完整的 http(s) 地址');
       return;
     }
+  }
+  if (paidWithoutResource.value) {
+    show(form.resourceKind === 'link'
+      ? '付费资源请先填写链接地址，再填写金额并保存'
+      : '付费资源请先上传文件，再填写金额并保存');
+    return;
+  }
+  let amountCent = 0;
+  if (form.resourceMode === 'paid') {
     const yuan = Number(form.resourcePrice);
     if (!Number.isFinite(yuan) || yuan <= 0 || yuan > 1000000) {
       show('请填写有效的付费金额（0.01 - 1000000 元）');
@@ -319,13 +374,14 @@ async function save() {
     }
     amountCent = Math.round(yuan * 100);
   }
+  const resource = activeResource.value;
   const payload = {
     title: form.title.trim(),
     content: form.content,
     cover: form.cover.trim(),
     seoDescription: form.seoDescription.trim(),
     keywords: form.keywords.trim(),
-    resource: form.resource ? { ...form.resource, mode: form.resourceMode, amountCent } : null,
+    resource: resource ? { ...resource, mode: form.resourceMode, amountCent } : null,
     category: form.category,
     tags: form.tags.split(/[、,，]/).map((t) => t.trim()).filter(Boolean),
     status: form.status,
@@ -465,25 +521,14 @@ async function save() {
         <div class="admin-field admin-form-grid--full article-resource">
           <span class="admin-field__label">RESOURCE / 附加资源</span>
           <div class="article-resource__bar">
+            <select v-model="form.resourceKind" class="admin-select article-resource__kind">
+              <option value="file">上传文件</option>
+              <option value="link">填写链接</option>
+            </select>
             <select v-model="form.resourceMode" class="admin-select article-resource__mode">
               <option value="free">免费</option>
               <option value="paid">付费</option>
             </select>
-            <input
-              ref="resourceInput"
-              type="file"
-              class="article-resource__file"
-              accept=".zip,.rar,.7z,.tar,.gz,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.json,.csv,.epub,.mobi,.apk,.ipa,.dmg"
-              @change="onResourceChange"
-            />
-            <button
-              type="button"
-              class="admin-btn article-resource__upload"
-              :disabled="resourceUploading"
-              @click="resourceInput?.click()"
-            >
-              {{ resourceUploading ? '上传中…' : '[ 上传资源 ]' }}
-            </button>
             <template v-if="form.resourceMode === 'paid'">
               <label class="article-resource__price-label" for="resource-price">PRICE / 付费金额（元）</label>
               <input
@@ -499,15 +544,71 @@ async function save() {
               />
             </template>
           </div>
-          <div v-if="form.resource" class="article-resource__item">
-            <span class="article-resource__name">{{ form.resource.name }}</span>
-            <span class="article-resource__size">{{ formatSize(form.resource.size) }}</span>
-            <button type="button" class="article-resource__remove" @click="form.resource = null">[ 移除 ]</button>
-          </div>
-          <p v-if="paidWithoutFile" class="article-resource__warn" role="alert">
-            [!] 付费资源必须先上传文件：仅填金额而不上传，付费配置不会被保存
+
+          <!-- 来源一：上传文件 -->
+          <template v-if="form.resourceKind === 'file'">
+            <div class="article-resource__bar">
+              <input
+                ref="resourceInput"
+                type="file"
+                class="article-resource__file"
+                accept=".zip,.rar,.7z,.tar,.gz,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.json,.csv,.epub,.mobi,.apk,.ipa,.dmg"
+                @change="onResourceChange"
+              />
+              <button
+                type="button"
+                class="admin-btn article-resource__upload"
+                :disabled="resourceUploading"
+                @click="resourceInput?.click()"
+              >
+                {{ resourceUploading ? '上传中…' : '[ 上传资源 ]' }}
+              </button>
+            </div>
+            <div v-if="form.resource?.kind !== 'link' && form.resource" class="article-resource__item">
+              <span class="article-resource__name">{{ form.resource.name }}</span>
+              <span class="article-resource__size">{{ formatSize(form.resource.size) }}</span>
+              <button type="button" class="article-resource__remove" @click="form.resource = null">[ 移除 ]</button>
+            </div>
+          </template>
+
+          <!-- 来源二：填写链接 -->
+          <template v-else>
+            <div class="article-resource__links">
+              <input
+                v-model="form.resourceLinkName"
+                class="admin-input article-resource__link-name"
+                maxlength="255"
+                placeholder="资源名称（选填，默认取域名）"
+              />
+              <input
+                v-model="form.resourceLinkUrl"
+                class="admin-input article-resource__link-url"
+                maxlength="2000"
+                inputmode="url"
+                placeholder="https://pan.example.com/xxx"
+              />
+              <button
+                type="button"
+                class="article-resource__remove"
+                @click="form.resourceLinkName = ''; form.resourceLinkUrl = ''"
+              >
+                [ 清空 ]
+              </button>
+            </div>
+            <div v-if="form.resourceLinkUrl.trim()" class="article-resource__item">
+              <span class="article-resource__name">{{ form.resourceLinkName.trim() || linkHostname(form.resourceLinkUrl.trim()) }}</span>
+              <span class="article-resource__size">外部链接</span>
+            </div>
+          </template>
+
+          <p v-if="paidWithoutResource" class="article-resource__warn" role="alert">
+            [!] 付费资源必须先{{ form.resourceKind === 'link' ? '填写链接地址' : '上传文件' }}：仅填金额不填资源，付费配置不会被保存
           </p>
-          <span class="admin-field__hint">最多 60MB；付费资源需设置金额，购买并支付成功后访客方可下载</span>
+          <span class="admin-field__hint">
+            {{ form.resourceKind === 'link'
+              ? '填写 http(s) 链接；付费链接在访客购买成功后才会下发真实地址'
+              : '最多 60MB；付费资源需设置金额，购买并支付成功后访客方可下载' }}
+          </span>
         </div>
         <div class="admin-field admin-form-grid--full article-editor">
           <span class="admin-field__label">CONTENT / 正文（Markdown）</span>
@@ -649,14 +750,37 @@ async function save() {
   }
 
   // 一行内所有控件等高对齐（admin-select / admin-input 默认 34px）
+  &__kind,
   &__mode,
-  &__price-input {
+  &__price-input,
+  &__link-name,
+  &__link-url {
     min-height: 34px;
     flex: none;
   }
 
+  &__kind {
+    width: 110px;
+  }
+
   &__mode {
-    width: 120px;
+    width: 90px;
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__link-name {
+    width: 240px;
+  }
+
+  &__link-url {
+    flex: 1;
+    min-width: 220px;
   }
 
   // 双类选择器提高特异性，覆盖全局 .admin-btn 的 min-height: 30px
