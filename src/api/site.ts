@@ -660,13 +660,21 @@ export function recordArticleViewRequest(
   });
 }
 
-export type AiWriteMode = 'outline' | 'article' | 'continue' | 'polish';
+export type AiWriteMode = 'outline' | 'article' | 'continue' | 'polish' | 'meta';
 
 export interface AiStreamPayload {
   mode: AiWriteMode;
   prompt: string;
   title?: string;
   content?: string;
+}
+
+/** AI 生成的文章元数据：标题 / 标签 / 引言 / 关键词 */
+export interface AiMetaResult {
+  title: string;
+  tags: string;
+  abstract: string;
+  keywords: string;
 }
 
 /** AI 编写（流式）：delta 逐块写入编辑器，error 由调用方抛出 */
@@ -689,6 +697,21 @@ export function aiWriteStreamRequest(
     },
     signal
   );
+}
+
+/** AI 生成文章元数据：复用流式接口，拼齐全部 delta 后解析 JSON */
+export async function aiWriteMetaRequest(payload: AiStreamPayload, signal?: AbortSignal): Promise<AiMetaResult> {
+  let text = '';
+  await aiWriteStreamRequest(payload, (chunk) => { text += chunk; }, signal);
+  // 兼容模型偶发用 ```json ... ``` 包裹输出
+  const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  const parsed = JSON.parse(cleaned) as Partial<AiMetaResult>;
+  return {
+    title: typeof parsed.title === 'string' ? parsed.title.trim() : '',
+    tags: typeof parsed.tags === 'string' ? parsed.tags.trim() : '',
+    abstract: typeof parsed.abstract === 'string' ? parsed.abstract.trim() : '',
+    keywords: typeof parsed.keywords === 'string' ? parsed.keywords.trim() : '',
+  };
 }
 
 /** 访客身份：独立于后台登录，token 只用于访客接口 */

@@ -8,6 +8,7 @@ import { useSection } from '@/composables/useSection';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
 import {
+  aiWriteMetaRequest,
   aiWriteStreamRequest,
   createArticleRequest,
   updateArticleRequest,
@@ -121,6 +122,7 @@ const aiPrompt = ref('');
 const aiStreaming = ref(false);
 const aiThinking = ref(false);
 const aiChars = ref(0);
+const aiPhase = ref('');
 let aiAbort: AbortController | null = null;
 
 onBeforeUnmount(() => aiAbort?.abort());
@@ -202,6 +204,7 @@ function generateAi() {
   aiStreaming.value = true;
   aiThinking.value = true;
   aiChars.value = 0;
+  aiPhase.value = '';
   aiAbort = new AbortController();
   const controller = aiAbort;
   let received = false;
@@ -219,20 +222,41 @@ function generateAi() {
       if (scroller) scroller.scrollTop = scroller.scrollHeight;
     });
   }, controller.signal)
-    .then(() => {
+    .then(async () => {
       if (!received) throw new Error('AI 未返回流式内容，请确认上游接口支持 stream=true');
-      show(mode === 'polish' ? '正文已润色' : 'AI 内容已写入编辑器');
+      // 正文成稿后基于全文生成元数据：标题始终优化，标签/引言/关键词仅填空
+      aiPhase.value = 'META';
+      let metaFilled = false;
+      try {
+        const meta = await aiWriteMetaRequest({
+          mode: 'meta',
+          prompt,
+          title: form.title,
+          content: form.content,
+        }, controller.signal);
+        if (meta.title) form.title = meta.title;
+        if (!form.tags.trim() && meta.tags) form.tags = meta.tags;
+        if (!form.seoDescription.trim() && meta.abstract) form.seoDescription = meta.abstract;
+        if (!form.keywords.trim() && meta.keywords) form.keywords = meta.keywords;
+        metaFilled = true;
+      } catch {
+        // 元数据生成失败不影响正文：正文已成功写入，仅提示未补全
+      }
+      show(metaFilled
+        ? (mode === 'polish' ? '正文已润色，元数据已补全' : 'AI 内容已写入，标题/标签/引言/关键词已填充')
+        : (mode === 'polish' ? '正文已润色，元数据补全失败' : 'AI 内容已写入，元数据补全失败'));
     })
     .catch((error: unknown) => {
       const message = error instanceof Error ? error.message : 'AI 生成失败';
       if (!received) {
         form.content = original;
       }
-      show(message === '已停止生成' ? '已停止生成，未产生内容' : message);
+      show(message === '已停止生成' ? '已停止生成' : message);
     })
     .finally(() => {
       aiStreaming.value = false;
       aiThinking.value = false;
+      aiPhase.value = '';
       aiAbort = null;
     });
 }
@@ -426,9 +450,11 @@ async function save() {
         <div class="admin-field admin-form-grid--full article-editor">
           <span class="admin-field__label">CONTENT / 正文（Markdown）</span>
           <div v-if="aiStreaming" class="ai-stream" role="status" aria-live="polite">
-            <span class="ai-stream__label">{{ aiThinking ? 'AI 正在思考中' : 'AI 正在写入' }}</span>
+            <span class="ai-stream__label">
+              {{ aiPhase === 'META' ? 'AI 正在填充标题 / 标签 / 引言 / 关键词' : aiThinking ? 'AI 正在思考中' : 'AI 正在写入' }}
+            </span>
             <span v-if="aiThinking" class="ai-stream__caret" aria-hidden="true" />
-            <span v-else class="ai-stream__chars">{{ aiChars }} CHARS</span>
+            <span v-else-if="aiPhase !== 'META'" class="ai-stream__chars">{{ aiChars }} CHARS</span>
             <button class="ai-stream__stop" type="button" @click="stopAi">[ 停止生成 ]</button>
           </div>
           <MdEditor
