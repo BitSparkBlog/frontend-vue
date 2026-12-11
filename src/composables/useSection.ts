@@ -32,3 +32,31 @@ export function useSection(path: SectionPath) {
 
   return { ...toRefs(state), reload: load };
 }
+
+/**
+ * 多数据域加载：每个 section 仍是独立请求，这里只统一 loading / error 状态。
+ */
+export function useSections(paths: SectionPath[]) {
+  const state = reactive({ loading: false, error: '' });
+
+  const load = async () => {
+    state.loading = true;
+    state.error = '';
+    try {
+      await Promise.all(paths.map((path) => {
+        const [group, section] = path.split('/') as ['site' | 'admin', string];
+        return group === 'site'
+          ? loadSection('site', section as SiteSection)
+          : loadSection('admin', section as AdminSection);
+      }));
+    } catch (error) {
+      state.error = error instanceof Error ? error.message : '数据加载失败';
+    } finally {
+      state.loading = false;
+    }
+  };
+
+  onMounted(load);
+
+  return { ...toRefs(state), reload: load };
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSection } from '@/composables/useSection';
+import { useSections } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { sponsorTiers, sponsorRecords, brandPartners, webConfig } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
@@ -15,7 +15,7 @@ function gotoSponsorTiers() {
   tiersRef.value?.scrollIntoView({ block: 'start' });
 }
 
-useSection('site/sponsor');
+useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
 </script>
 
 <template>

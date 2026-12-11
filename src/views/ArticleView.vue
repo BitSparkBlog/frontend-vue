@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSection } from '@/composables/useSection';
+import { useSections } from '@/composables/useSection';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useConfigStore } from '@/stores/config';
@@ -129,7 +129,7 @@ function formatDateTime(value: string | number) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-useSection('site/article');
+useSections(['site/articleList', 'site/commentList']);
 </script>
 
 <template>

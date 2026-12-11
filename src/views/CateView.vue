@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSection } from '@/composables/useSection';
+import { useSections } from '@/composables/useSection';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { cateList, getArticlesByCate } from '@/data';
@@ -49,7 +49,7 @@ const pagedArticles = computed(() => {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-useSection('site/cate');
+useSections(['site/cateList', 'site/articleList']);
 </script>
 
 <template>

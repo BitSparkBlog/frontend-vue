@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { getSiteStartDate } from '@/data';
+import { useSections } from '@/composables/useSection';
 import { getRunTime } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
 
 type RunTime = ReturnType<typeof getRunTime>;
+useSections(['site/siteStartDate']);
 
 const time = ref<RunTime>(getRunTime(getSiteStartDate()));
 let timer: ReturnType<typeof setInterval> | null = null;

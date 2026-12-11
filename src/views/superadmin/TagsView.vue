@@ -58,7 +58,11 @@ async function persist() {
   try {
     const payload = rows.value.map((r) => ({ ...r }));
     await syncResourceRequest('tag', payload as Record<string, unknown>[]);
-    await Promise.all([loadSection('site', 'tags'), loadSection('admin', 'tags')]);
+    await Promise.all([
+      loadSection('site', 'tagList'),
+      loadSection('site', 'articleList'),
+      loadSection('admin', 'tags'),
+    ]);
     show('已保存到数据库');
   } catch (error) {
     show(error instanceof Error ? error.message : '保存失败，请重试');

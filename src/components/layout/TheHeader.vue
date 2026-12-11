@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { useConfigStore } from '@/stores/config';
+import { useSections } from '@/composables/useSection';
 import { cateList, webConfig } from '@/data';
 import { requestThemeTransition } from '@/utils/themeTransition';
 import SidebarNav from './SidebarNav.vue';
@@ -10,6 +11,7 @@ import SidebarNav from './SidebarNav.vue';
 const route = useRoute();
 const config = useConfigStore();
 const { isDark, sidebarOpen } = storeToRefs(config);
+useSections(['site/cateList']);
 
 /** 滚动超过阈值 or 处于深色 Hero 页面 → 顶栏框体转为不透明 */
 const scrolled = ref(false);

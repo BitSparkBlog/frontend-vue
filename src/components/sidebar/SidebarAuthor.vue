@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { statis, webConfig } from '@/data';
+import { useSections } from '@/composables/useSection';
 import SocialIconLink from '@/components/common/SocialIconLink.vue';
 const brandIcons = ['github', 'gitee', 'qq', 'weixin', 'csdn', 'juejin'];
+useSections(['site/statis']);
 
 /* 复用站点统计：跟随实时数据，接口未到位时显示 0 而不是 undefined */
 const stats = computed(() => [

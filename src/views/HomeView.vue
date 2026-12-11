@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSection } from '@/composables/useSection';
+import { useSections } from '@/composables/useSection';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import * as echarts from 'echarts/core';
@@ -436,7 +436,16 @@ const friendPeek = computed(() => friendList.slice(0, 6));
 const hostOf = (url: string) => url.replace(/^https?:\/\//, '').split('/')[0];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-useSection('site/home');
+useSections([
+  'site/articleList',
+  'site/tagList',
+  'site/wall',
+  'site/friend',
+  'site/visitorGeoList',
+  'site/typedWords',
+  'site/statis',
+  'site/swiper',
+]);
 </script>
 
 <template>

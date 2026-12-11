@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSection } from '@/composables/useSection';
+import { useSections } from '@/composables/useSection';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import * as echarts from 'echarts/core';
@@ -144,7 +144,13 @@ const vitals = computed(() => [
   { value: archive.value.length, label: 'ARCHIVES / 归档月份' },
 ]);
 
-useSection('site/data');
+useSections([
+  'site/statis',
+  'site/siteStartDate',
+  'site/cateList',
+  'site/articleList',
+  'site/tagList',
+]);
 </script>
 
 <template>

@@ -54,7 +54,12 @@ const { show } = useAdminToast();
 
 async function persist(resource: string, rows: Record<string, unknown>[]) {
   await syncResourceRequest(resource, rows);
-  await Promise.all([loadSection('site', 'sponsor'), loadSection('admin', 'sponsors')]);
+  await Promise.all([
+    loadSection('site', 'sponsorTiers'),
+    loadSection('site', 'sponsorRecords'),
+    loadSection('site', 'brandPartners'),
+    loadSection('admin', 'sponsors'),
+  ]);
   show('已保存到数据库');
 }
 

@@ -186,10 +186,12 @@ export interface SiteBootstrap {
   admin: AdminBootstrap;
 }
 
-/** 前台 section：base/shell 全站启动加载，其余由各页面单独请求 */
+/** 前台 section：每个 section 只返回一个数据域，由页面/组件按需单独请求 */
 export type SiteSection =
-  | 'base' | 'shell' | 'home' | 'article' | 'cate' | 'tags' | 'tag' | 'data'
-  | 'album' | 'wall' | 'record' | 'friend' | 'sponsor' | 'footprint'
+  | 'webConfig' | 'profile' | 'statis' | 'siteStartDate' | 'typedWords' | 'emojiBag'
+  | 'swiper' | 'theme' | 'cateList' | 'tagList' | 'articleList' | 'commentList'
+  | 'recordList' | 'about' | 'visitorGeoList' | 'sponsorTiers' | 'sponsorRecords'
+  | 'brandPartners' | 'album' | 'wall' | 'record' | 'friend' | 'footprint'
   | 'milestone' | 'fishpond' | 'echoes' | 'equipment' | 'resume' | 'my';
 
 /** 后台 section：与 superadmin 各管理页面一一对应 */

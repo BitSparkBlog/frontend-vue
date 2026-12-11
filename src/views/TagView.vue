@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSection } from '@/composables/useSection';
+import { useSections } from '@/composables/useSection';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { tagList, getArticlesByTag } from '@/data';
@@ -51,7 +51,7 @@ const siblingTags = computed(() =>
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-useSection('site/tag');
+useSections(['site/tagList', 'site/articleList']);
 </script>
 
 <template>

@@ -71,6 +71,7 @@ async function refreshCaptcha() {
 onMounted(() => {
   void load();
   void refreshCaptcha();
+  void loadSection('site', 'emojiBag');
 });
 
 function insertEmoji(emoji: string) {
@@ -111,7 +112,7 @@ async function submit() {
     page.value = 1;
     if (result.status === 'approved') {
       submitNotice.value = '[ OK ] 评论已发布';
-      await loadSection('site', 'article');
+      await loadSection('site', 'commentList');
     } else if (result.status === 'pending') {
       submitNotice.value = '[ OK ] 评论已提交，审核通过后将显示';
     } else {

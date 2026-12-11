@@ -26,7 +26,7 @@ const { show } = useAdminToast();
 /** 整表覆盖保存：保存后刷新后台表格与首页轮播数据源 */
 async function persistSlides(rows: Record<string, unknown>[]) {
   await saveSlidesRequest(rows);
-  await Promise.all([loadSection('admin', 'slides'), loadSection('site', 'base')]);
+  await Promise.all([loadSection('admin', 'slides'), loadSection('site', 'swiper')]);
   show('已保存到数据库');
 }
 

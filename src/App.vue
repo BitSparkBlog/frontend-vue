@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { applyDocumentTitle, sectionTitle, siteData } from '@/stores/siteState';
+import { applyDocumentTitle, loadSection, sectionTitle, siteData } from '@/stores/siteState';
+import { useConfigStore } from '@/stores/config';
 import RouteProgress from './components/layout/RouteProgress.vue';
 import TheHeader from './components/layout/TheHeader.vue';
 import TheFooter from './components/layout/TheFooter.vue';
@@ -16,6 +17,13 @@ import { useVisitor } from './composables/useVisitor';
 
 const router = useRouter();
 const route = useRoute();
+const config = useConfigStore();
+/** 后端「显示设置」作为首次访问默认值；用户本地已切换偏好保持优先 */
+watch(
+  () => siteData.theme,
+  (theme) => config.applyServerDefaults(theme),
+  { immediate: true, deep: true }
+);
 /** superadmin 是独立全屏后台，绕过前台 header/footer/悬浮件 */
 const standalone = computed(() => Boolean(route.meta.standalone));
 const { visible, progress, status, title, start, done } = usePageLoader();
@@ -87,6 +95,12 @@ watch(
 /* 首屏：挂载即点亮，路由就绪后收尾 */
 start('booting system…');
 onMounted(() => {
+  // 站点级数据按字段单独请求，不再等待公共壳层聚合接口
+  void Promise.allSettled([
+    loadSection('site', 'webConfig'),
+    loadSection('site', 'profile'),
+    loadSection('site', 'theme'),
+  ]);
   router.isReady().then(() => done('system ready.'));
 });
 </script>

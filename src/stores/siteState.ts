@@ -88,12 +88,6 @@ function emptyData(): SiteBootstrap {
 /** 站点数据单一来源：接口返回什么就展示什么，不提供任何虚拟数据兜底 */
 export const siteData = reactive<SiteBootstrap>(emptyData());
 
-export const siteState = reactive({
-  loading: false,
-  loaded: false,
-  error: '',
-});
-
 /** 单个字段并入：数组 splice / 对象递归，保持 @/data 导出的引用不变 */
 function mergeValue(group: Record<string, unknown>, key: string, value: unknown): void {
   const current = group[key];
@@ -130,25 +124,6 @@ function mergeSection(data: SectionPayload): void {
       continue;
     }
     mergeValue(target, key, value);
-  }
-}
-
-/** 全站启动：只取壳层组件（页头/侧栏/页脚/搜索）需要的公共数据 */
-export async function loadBase(): Promise<void> {
-  siteState.loading = true;
-  siteState.error = '';
-  try {
-    const [base, shell] = await Promise.all([
-      fetchSiteSection('base'),
-      fetchSiteSection('shell'),
-    ]);
-    mergeSection(base);
-    mergeSection(shell);
-    siteState.loaded = true;
-  } catch (error) {
-    siteState.error = error instanceof Error ? error.message : '数据加载失败';
-  } finally {
-    siteState.loading = false;
   }
 }
 

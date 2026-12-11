@@ -62,7 +62,7 @@ async function persist() {
   try {
     const payload = rows.value.map((r) => ({ ...r }));
     await syncResourceRequest('comment', payload as Record<string, unknown>[]);
-    await Promise.all([loadSection('site', 'shell'), loadSection('admin', 'comments')]);
+    await Promise.all([loadSection('site', 'commentList'), loadSection('admin', 'comments')]);
     show('已保存到数据库');
   } catch (error) {
     show(error instanceof Error ? error.message : '保存失败，请重试');

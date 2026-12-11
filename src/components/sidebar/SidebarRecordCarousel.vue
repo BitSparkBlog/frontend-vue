@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { recordList } from '@/data';
+import { useSections } from '@/composables/useSection';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
 import EmptyState from '../common/EmptyState.vue';
 
+useSections(['site/recordList']);
 const list = computed(() => recordList.slice(0, 5));
 const current = ref(0);
 const paused = ref(false);

@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import { useConfigStore } from '@/stores/config';
+import { loadSection } from '@/stores/siteState';
 import { articleList } from '@/data';
 import { dayFormat } from '@/utils/dayFormat';
 
@@ -29,6 +30,10 @@ const results = computed(() => {
 watch(searchOpen, async (val) => {
   if (val) {
     keyword.value = '';
+    void Promise.allSettled([
+      loadSection('site', 'articleList'),
+      loadSection('site', 'tagList'),
+    ]);
     document.body.style.overflow = 'hidden';
     await nextTick();
     inputRef.value?.focus();

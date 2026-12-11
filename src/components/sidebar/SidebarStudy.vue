@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { getTechnologyList } from '@/data';
+import { useSections } from '@/composables/useSection';
 import Panel from '../common/Panel.vue';
 import EmptyState from '../common/EmptyState.vue';
+useSections(['site/about']);
 /* 显示全部技术栈；7 列网格自动换行，后台保存后立即生效 */
 const items = computed(() => getTechnologyList());
 </script>

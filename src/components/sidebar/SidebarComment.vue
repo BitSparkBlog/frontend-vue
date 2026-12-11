@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { commentList } from '@/data';
+import { useSections } from '@/composables/useSection';
 import { getRelativeTimeLabel } from '@/utils/dayFormat';
 import Panel from '../common/Panel.vue';
 import EmptyState from '../common/EmptyState.vue';
 
+useSections(['site/commentList']);
 const list = computed(() => commentList.slice(0, 5));
 
 function pad(n: number) {
