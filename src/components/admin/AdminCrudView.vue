@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
+import CoordinatePicker from '@/components/common/CoordinatePicker.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
@@ -17,7 +18,7 @@ interface CrudColumn {
 interface CrudField {
   key: string;
   label: string;
-  kind?: 'text' | 'textarea' | 'number' | 'select' | 'upload' | 'images' | 'color';
+  kind?: 'text' | 'textarea' | 'number' | 'select' | 'upload' | 'images' | 'color' | 'coordinate';
   options?: { label: string; value: string }[];
   placeholder?: string;
   full?: boolean;
@@ -295,9 +296,9 @@ function remove(row: Record<string, unknown>) {
         <component
           v-for="f in fields"
           :key="f.key"
-          :is="f.kind === 'upload' || f.kind === 'images' ? 'div' : 'label'"
+          :is="f.kind === 'upload' || f.kind === 'images' || f.kind === 'coordinate' ? 'div' : 'label'"
           class="admin-field"
-          :class="{ 'admin-form-grid--full': f.full || f.kind === 'textarea' || f.kind === 'upload' || f.kind === 'images' }"
+          :class="{ 'admin-form-grid--full': f.full || f.kind === 'textarea' || f.kind === 'upload' || f.kind === 'images' || f.kind === 'coordinate' }"
         >
           <span class="admin-field__label">{{ f.label }}</span>
           <div v-if="f.kind === 'upload'" class="crud-upload">
@@ -374,6 +375,12 @@ function remove(row: Record<string, unknown>) {
               :placeholder="f.placeholder ?? 'var(--hud-red)'"
             />
           </div>
+          <CoordinatePicker
+            v-else-if="f.kind === 'coordinate'"
+            :model-value="form[f.key] ?? ''"
+            :placeholder="f.placeholder ?? ''"
+            @update:model-value="form[f.key] = $event"
+          />
           <input
             v-else
             v-model="form[f.key]"

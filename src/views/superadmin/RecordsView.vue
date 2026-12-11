@@ -11,7 +11,7 @@ const columns = [
   { key: 'content', label: '内容', kind: 'truncate' as const },
   { key: 'images', label: '图片', width: '80px', kind: 'images' as const },
   { key: 'mood', label: '心情', width: '70px' },
-  { key: 'location', label: '位置', width: '120px' },
+  { key: 'location', label: '坐标位置', width: '180px', kind: 'truncate' as const },
   { key: 'likeCount', label: '点赞', width: '70px', kind: 'num' as const },
   { key: 'createTime', label: '时间', width: '150px', kind: 'mono' as const },
   { key: 'actions', label: '操作', width: '110px', kind: 'actions' as const },
@@ -20,7 +20,12 @@ const fields = [
   { key: 'content', label: 'CONTENT / 闪念内容', kind: 'textarea' as const, placeholder: '记录这一刻的想法…' },
   { key: 'images', label: 'IMAGES / 图片', kind: 'images' as const, uploadType: 'record' },
   { key: 'mood', label: 'MOOD / 心情', placeholder: '如 😀' },
-  { key: 'location', label: 'LOCATION / 位置', placeholder: '如 广东 深圳' },
+  {
+    key: 'location',
+    label: 'LOCATION / 坐标位置',
+    kind: 'coordinate' as const,
+    placeholder: '点击地图拾取，或填写「经度,纬度」',
+  },
   { key: 'likeCount', label: 'LIKES / 点赞数', kind: 'number' as const },
   { key: 'createTime', label: 'TIME / 时间', placeholder: 'YYYY-MM-DD HH:mm:ss' },
 ];
@@ -42,7 +47,7 @@ useSection('admin/records');
   <AdminCrudView
     eyebrow="// FRONTEND_MODULE [ RECORDS ]"
     title="闪念管理"
-    desc="维护前台闪念页的短内容、心情与位置"
+    desc="维护前台闪念页的短内容、心情与坐标位置"
     code="RECORD"
     panel-title="闪念列表"
     panel-en="RECORD_STREAM"
