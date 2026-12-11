@@ -10,11 +10,6 @@ const category = computed(() => props.article.cateList?.[0]?.name ?? '未分类'
 /** 置顶：接口 is_top → camel() → isTop（0/1 或 boolean），真值才渲染，不 mock */
 const isPinned = computed(() => Number(props.article.isTop) === 1);
 const hasCover = computed(() => !!props.article.cover?.trim());
-/** 付费资源：列表接口已下发 resource.mode / amountCent，这里只做展示 */
-const paidPrice = computed(() => {
-  const resource = props.article.resource;
-  return resource?.mode === 'paid' ? `¥ ${(resource.amountCent / 100).toFixed(2)}` : '';
-});
 </script>
 
 <template>
@@ -41,7 +36,6 @@ const paidPrice = computed(() => {
           <AppIcon name="eye" size="11px" />
           {{ article.readCount }}
         </span>
-        <span v-if="paidPrice" class="post-card__price">付费 {{ paidPrice }}</span>
       </div>
     </div>
 
@@ -130,29 +124,28 @@ const paidPrice = computed(() => {
 
   &__meta {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 10px 18px;
+    gap: 10px 14px;
+    min-width: 0;
     margin-top: auto;
     font-size: 11px;
     line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
   }
 
   &__cate {
+    flex: none;
     color: var(--hud-red);
   }
 
   &__stat {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 5px;
     color: var(--hud-sub);
-  }
-
-  &__price {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    color: var(--hud-red);
-    white-space: nowrap;
   }
 }
 
