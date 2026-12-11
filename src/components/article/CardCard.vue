@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import type { Article } from '@/types';
 import { dayFormat } from '@/utils/dayFormat';
+import { extractFirstImage } from '@/utils/markdown';
 const props = defineProps<{ article: Article }>();
 
 const fullDate = computed(() => dayFormat(props.article.createTime));
@@ -9,16 +10,17 @@ const fullDate = computed(() => dayFormat(props.article.createTime));
 const category = computed(() => props.article.cateList?.[0]?.name ?? '未分类');
 /** 置顶：接口 is_top → camel() → isTop（0/1 或 boolean），真值才渲染，不 mock */
 const isPinned = computed(() => Number(props.article.isTop) === 1);
-const hasCover = computed(() => !!props.article.cover?.trim());
+const thumbnail = computed(() => extractFirstImage(props.article.content ?? ''));
+const hasThumbnail = computed(() => !!thumbnail.value.trim());
 </script>
 
 <template>
   <!--
     长条文字卡（参考图）：标题 / 摘要 / 分类+时间+浏览量。
-    有封面时在右侧补一张缩略图，无封面保持纯文字布局。
+    正文有图片时在右侧补一张缩略图，否则保持纯文字布局。
     整卡是链接（meta 里没有其它链接，不会嵌套 <a>），四角都可点。
   -->
-  <RouterLink :to="`/article/${article.id}`" class="post-card" :class="{ 'post-card--with-cover': hasCover }">
+  <RouterLink :to="`/article/${article.id}`" class="post-card" :class="{ 'post-card--with-cover': hasThumbnail }">
     <div class="post-card__body">
       <h3 class="post-card__title">
         <span v-if="isPinned" class="post-card__pin" aria-label="置顶">TOP</span>{{ article.title }}
@@ -39,7 +41,7 @@ const hasCover = computed(() => !!props.article.cover?.trim());
       </div>
     </div>
 
-    <img v-if="hasCover" :src="article.cover" :alt="article.title" loading="lazy" class="post-card__thumb" />
+    <img v-if="hasThumbnail" :src="thumbnail" :alt="article.title" loading="lazy" class="post-card__thumb" />
   </RouterLink>
 </template>
 
@@ -64,7 +66,7 @@ const hasCover = computed(() => !!props.article.cover?.trim());
     }
   }
 
-  /* 有封面：左侧文字 + 右侧缩略图 */
+  /* 有正文图片：左侧文字 + 右侧缩略图 */
   &--with-cover {
     gap: 16px;
   }
