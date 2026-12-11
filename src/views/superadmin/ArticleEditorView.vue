@@ -119,6 +119,7 @@ const editorRef = ref<ExposeParam | null>(null);
 const aiOpen = ref(false);
 const aiMode = ref<AiWriteMode>('article');
 const aiPrompt = ref('');
+const aiWordCount = ref(5000);
 const aiStreaming = ref(false);
 const aiThinking = ref(false);
 const aiChars = ref(0);
@@ -176,6 +177,7 @@ function formatSize(bytes: number) {
 function openAi() {
   aiPrompt.value = '';
   aiMode.value = 'article';
+  aiWordCount.value = 5000;
   aiOpen.value = true;
 }
 
@@ -186,6 +188,11 @@ function generateAi() {
     show('请输入写作要求');
     return;
   }
+  const wordCount = Number(aiWordCount.value);
+  if (!Number.isInteger(wordCount) || wordCount < 200 || wordCount > 20000) {
+    show('字数需为 200 到 20000 之间的整数');
+    return;
+  }
 
   const mode = aiMode.value;
   const payload = {
@@ -193,6 +200,7 @@ function generateAi() {
     prompt,
     title: form.title,
     content: mode === 'polish' || mode === 'continue' ? form.content : undefined,
+    wordCount,
   };
 
   const original = form.content;
@@ -454,7 +462,7 @@ async function save() {
               {{ aiPhase === 'META' ? 'AI 正在填充标题 / 标签 / 引言 / 关键词' : aiThinking ? 'AI 正在思考中' : 'AI 正在写入' }}
             </span>
             <span v-if="aiThinking" class="ai-stream__caret" aria-hidden="true" />
-            <span v-else-if="aiPhase !== 'META'" class="ai-stream__chars">{{ aiChars }} CHARS</span>
+            <span v-else-if="aiPhase !== 'META'" class="ai-stream__chars">{{ aiChars }} / {{ aiWordCount }} CHARS</span>
             <button class="ai-stream__stop" type="button" @click="stopAi">[ 停止生成 ]</button>
           </div>
           <MdEditor
@@ -498,6 +506,11 @@ async function save() {
             <option value="polish">润色全文</option>
           </select>
           <span class="admin-field__hint">润色替换全文；其余模式插入编辑器光标处</span>
+        </label>
+        <label class="admin-field admin-form-grid--full">
+          <span class="admin-field__label">LENGTH / 目标字数</span>
+          <input v-model.number="aiWordCount" class="admin-input" type="number" min="200" max="20000" step="500" />
+          <span class="admin-field__hint">默认 5000 字，范围 200 ~ 20000；仅控制正文篇幅，不影响标题 / 标签 / 引言 / 关键词生成</span>
         </label>
         <label class="admin-field admin-form-grid--full">
           <span class="admin-field__label">PROMPT / 写作要求 <em>*</em></span>

@@ -667,6 +667,8 @@ export interface AiStreamPayload {
   prompt: string;
   title?: string;
   content?: string;
+  /** 目标字数，仅控制正文篇幅 */
+  wordCount?: number;
 }
 
 /** AI 生成的文章元数据：标题 / 标签 / 引言 / 关键词 */
