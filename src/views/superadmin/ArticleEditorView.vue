@@ -46,6 +46,8 @@ const previewDefault = !(typeof window !== 'undefined' && window.matchMedia('(ma
 const form = reactive({
   title: '',
   content: '',
+  /** 本次上传的封面；留空时后端自动提取正文首图 */
+  cover: '',
   seoDescription: '',
   keywords: '',
   category: '',
@@ -58,6 +60,8 @@ const form = reactive({
   resourcePrice: '',
 });
 const initialized = ref(false);
+const coverUploading = ref(false);
+const coverInput = ref<HTMLInputElement | null>(null);
 const resourceUploading = ref(false);
 const resourceInput = ref<HTMLInputElement | null>(null);
 /** 付费但缺文件：保存时配置会被整条丢弃，提前警示 */
@@ -67,6 +71,7 @@ function resetForm() {
   Object.assign(form, {
     title: '',
     content: '',
+    cover: '',
     seoDescription: '',
     keywords: '',
     category: categoryOptions.value[0] ?? '',
@@ -96,6 +101,7 @@ watch(
       Object.assign(form, {
         title: article.title,
         content: article.content ?? '',
+        cover: article.cover ?? '',
         seoDescription: article.seoDescription ?? '',
         keywords: article.keywords ?? '',
         category: article.category,
@@ -142,6 +148,23 @@ async function onArticleUploadImg(
     callback(urls);
   } catch (error) {
     show(error instanceof Error ? error.message : '图片上传失败');
+  }
+}
+
+/** 封面显式上传优先；未上传时由后端保存文章提取正文首图 */
+async function onCoverChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  coverUploading.value = true;
+  try {
+    form.cover = (await uploadImageRequest('article', file)).url;
+    show('封面已上传，保存文章后生效');
+  } catch (error) {
+    show(error instanceof Error ? error.message : '封面上传失败');
+  } finally {
+    coverUploading.value = false;
+    input.value = '';
   }
 }
 
@@ -299,6 +322,7 @@ async function save() {
   const payload = {
     title: form.title.trim(),
     content: form.content,
+    cover: form.cover.trim(),
     seoDescription: form.seoDescription.trim(),
     keywords: form.keywords.trim(),
     resource: form.resource ? { ...form.resource, mode: form.resourceMode, amountCent } : null,
@@ -368,6 +392,36 @@ async function save() {
           <span class="admin-field__label">TITLE / 文章标题 <em>*</em></span>
           <input v-model="form.title" class="admin-input" placeholder="输入文章标题" />
         </label>
+        <div class="admin-field admin-form-grid--full article-cover">
+          <span class="admin-field__label">COVER / 封面</span>
+          <div class="article-cover__bar">
+            <input
+              ref="coverInput"
+              type="file"
+              accept="image/*"
+              class="article-cover__file"
+              @change="onCoverChange"
+            />
+            <button
+              type="button"
+              class="admin-btn article-cover__upload"
+              :disabled="coverUploading"
+              @click="coverInput?.click()"
+            >
+              {{ coverUploading ? '上传中…' : '[ 上传封面 ]' }}
+            </button>
+            <button
+              v-if="form.cover"
+              type="button"
+              class="article-cover__remove"
+              @click="form.cover = ''"
+            >
+              [ 移除封面 ]
+            </button>
+            <img v-if="form.cover" :src="form.cover" alt="封面预览" class="article-cover__preview" />
+          </div>
+          <span class="admin-field__hint">显式上传优先；留空或移除时保存文章会自动提取正文第一张图片</span>
+        </div>
         <label class="admin-field">
           <span class="admin-field__label">CATEGORY / 分类</span>
           <select v-model="form.category" class="admin-select">
@@ -544,6 +598,44 @@ async function save() {
   gap: 8px;
   padding: 14px 18px;
   border-top: 1px solid var(--hud-line-2);
+}
+
+.article-cover {
+  gap: 8px;
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__file {
+    display: none;
+  }
+
+  &__upload.admin-btn {
+    min-height: 34px;
+    flex: none;
+    padding: 0 12px;
+  }
+
+  &__remove {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--hud-red);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  &__preview {
+    width: 96px;
+    height: 60px;
+    border: 1px solid var(--hud-line-2);
+    object-fit: cover;
+  }
 }
 
 .article-resource {

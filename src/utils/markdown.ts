@@ -135,29 +135,6 @@ export interface Heading {
   slug: string;
 }
 
-/** 提取正文第一张图片，兼容 Markdown 语法与 HTML img 标签 */
-export function extractFirstImage(markdown = ''): string {
-  const find = (tokens: ReturnType<typeof md.parse>): string => {
-    for (const token of tokens) {
-      if (token.type === 'image') {
-        const src = token.attrGet('src') ?? '';
-        if (src) return src;
-      }
-      if (token.type === 'html_inline' || token.type === 'html_block') {
-        const match = /<img\b[^>]*\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(token.content);
-        const src = match?.[1] ?? match?.[2] ?? match?.[3] ?? '';
-        if (src) return src;
-      }
-      if (token.children) {
-        const src = find(token.children);
-        if (src) return src;
-      }
-    }
-    return '';
-  };
-  return find(md.parse(markdown, {}));
-}
-
 /** 从 Markdown 中提取标题（用于 TOC） */
 export function extractArticleHeadings(markdown = ''): Heading[] {
   const headings: Heading[] = [];

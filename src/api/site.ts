@@ -373,6 +373,8 @@ export function saveArticleSeoRequest(
 export interface ArticleWritePayload {
   title: string;
   content: string;
+  /** 本次上传的封面；留空时后端从正文提取首图 */
+  cover: string;
   seoDescription: string;
   keywords: string;
   resource?: {

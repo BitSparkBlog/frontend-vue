@@ -18,6 +18,7 @@ export interface AdminArticle {
   id: string;
   title: string;
   content: string;
+  cover?: string;
   /** 页面级 SEO 描述；留空时前台回退到文章摘要 */
   seoDescription?: string;
   keywords?: string;
