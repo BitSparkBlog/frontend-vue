@@ -47,15 +47,20 @@ watch(
   () => siteData.admin.paymentSettings,
   (next) => {
     if (synced.value || !next?.wechat || typeof next.wechat.configured !== 'boolean') return;
-    // 密钥字段一律不回填：留空表示保持原值
+    // 回显已配置值：含公钥与密钥明文，避免再次保存时把已有字段覆盖成空
     form.wechat.enabled = next.wechat.enabled;
     form.wechat.mchid = next.wechat.mchid;
     form.wechat.appid = next.wechat.appid;
     form.wechat.serialNo = next.wechat.serialNo;
     form.wechat.publicKeyId = next.wechat.publicKeyId;
+    form.wechat.publicKey = next.wechat.publicKey;
+    form.wechat.privateKey = next.wechat.privateKey;
+    form.wechat.apiV3Key = next.wechat.apiV3Key;
     form.wechat.notifyUrl = next.wechat.notifyUrl;
     form.alipay.enabled = next.alipay.enabled;
     form.alipay.appId = next.alipay.appId;
+    form.alipay.publicKey = next.alipay.publicKey;
+    form.alipay.privateKey = next.alipay.privateKey;
     form.alipay.notifyUrl = next.alipay.notifyUrl;
     form.alipay.returnUrl = next.alipay.returnUrl;
     synced.value = true;
@@ -68,11 +73,15 @@ async function save() {
   try {
     const result = await savePaymentSettingsRequest(form);
     Object.assign(siteData.admin.paymentSettings, result.paymentSettings);
-    form.wechat.privateKey = '';
-    form.wechat.apiV3Key = '';
+    // 明文回显：用保存后的视图回填密钥字段，保持界面与存储一致；清除操作返回空则显示空
+    const saved = result.paymentSettings;
+    form.wechat.publicKey = saved.wechat.publicKey;
+    form.wechat.privateKey = saved.wechat.privateKey;
+    form.wechat.apiV3Key = saved.wechat.apiV3Key;
     form.wechat.clearPrivateKey = false;
     form.wechat.clearApiV3Key = false;
-    form.alipay.privateKey = '';
+    form.alipay.publicKey = saved.alipay.publicKey;
+    form.alipay.privateKey = saved.alipay.privateKey;
     form.alipay.clearPrivateKey = false;
     show('支付配置已保存');
   } catch (error) {
@@ -89,7 +98,7 @@ async function save() {
       <div>
         <p class="admin-page__eyebrow">// PAYMENT_MODULE [ SETTINGS ]</p>
         <h1 class="admin-page__title">支付配置</h1>
-        <p class="admin-page__desc">微信支付 APIv3 与支付宝网页支付；密钥仅服务端加密保存，不回显明文</p>
+        <p class="admin-page__desc">微信支付 APIv3 与支付宝网页支付；已配置密钥回显明文，仅可在可信网络下管理</p>
       </div>
       <div class="admin-page__stat">
         <span>ACTIVE</span>{{ enabledCount }} / 2
@@ -142,7 +151,7 @@ async function save() {
         </div>
         <div class="pay-field">
           <label class="pay-label" for="wx-apiv3">APIv3 密钥</label>
-          <input id="wx-apiv3" v-model="form.wechat.apiV3Key" class="admin-input" type="password" :placeholder="siteData.admin.paymentSettings?.wechat?.configured ? '已加密保存，留空保持不变' : '32 位 APIv3 密钥'" autocomplete="new-password" />
+          <input id="wx-apiv3" v-model="form.wechat.apiV3Key" class="admin-input" type="text" placeholder="32 位 APIv3 密钥" autocomplete="off" />
           <label v-if="siteData.admin.paymentSettings?.wechat?.configured" class="pay-clear">
             <input v-model="form.wechat.clearApiV3Key" type="checkbox" /> 清除已保存的 APIv3 密钥
           </label>
@@ -199,7 +208,7 @@ async function save() {
     </div>
 
     <footer class="payment-foot">
-      <span class="payment-foot__note">// WECHAT / ALIPAY · 密钥仅服务端加密写入，明文不回显</span>
+      <span class="payment-foot__note">// WECHAT / ALIPAY · 密钥加密入库、明文回显；请勿在公共网络下打开此页</span>
       <button type="button" class="admin-btn admin-btn--primary" :disabled="saving" @click="save">
         <AppIcon name="check" :size="13" /> [ {{ saving ? '保存中' : '保存配置' }} ]
       </button>

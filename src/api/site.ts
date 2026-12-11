@@ -68,7 +68,7 @@ export interface AdminBootstrap {
   adminAiSettings: AiSettings;
   /** 高德配置（脱敏）：密钥只返回是否已配置，不返回明文 */
   amapSettings: AmapSettings;
-  /** 支付配置（脱敏）：密钥只返回是否已配置，不返回明文 */
+  /** 支付配置：按管理端要求回显已配置值（含密钥明文，仅可信网络下使用） */
   paymentSettings: PaymentSettingsView;
 }
 
@@ -740,7 +740,7 @@ export function queryPaymentOrderRequest(orderNo: string): Promise<PaymentOrderS
   });
 }
 
-/** 支付配置视图：只含非敏感字段与是否已配置 */
+/** 支付配置视图：按管理端要求回显已配置值（含密钥明文，仅可信网络下使用） */
 export interface PaymentSettingsView {
   wechat: {
     enabled: boolean;
@@ -749,6 +749,9 @@ export interface PaymentSettingsView {
     appid: string;
     serialNo: string;
     publicKeyId: string;
+    publicKey: string;
+    privateKey: string;
+    apiV3Key: string;
     notifyUrl: string;
     updatedAt: string;
   };
@@ -756,6 +759,8 @@ export interface PaymentSettingsView {
     enabled: boolean;
     configured: boolean;
     appId: string;
+    publicKey: string;
+    privateKey: string;
     notifyUrl: string;
     returnUrl: string;
     updatedAt: string;
