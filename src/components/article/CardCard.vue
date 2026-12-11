@@ -86,10 +86,13 @@ const hasCover = computed(() => !!props.article.cover?.trim());
   }
 
   &__title {
+    overflow: hidden;
     font-size: 16px;
     font-weight: 700;
     line-height: 1.35;
     color: var(--hud-white);
+    white-space: nowrap;
+    text-overflow: ellipsis;
     transition: color 0.2s ease;
   }
 
