@@ -1,4 +1,5 @@
 import { adminToken, clearAuth } from '@/utils/auth';
+import { usePageLoader } from '@/composables/usePageLoader';
 
 interface ApiResponse<T> {
   code: number;
@@ -29,7 +30,17 @@ function isAuthFailure(status: number, path: string): boolean {
   return status === 401 && path !== '/login';
 }
 
-export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+/**
+ * 对外请求入口：页面加载事务期间自动登记，供加载页等待全部请求返回。
+ * 写操作（POST/PUT/DELETE）不登记，避免保存类请求拖住加载页。
+ */
+export function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  const promise = requestRaw<T>(path, init);
+  return method === 'GET' ? usePageLoader().track(promise) : promise;
+}
+
+async function requestRaw<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = storedToken();
   let response: Response;
   try {

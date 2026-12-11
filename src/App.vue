@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { applyDocumentTitle, loadSection, sectionTitle, siteData } from '@/stores/siteState';
 import { useConfigStore } from '@/stores/config';
 import RouteProgress from './components/layout/RouteProgress.vue';
@@ -15,7 +15,6 @@ import PageLoader from './components/common/PageLoader.vue';
 import { usePageLoader } from './composables/usePageLoader';
 import { useVisitor } from './composables/useVisitor';
 
-const router = useRouter();
 const route = useRoute();
 const config = useConfigStore();
 /** 后端「显示设置」作为首次访问默认值；用户本地已切换偏好保持优先 */
@@ -26,7 +25,7 @@ watch(
 );
 /** superadmin 是独立全屏后台，绕过前台 header/footer/悬浮件 */
 const standalone = computed(() => Boolean(route.meta.standalone));
-const { visible, progress, status, title, start, done } = usePageLoader();
+const { visible, progress, status, title, start, settle } = usePageLoader();
 /** 前台访客身份：进入前台仅静默恢复已有身份，弹窗留给评论/留言提交时按需触发 */
 const visitor = useVisitor();
 watch(
@@ -93,7 +92,7 @@ watch(
   { immediate: true }
 );
 
-/* 首屏：挂载即点亮，路由就绪后收尾 */
+/* 首屏：挂载即点亮；站点级数据与页面数据一起纳入事务，由页面挂载后统一收尾 */
 start('booting system…');
 onMounted(() => {
   // 站点级数据按字段单独请求，不再等待公共壳层聚合接口
@@ -102,8 +101,12 @@ onMounted(() => {
     loadSection('site', 'profile'),
     loadSection('site', 'theme'),
   ]);
-  router.isReady().then(() => done('system ready.'));
 });
+
+/** 页面组件挂载完成：等待本页登记的请求全部返回后再关闭加载页 */
+function onPageMounted() {
+  void settle('system ready.');
+}
 </script>
 
 <template>
@@ -122,7 +125,7 @@ onMounted(() => {
     <main :class="standalone ? 'flex-1' : 'min-h-[calc(100vh-300px)] flex-1'">
       <RouterView v-slot="{ Component, route: current }">
         <Transition name="page" mode="out-in">
-          <component :is="Component" :key="current.path" />
+          <component :is="Component" :key="current.path" @vue:mounted="onPageMounted" />
         </Transition>
       </RouterView>
     </main>

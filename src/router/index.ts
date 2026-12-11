@@ -353,10 +353,7 @@ router.beforeEach((to, from) => {
   if (from === START_LOCATION) return;
   loader.start('routing…');
 });
-router.afterEach((_to, from) => {
-  if (from === START_LOCATION) return;
-  loader.done('ready.');
-});
+/* 路由切换不再立即关闭加载页：由页面组件挂载时触发 settle，等该页请求全部返回 */
 router.onError(() => loader.done('failed.'));
 
 router.afterEach((to) => {
