@@ -63,8 +63,23 @@ watch(
   { deep: true, immediate: true }
 );
 
-/* 访客定位：高德密钥只在服务端加密存储，不回填明文 */
-const amapSettings = reactive<{ key: string; clearKey: boolean }>({ key: '', clearKey: false });
+/* 高德：Web 服务密钥只在服务端加密存储不回填；JSAPI Key / 安全密钥需浏览器明文加载，按接口回显 */
+const amapSettings = reactive({
+  key: '',
+  clearKey: false,
+  jsapiKey: '',
+  securityJsCode: '',
+});
+
+watch(
+  () => siteData.admin.amapSettings,
+  (next) => {
+    if (!next || typeof next.configured !== 'boolean') return;
+    amapSettings.jsapiKey = next.jsapiKey ?? '';
+    amapSettings.securityJsCode = next.securityJsCode ?? '';
+  },
+  { deep: true, immediate: true }
+);
 
 /* 个人资料：统一数据源 profile，保存后同步前台各展示位 */
 const profile = reactive<Profile>({ ...siteData.profile });
@@ -400,6 +415,8 @@ async function persistAmap() {
   const result = await saveAmapSettingsRequest({
     key: amapSettings.key.trim(),
     clearKey: amapSettings.clearKey,
+    jsapiKey: amapSettings.jsapiKey.trim(),
+    securityJsCode: amapSettings.securityJsCode.trim(),
   });
   Object.assign(siteData.admin.amapSettings, result.amapSettings);
   amapSettings.key = '';
@@ -867,7 +884,7 @@ useSection('admin/settings');
       </form>
     </AdminPanel>
 
-    <AdminPanel title="访客定位" en="GEO IP" code="// AMAP WEB SERVICE KEY">
+    <AdminPanel title="高德地图" en="AMAP CONFIG" code="// AMAP WEB SERVICE + JSAPI">
       <form class="settings-profile" @submit.prevent="save">
         <div class="admin-form-grid">
           <label class="admin-field admin-form-grid--full">
@@ -889,11 +906,29 @@ useSection('admin/settings');
           </label>
           <label class="admin-field admin-form-grid--full settings-ai-clear">
             <input v-model="amapSettings.clearKey" type="checkbox" class="settings-switch" />
-            <span class="admin-field__label">清除已保存密钥（勾选后下一次保存会删除）</span>
+            <span class="admin-field__label">清除已保存的 Web 服务密钥（勾选后下一次保存会删除）</span>
+          </label>
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">AMAP_JSAPI_KEY / 浏览器端 JSAPI Key</span>
+            <input
+              v-model="amapSettings.jsapiKey"
+              class="admin-input"
+              placeholder="填写「Web 端 (JSAPI)」类型 Key，供坐标拾取组件加载地图"
+            />
+            <span class="admin-field__hint">坐标拾取组件使用；与上面的 Web 服务 Key 是两种不同服务平台，不能混用。需在高德控制台配置域名白名单。</span>
+          </label>
+          <label class="admin-field admin-form-grid--full">
+            <span class="admin-field__label">AMAP_SECURITY_CODE / JSAPI 安全密钥</span>
+            <input
+              v-model="amapSettings.securityJsCode"
+              class="admin-input"
+              placeholder="与 JSAPI Key 配套的安全密钥（jscode）"
+            />
+            <span class="admin-field__hint">JSAPI 2.0 新申请的 Key 必须同时配置安全密钥，否则地图会加载失败。</span>
           </label>
           <p class="admin-field__hint admin-form-grid--full settings-geo-link">
             到 <a href="https://console.amap.com/dev/key/app" target="_blank" rel="noopener">高德开放平台</a>
-            创建应用并申请「Web 服务 API」类型 Key（个人开发者免费，仅支持国内 IPv4）；留空或解析失败时跳过，不影响访客登记。
+            创建应用并分别申请「Web 服务 API」（访客 IP 定位）与「Web 端 (JSAPI)」（坐标拾取）类型 Key；密码框留空表示保持不变。
           </p>
         </div>
       </form>

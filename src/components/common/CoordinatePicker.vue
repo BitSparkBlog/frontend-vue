@@ -2,11 +2,12 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminModal from '@/components/admin/AdminModal.vue';
+import { siteData } from '@/stores/siteState';
 
 /**
  * 坐标拾取组件
- * - 合规地图服务商：腾讯位置服务（GCJ-02）
- * - Key 只从 VITE_TMAP_KEY 读取，源码内不内置任何可用密钥
+ * - 合规地图服务商：高德地图 JSAPI 2.0（GCJ-02）
+ * - Key 优先取后台「系统设置 → 高德地图」的 JSAPI Key，源码内不内置任何可用密钥
  * - 未配置 Key 时仍可手动输入经纬度，地图区给出配置提示
  *
  * 输出格式：地址（可选） + 英文括号包裹的 `经度,纬度`，例如：
@@ -22,48 +23,46 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>();
 
-/* -------------------- 腾讯地图 SDK 最小类型 -------------------- */
-type LatLngLike = { lat: number; lng: number };
-interface TMapLike {
-  LatLng: new (lat: number, lng: number) => LatLngLike;
-  Map: new (
-    container: HTMLElement,
-    options: { center: LatLngLike; zoom: number }
-  ) => {
-    on: (event: string, handler: (evt: { latLng?: LatLngLike }) => void) => void;
-    setCenter: (position: LatLngLike) => void;
-    destroy?: () => void;
-  };
-  MultiMarker: new (options: unknown) => {
-    setGeometries: (geometries: unknown[]) => void;
-  };
-  MarkerStyle: new (options: unknown) => unknown;
-  service?: {
-    Geocoder?: new () => {
-      getAddress: (options: { location: LatLngLike }) => Promise<{
-        result?: {
-          address?: string;
-          formatted_addresses?: { recommend?: string };
-        };
-      }>;
-    };
+/* -------------------- 高德 JSAPI 最小类型 -------------------- */
+type LngLatTuple = [number, number];
+interface AMapLngLatLike {
+  getLng: () => number;
+  getLat: () => number;
+}
+interface AMapMapLike {
+  on: (event: string, handler: (evt: { lnglat?: AMapLngLatLike }) => void) => void;
+  setCenter: (position: LngLatTuple) => void;
+  destroy?: () => void;
+}
+interface AMapMarkerLike {
+  setPosition: (position: LngLatTuple) => void;
+  setMap: (map: AMapMapLike | null) => void;
+}
+interface AMapGeocoderResult {
+  regeocode?: { formattedAddress?: string };
+}
+interface AMapLike {
+  Map: new (container: HTMLElement, options: { zoom: number; center: LngLatTuple }) => AMapMapLike;
+  Marker: new (options: { position: LngLatTuple; map: AMapMapLike }) => AMapMarkerLike;
+  Geocoder?: new (options?: Record<string, unknown>) => {
+    getAddress: (
+      position: LngLatTuple,
+      callback: (status: string, result: AMapGeocoderResult) => void
+    ) => void;
   };
 }
 declare global {
   interface Window {
-    TMap?: TMapLike;
-    __tmapLoader?: Promise<TMapLike>;
+    AMap?: AMapLike;
+    _AMapSecurityConfig?: { securityJsCode: string };
+    __amapLoader?: Promise<AMapLike>;
   }
 }
 
-/** 源码里只保留占位符，真实 Key 由部署方在 .env.local 配置 */
-const TMAP_KEY_PLACEHOLDER = '请到腾讯位置服务开放平台申请自己的 Key 并替换此占位符';
-const CHINA_CENTER = { lng: 104.195397, lat: 35.86166 };
-
-/** 红点标记：内联 SVG，不引用官方 demo 图片 */
-const PIN_SVG = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="28" viewBox="0 0 20 28"><path fill="#e63946" stroke="#ffffff" stroke-width="1.5" d="M10 1C5.3 1 1.5 4.8 1.5 9.5c0 6 8.5 17 8.5 17s8.5-11 8.5-17C18.5 4.8 14.7 1 10 1z"/><circle cx="10" cy="9.5" r="3.2" fill="#ffffff"/></svg>'
-)}`;
+/** 源码里只保留占位符，真实 Key 由后台系统设置（或部署方 .env.local）提供 */
+const AMAP_KEY_PLACEHOLDER = '请到高德开放平台申请自己的 Key 并替换此占位符';
+const AMAP_KEY_URL = 'https://console.amap.com/dev/key/app';
+const CHINA_CENTER: LngLatTuple = [104.195397, 35.86166];
 
 const mapOpen = ref(false);
 const mapContainer = ref<HTMLElement | null>(null);
@@ -73,19 +72,19 @@ const lngInput = ref('');
 const latInput = ref('');
 const pickedText = ref('');
 
-let map: InstanceType<TMapLike['Map']> | null = null;
-let markerLayer: InstanceType<TMapLike['MultiMarker']> | null = null;
-let currentTMap: TMapLike | null = null;
+let map: AMapMapLike | null = null;
+let marker: AMapMarkerLike | null = null;
+let currentAMap: AMapLike | null = null;
 
 /** 从已有文本中提取 `经度,纬度`，兼容中英文逗号与括号写法 */
-function parseCoordinate(value: string): LatLngLike | null {
+function parseCoordinate(value: string): LngLatTuple | null {
   const match = value.match(/(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)/);
   if (!match) return null;
   const lng = Number(match[1]);
   const lat = Number(match[2]);
   if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
   if (lng < -180 || lng > 180 || lat < -90 || lat > 90) return null;
-  return { lat, lng };
+  return [lng, lat];
 }
 
 function formatValue(lng: number, lat: number, address = ''): string {
@@ -98,35 +97,53 @@ function commit(lng: number, lat: number, address = '') {
   emit('update:modelValue', pickedText.value);
 }
 
-function loadTMap(): Promise<TMapLike> {
-  if (window.TMap) return Promise.resolve(window.TMap);
-  if (window.__tmapLoader) return window.__tmapLoader;
+/** Key 来源：后台系统设置优先，环境变量兜底；安全密钥同理 */
+function resolveCredentials(): { key: string; securityCode: string } {
+  const configured = siteData.admin.amapSettings ?? {};
+  const key =
+    (configured.jsapiKey ?? '').trim() ||
+    (import.meta.env.VITE_AMAP_KEY ?? '').trim() ||
+    AMAP_KEY_PLACEHOLDER;
+  const securityCode =
+    (configured.securityJsCode ?? '').trim() ||
+    (import.meta.env.VITE_AMAP_SECURITY_CODE ?? '').trim();
+  return { key, securityCode };
+}
 
-  const key = (import.meta.env.VITE_TMAP_KEY ?? '').trim() || TMAP_KEY_PLACEHOLDER;
-  if (key === TMAP_KEY_PLACEHOLDER) {
-    return Promise.reject(new Error('尚未配置地图 Key：请在前端 .env.local 设置 VITE_TMAP_KEY'));
+function loadAMap(): Promise<AMapLike> {
+  if (window.AMap) return Promise.resolve(window.AMap);
+  if (window.__amapLoader) return window.__amapLoader;
+
+  const { key, securityCode } = resolveCredentials();
+  if (key === AMAP_KEY_PLACEHOLDER) {
+    return Promise.reject(
+      new Error('尚未配置高德 JSAPI Key：请在后台「系统设置 → 高德地图」填写浏览器端 JSAPI Key')
+    );
   }
 
-  window.__tmapLoader = new Promise<TMapLike>((resolve, reject) => {
+  window.__amapLoader = new Promise<AMapLike>((resolve, reject) => {
+    // 安全密钥必须在 SDK 加载前配置，否则 JSAPI 2.0 会拒绝服务
+    if (securityCode) {
+      window._AMapSecurityConfig = { securityJsCode: securityCode };
+    }
     const script = document.createElement('script');
-    script.src = `https://map.qq.com/api/gljs?v=1.exp&libraries=service&key=${encodeURIComponent(key)}`;
+    script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&plugin=AMap.Geocoder`;
     script.async = true;
-    script.onload = () => (window.TMap ? resolve(window.TMap) : reject(new Error('地图 SDK 未就绪')));
+    script.onload = () => (window.AMap ? resolve(window.AMap) : reject(new Error('地图 SDK 未就绪')));
     script.onerror = () => reject(new Error('地图 SDK 加载失败，请检查网络、Key 与域名白名单'));
     document.head.appendChild(script);
   });
-  return window.__tmapLoader;
+  return window.__amapLoader;
 }
 
 function setMarker(lng: number, lat: number) {
-  if (!currentTMap || !markerLayer) return;
-  markerLayer.setGeometries([
-    {
-      id: 'picked',
-      styleId: 'pin',
-      position: new currentTMap.LatLng(lat, lng),
-    },
-  ]);
+  if (!currentAMap || !map) return;
+  const position: LngLatTuple = [lng, lat];
+  if (marker) {
+    marker.setPosition(position);
+    return;
+  }
+  marker = new currentAMap.Marker({ position, map });
 }
 
 /** 点击地图或手动定位：落点 + 尽力逆地理编码，失败时只保存坐标 */
@@ -134,15 +151,19 @@ async function pick(lng: number, lat: number) {
   lngInput.value = lng.toFixed(6);
   latInput.value = lat.toFixed(6);
   setMarker(lng, lat);
-  map?.setCenter(new currentTMap!.LatLng(lat, lng));
+  map?.setCenter([lng, lat]);
   commit(lng, lat);
 
-  const geocoder = currentTMap?.service?.Geocoder;
-  if (!geocoder) return;
+  const Geocoder = currentAMap?.Geocoder;
+  if (!Geocoder) return;
   try {
-    const result = await new geocoder().getAddress({ location: new currentTMap!.LatLng(lat, lng) });
-    const address = result.result?.address || result.result?.formatted_addresses?.recommend || '';
-    if (address) commit(lng, lat, address);
+    await new Promise<void>((resolve) => {
+      new Geocoder().getAddress([lng, lat], (status, result) => {
+        const address = status === 'complete' ? result.regeocode?.formattedAddress ?? '' : '';
+        if (address) commit(lng, lat, address);
+        resolve();
+      });
+    });
   } catch {
     // 逆地理编码失败不影响坐标保存
   }
@@ -164,35 +185,28 @@ async function openMap() {
   loadError.value = '';
   pickedText.value = props.modelValue ?? '';
   const parsed = parseCoordinate(pickedText.value);
-  lngInput.value = parsed ? parsed.lng.toFixed(6) : String(CHINA_CENTER.lng);
-  latInput.value = parsed ? parsed.lat.toFixed(6) : String(CHINA_CENTER.lat);
+  lngInput.value = parsed ? String(parsed[0]) : String(CHINA_CENTER[0]);
+  latInput.value = parsed ? String(parsed[1]) : String(CHINA_CENTER[1]);
   await nextTick();
   if (!mapContainer.value) return;
 
   mapLoading.value = true;
   try {
-    const TMap = await loadTMap();
-    currentTMap = TMap;
+    const AMap = await loadAMap();
+    currentAMap = AMap;
     const center = parsed ?? CHINA_CENTER;
-    map = new TMap.Map(mapContainer.value, {
-      center: new TMap.LatLng(center.lat, center.lng),
+    map = new AMap.Map(mapContainer.value, {
       zoom: parsed ? 14 : 4,
-    });
-    markerLayer = new TMap.MultiMarker({
-      map,
-      styles: {
-        pin: new TMap.MarkerStyle({ width: 20, height: 28, anchor: { x: 10, y: 28 }, src: PIN_SVG }),
-      },
-      geometries: [],
+      center,
     });
     map.on('click', (evt) => {
-      if (!evt.latLng) return;
-      void pick(evt.latLng.lng, evt.latLng.lat);
+      if (!evt.lnglat) return;
+      void pick(evt.lnglat.getLng(), evt.lnglat.getLat());
     });
-    if (parsed) setMarker(parsed.lng, parsed.lat);
+    if (parsed) setMarker(parsed[0], parsed[1]);
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : '地图初始化失败';
-    window.__tmapLoader = undefined;
+    window.__amapLoader = undefined;
   } finally {
     mapLoading.value = false;
   }
@@ -200,16 +214,14 @@ async function openMap() {
 
 function closeMap() {
   mapOpen.value = false;
-  map = null;
-  markerLayer = null;
-  currentTMap = null;
 }
 
 watch(mapOpen, (open) => {
   if (!open) {
+    map?.destroy?.();
     map = null;
-    markerLayer = null;
-    currentTMap = null;
+    marker = null;
+    currentAMap = null;
   }
 });
 onBeforeUnmount(() => {
@@ -231,7 +243,7 @@ onBeforeUnmount(() => {
         <AppIcon name="location-dot" :size="13" /> 拾取坐标
       </button>
     </div>
-    <span class="coord-picker__hint">// 腾讯地图 GCJ-02；点击拾取或手动输入「经度,纬度」</span>
+    <span class="coord-picker__hint">// 高德地图 GCJ-02；点击拾取或手动输入「经度,纬度」</span>
 
     <AdminModal v-model="mapOpen" title="坐标拾取" en="COORD_PICKER" width="720px">
       <div class="coord-picker__manual">
@@ -251,7 +263,7 @@ onBeforeUnmount(() => {
         <div v-if="mapLoading" class="coord-picker__overlay">// 地图加载中…</div>
         <div v-if="loadError" class="coord-picker__overlay coord-picker__overlay--error">
           <span>// {{ loadError }}</span>
-          <span>// 申请地址：https://lbs.qq.com/dev/console/key/manage</span>
+          <span>// 申请地址：{{ AMAP_KEY_URL }}</span>
         </div>
       </div>
 
@@ -315,7 +327,7 @@ onBeforeUnmount(() => {
     background: var(--hud-panel-2);
   }
 
-  /* 地图容器必须有固定高度，否则 GL SDK 无法渲染 */
+  /* 地图容器必须有固定高度，否则 SDK 无法渲染 */
   &__map {
     width: 100%;
     height: 420px;

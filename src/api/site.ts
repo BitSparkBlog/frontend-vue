@@ -66,7 +66,7 @@ export interface AdminBootstrap {
   adminSettings: AdminSettingGroup[];
   /** AI 编写配置（脱敏）：密钥只返回是否已配置，不返回明文 */
   adminAiSettings: AiSettings;
-  /** 高德配置（脱敏）：密钥只返回是否已配置，不返回明文 */
+  /** 高德配置：Web 服务密钥脱敏，JSAPI Key / 安全密钥按管理端需要回显 */
   amapSettings: AmapSettings;
   /** 支付配置：按管理端要求回显已配置值（含密钥明文，仅可信网络下使用） */
   paymentSettings: PaymentSettingsView;
@@ -79,9 +79,21 @@ export interface VisitorGeoPoint {
   visitors: number;
 }
 
+/** 高德配置：Web 服务密钥脱敏，JSAPI Key / 安全密钥需浏览器明文加载 */
 export interface AmapSettings {
   configured: boolean;
   updatedAt: string;
+  /** 浏览器端 JSAPI Key，需在高德开放平台配置域名白名单 */
+  jsapiKey: string;
+  /** JSAPI 2.0 安全密钥，与 Key 配套使用 */
+  securityJsCode: string;
+}
+
+export interface AmapSettingsPayload {
+  key: string;
+  clearKey?: boolean;
+  jsapiKey?: string;
+  securityJsCode?: string;
 }
 
 export interface AiSettings {
@@ -392,8 +404,8 @@ export function saveAiSettingsRequest(payload: AiSettingsPayload): Promise<{ aiS
   });
 }
 
-/** 高德 Web 服务 Key 只在服务端加密保存，请求与响应都不回传明文 */
-export function saveAmapSettingsRequest(payload: { key: string; clearKey?: boolean }): Promise<{ amapSettings: AmapSettings }> {
+/** 高德 Web 服务 Key 只在服务端加密保存；JSAPI Key / 安全密钥需明文下发，前端据此加载地图 */
+export function saveAmapSettingsRequest(payload: AmapSettingsPayload): Promise<{ amapSettings: AmapSettings }> {
   return request<{ amapSettings: AmapSettings }>('/config/amap', {
     method: 'PUT',
     body: JSON.stringify(payload),
