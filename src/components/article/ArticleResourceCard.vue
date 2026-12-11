@@ -283,7 +283,7 @@ onBeforeUnmount(stopPoll);
     color: var(--hud-sub);
 
     &.is-paid {
-      border-color: var(--hud-red);
+      border: 0;
       color: var(--hud-red);
     }
   }
