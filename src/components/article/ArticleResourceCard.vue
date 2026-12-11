@@ -278,12 +278,10 @@ onBeforeUnmount(stopPoll);
 
   &__tag {
     padding: 2px 8px;
-    border: 1px solid var(--hud-line-2);
     font-size: 11px;
     color: var(--hud-sub);
 
     &.is-paid {
-      border: 0;
       color: var(--hud-red);
     }
   }
