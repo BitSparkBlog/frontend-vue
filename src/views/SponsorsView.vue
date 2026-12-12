@@ -137,19 +137,35 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
               v-reveal="{ delay: (index % 4) * 70 }"
               class="tier-card"
               :class="{ 'tier-card--active': activeTier === tier.id }"
-              :style="{ '--c': tier.color }"
+              :style="{ '--c': tier.color || 'var(--hud-red)' }"
+              :aria-pressed="activeTier === tier.id"
               @click="activeTier = tier.id"
             >
-              <span v-if="tier.hot" class="tier-card__hot">热门</span>
-              <span class="tier-card__icon"><AppIcon :name="tier.icon" /></span>
-              <p class="tier-card__name">{{ tier.name }}</p>
-              <p class="tier-card__price">{{ tier.price }}</p>
-              <p class="tier-card__desc">{{ tier.desc }}</p>
-              <ul class="tier-card__rights">
-                <li v-for="r in tier.rights" :key="r">
-                  <AppIcon name="check" size="11px" /> {{ r }}
-                </li>
-              </ul>
+              <span class="tier-card__scale" aria-hidden="true" />
+              <span class="tier-card__readout">
+                <span class="tier-card__no">[ T-{{ String(index + 1).padStart(2, '0') }} ]</span>
+                <span class="tier-card__state">{{ activeTier === tier.id ? '● SELECTED' : '□ STANDBY' }}</span>
+              </span>
+              <span v-if="tier.hot" class="tier-card__hot">// HOT</span>
+
+              <span class="tier-card__head">
+                <span class="tier-card__icon"><AppIcon :name="tier.icon" /></span>
+                <span class="tier-card__id">
+                  <span class="tier-card__name">{{ tier.name }}</span>
+                  <span class="tier-card__desc">{{ tier.desc }}</span>
+                </span>
+              </span>
+
+              <span class="tier-card__price">{{ tier.price }}</span>
+
+              <span class="tier-card__rights">
+                <span v-for="r in tier.rights" :key="r" class="tier-card__right">
+                  <span class="tier-card__tick"><AppIcon name="check" size="11px" /></span>
+                  {{ r }}
+                </span>
+              </span>
+
+              <span class="tier-card__bar" aria-hidden="true" />
             </button>
           </div>
 
@@ -346,89 +362,233 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
 }
 
 .tier-card {
+  --ease-hud: cubic-bezier(0.16, 1, 0.3, 1);
+
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 22px 16px;
-  text-align: center;
+  padding: 14px 16px 16px;
+  text-align: left;
+  cursor: pointer;
   border: 1px solid var(--hud-line);
   background-color: var(--hud-panel);
-  transition: border-color 0.2s ease;
+  background-image:
+    linear-gradient(to right, var(--hud-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hud-grid) 1px, transparent 1px);
+  background-size: 14px 14px;
 
   &:hover,
+  &:focus-visible,
   &--active {
     border-color: var(--c);
+    outline: none;
+  }
+
+  &--active {
+    background-color: color-mix(in srgb, var(--c) 6%, var(--hud-panel));
+  }
+
+  /* 顶部标尺：选中时从左展开，纯 transform 动画 */
+  &__scale {
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    right: -1px;
+    height: 3px;
+    background: var(--c);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s var(--ease-hud);
+  }
+
+  &--active &__scale {
+    transform: scaleX(1);
+  }
+
+  /* 底部读数条：hover 预览半程，选中满格 */
+  &__bar {
+    position: absolute;
+    bottom: -1px;
+    left: -1px;
+    right: -1px;
+    height: 2px;
+    background: var(--c);
+    transform: scaleX(0.12);
+    transform-origin: left;
+    transition: transform 0.4s var(--ease-hud);
+  }
+
+  &:hover &__bar,
+  &:focus-visible &__bar {
+    transform: scaleX(0.45);
+  }
+
+  &--active &__bar {
+    transform: scaleX(1);
+  }
+
+  &__readout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hud-line);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+
+  &--active &__state {
+    color: var(--c);
   }
 
   &__hot {
     position: absolute;
-    top: -1px;
-    right: -1px;
-    padding: 2px 10px;
-    font-size: 10px;
-    color: #fff;
-    background: var(--hud-red);
+    top: -9px;
+    right: 8px;
+    padding: 0 4px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: var(--hud-red);
+    background: var(--hud-panel);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 14px;
   }
 
   &__icon {
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
-    width: 46px;
-    height: 46px;
+    width: 40px;
+    height: 40px;
     border: 1px solid var(--c);
-    font-size: 19px;
+    font-size: 18px;
     color: var(--c);
-    background-color: color-mix(in srgb, var(--c) 10%, transparent);
+    background: color-mix(in srgb, var(--c) 10%, transparent);
+    transition: transform 0.25s var(--ease-hud);
+  }
+
+  &:hover &__icon,
+  &:focus-visible &__icon {
+    transform: translateY(-2px);
+  }
+
+  &--active &__icon {
+    color: #fff;
+    background: var(--c);
+  }
+
+  &__id {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
   }
 
   &__name {
-    margin-top: 10px;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
+    letter-spacing: 0.02em;
     color: var(--hud-white);
-
-    .dark & {
-      color: #f1f3f5;
-    }
-  }
-
-  &__price {
-    margin-top: 4px;
-    font-size: 19px;
-    font-weight: 800;
-    color: var(--c);
   }
 
   &__desc {
-    margin-top: 6px;
-    font-size: 12px;
+    display: -webkit-box;
+    min-height: 32px;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.5;
     color: var(--hud-sub);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  &__price {
+    margin-top: 14px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--c);
   }
 
   &__rights {
-    margin-top: 12px;
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 5px;
+    gap: 7px;
     width: 100%;
-    padding-top: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
     border-top: 1px dashed var(--hud-line);
     font-size: 11.5px;
     color: var(--hud-sub);
+  }
 
-    li {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      color: var(--hud-red);
+  &__right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--hud-sub);
+  }
+
+  &__tick {
+    display: inline-flex;
+    flex: none;
+    color: var(--c);
+  }
+
+  /* v-reveal 专属入场：终端面板自上而下刷出，指数缓出 */
+  &.reveal-init {
+    opacity: 0;
+    transform: translateY(18px);
+    clip-path: inset(0 0 100% 0);
+    transition:
+      opacity 0.55s var(--ease-hud),
+      transform 0.55s var(--ease-hud),
+      clip-path 0.55s var(--ease-hud);
+  }
+
+  &.reveal-in {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tier-card {
+    &.reveal-init {
+      opacity: 1;
+      transform: none;
+      clip-path: none;
+      transition: none;
     }
 
-    .dark & {
-      border-color: var(--hud-line);
-      color: var(--hud-sub);
+    &__scale,
+    &__bar,
+    &__icon {
+      transition: none;
+    }
+
+    &:hover &__icon,
+    &:focus-visible &__icon {
+      transform: none;
     }
   }
 }
