@@ -23,6 +23,7 @@ import type {
   PaymentOrderResult,
   PaymentOrderStatus,
   PaymentChannel,
+  PaymentChannels,
 } from '@/types';
 import type {
   AdminActivity,
@@ -257,6 +258,8 @@ export interface SiteBootstrap {
   sponsorTiers: SponsorTier[];
   sponsorRecords: SponsorRecord[];
   brandPartners: BrandPartner[];
+  /** 已开启且可用的支付通道，供收银台只展示可支付方式 */
+  paymentChannels: PaymentChannels;
   footprintList: Footprint[];
   milestoneList: Milestone[];
   equipmentList: Equipment[];
@@ -273,7 +276,7 @@ export type SiteSection =
   | 'swiper' | 'theme' | 'cateList' | 'tagList' | 'articleList' | 'articleDetail'
   | 'articleRandom' | 'articleHot' | 'articleArchive' | 'articleCalendar' | 'commentList'
   | 'recordList' | 'about' | 'visitorGeoList' | 'sponsorTiers' | 'sponsorRecords'
-  | 'brandPartners' | 'album' | 'wall' | 'record' | 'friend' | 'footprint'
+  | 'paymentChannels' | 'brandPartners' | 'album' | 'wall' | 'record' | 'friend' | 'footprint'
   | 'milestone' | 'fishpond' | 'echoes' | 'equipment' | 'resume' | 'my';
 
 /** 后台 section：与 superadmin 各管理页面一一对应 */
@@ -740,6 +743,8 @@ export interface SponsorPayload {
   siteName: string;
   url: string;
   tierId: string;
+  channel: PaymentChannel;
+  device: 'pc' | 'h5';
 }
 
 /** 访客提交评论：公开接口，服务端按互动设置决定是否需要审核 */
@@ -766,8 +771,9 @@ export function submitLinkRequest(payload: LinkPayload): Promise<SubmitResult> {
 }
 
 /** 访客登记赞助：需已登记访客身份，token 随请求发送 */
-export function submitSponsorRequest(payload: SponsorPayload): Promise<SubmitResult> {
-  return request('/sponsor', {
+/** 赞助下单：成功返回支付订单，支付成功后由服务端写入赞助名单 */
+export function submitSponsorRequest(payload: SponsorPayload): Promise<PaymentOrderResult> {
+  return request<PaymentOrderResult>('/sponsor', {
     method: 'POST',
     headers: visitorHeaders(),
     body: JSON.stringify(payload),

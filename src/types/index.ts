@@ -44,6 +44,12 @@ export interface ArticleResource {
 /** 支付渠道 */
 export type PaymentChannel = 'wechat' | 'alipay';
 
+/** 公开支付通道状态：仅含「已启用且配置完整」的通道，不含任何商户/密钥信息 */
+export interface PaymentChannels {
+  wechat: boolean;
+  alipay: boolean;
+}
+
 /** 创建支付订单返回：微信返回二维码链接，支付宝返回可提交的自动表单 */
 export interface PaymentOrderResult {
   orderNo: string;

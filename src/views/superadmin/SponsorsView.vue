@@ -17,6 +17,7 @@ const tierColumns = [
 const tierFields = [
   { key: 'name', label: 'NAME / 档位名称', placeholder: '如 一杯奶茶' },
   { key: 'price', label: 'PRICE / 金额文案', placeholder: '9.9' },
+  { key: 'amount', label: 'AMOUNT / 支付金额（元）', kind: 'number' as const },
   { key: 'icon', label: 'ICON / 档位图标', kind: 'icon' as const },
   { key: 'desc', label: 'DESC / 说明', placeholder: '一句话说明' },
 ];

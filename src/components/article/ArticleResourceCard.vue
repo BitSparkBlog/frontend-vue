@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
-import QRCode from 'qrcode';
-import type { ArticleResource, PaymentOrderResult } from '@/types';
-import {
-  createPaymentOrderRequest,
-  queryPaymentOrderRequest,
-} from '@/api/site';
+import { computed, ref } from 'vue';
+import type { ArticleResource, PaymentChannel, PaymentOrderResult } from '@/types';
+import { createPaymentOrderRequest } from '@/api/site';
 import { useVisitor } from '@/composables/useVisitor';
 import { visitorToken } from '@/utils/auth';
+import { siteData } from '@/stores/siteState';
 import AppIcon from '@/components/common/AppIcon.vue';
+import PaymentCheckout from '@/components/common/PaymentCheckout.vue';
 
 const props = defineProps<{ resource: ArticleResource; articleId: string }>();
 
@@ -26,27 +24,18 @@ const size = computed(() => {
 
 /* ---------------- 付费购买 ---------------- */
 const checkoutOpen = ref(false);
-const channel = ref<'wechat' | 'alipay'>('wechat');
-const submitting = ref(false);
-const payError = ref('');
-const qrDataUrl = ref('');
-const currentOrderNo = ref('');
 const paid = ref(false);
-let pollTimer: ReturnType<typeof setInterval> | null = null;
-const alipayFormHost = ref<HTMLElement | null>(null);
-
-function stopPoll() {
-  if (pollTimer) {
-    clearInterval(pollTimer);
-    pollTimer = null;
-  }
-}
+const payError = ref('');
+const availableChannels = computed<PaymentChannel[]>(() => {
+  const flags = siteData.paymentChannels;
+  const list: PaymentChannel[] = [];
+  if (flags?.wechat) list.push('wechat');
+  if (flags?.alipay) list.push('alipay');
+  return list;
+});
 
 function closeCheckout() {
-  stopPoll();
   checkoutOpen.value = false;
-  qrDataUrl.value = '';
-  payError.value = '';
 }
 
 function openCheckout() {
@@ -54,91 +43,21 @@ function openCheckout() {
     openGate();
     return;
   }
-  checkoutOpen.value = true;
-  payError.value = '';
-}
-
-/** 切换支付方式：清理上一种方式遗留的二维码与轮询 */
-function selectChannel(next: 'wechat' | 'alipay') {
-  if (channel.value === next) return;
-  stopPoll();
-  channel.value = next;
-  qrDataUrl.value = '';
-  payError.value = '';
-}
-
-/** 提交支付：创建订单后按渠道展示二维码或跳转支付宝 */
-async function submitPay() {
-  submitting.value = true;
-  payError.value = '';
-  qrDataUrl.value = '';
-  stopPoll();
-  try {
-    const device: 'pc' | 'h5' = window.matchMedia('(max-width: 767px)').matches ? 'h5' : 'pc';
-    const order: PaymentOrderResult = await createPaymentOrderRequest(props.articleId, channel.value, device);
-    if (order.paid || order.status === 'paid') {
-      onPaid();
-      return;
-    }
-    currentOrderNo.value = order.orderNo;
-    if (order.payType === 'qrcode' && order.codeUrl) {
-      qrDataUrl.value = await QRCode.toDataURL(order.codeUrl, {
-        width: 220,
-        margin: 1,
-        color: { dark: '#111111', light: '#ffffff' },
-      });
-      startPoll();
-    } else if (order.payType === 'form' && order.formHtml) {
-      // 支付宝返回自动提交表单，注入到隐藏容器后立即提交跳转
-      const host = alipayFormHost.value;
-      if (!host) {
-        payError.value = '支付页面初始化失败，请重试';
-        return;
-      }
-      host.innerHTML = order.formHtml;
-      const form = host.querySelector('form');
-      if (form) form.submit();
-    } else {
-      payError.value = order.message || '支付发起失败，请稍后重试';
-    }
-  } catch (error) {
-    payError.value = error instanceof Error ? error.message : '支付发起失败';
-  } finally {
-    submitting.value = false;
+  if (availableChannels.value.length === 0) {
+    payError.value = '暂未开放在线支付，请联系站长';
+    return;
   }
+  payError.value = '';
+  checkoutOpen.value = true;
 }
 
-/** 轮询订单状态：支付成功即解锁下载 */
-function startPoll() {
-  stopPoll();
-  let elapsed = 0;
-  pollTimer = setInterval(async () => {
-    elapsed += 2;
-    if (elapsed > 300 || !currentOrderNo.value) {
-      stopPoll();
-      payError.value = '支付超时，请重新发起';
-      return;
-    }
-    try {
-      const status = await queryPaymentOrderRequest(currentOrderNo.value);
-      if (status.paid) {
-        stopPoll();
-        onPaid();
-      } else if (status.status === 'closed') {
-        stopPoll();
-        payError.value = '订单已关闭，请重新发起';
-      }
-    } catch {
-      // 轮询期间网络抖动不打断，下一轮继续
-    }
-  }, 2000);
+function createOrder(channel: PaymentChannel, device: 'pc' | 'h5'): Promise<PaymentOrderResult> {
+  return createPaymentOrderRequest(props.articleId, channel, device);
 }
 
 function onPaid() {
   paid.value = true;
-  stopPoll();
   checkoutOpen.value = false;
-  qrDataUrl.value = '';
 }
 
 /** 链接型：免费直接打开已下发地址；付费走解锁接口校验订单后再打开 */
@@ -216,7 +135,6 @@ async function activate() {
   }
 }
 
-onBeforeUnmount(stopPoll);
 </script>
 
 <template>
@@ -252,52 +170,17 @@ onBeforeUnmount(stopPoll);
       </button>
     </div>
 
-    <!-- 收银台 -->
-    <div v-if="checkoutOpen" class="pay-checkout" role="dialog" aria-label="支付收银台">
-      <div class="pay-checkout__backdrop" @click="closeCheckout"></div>
-      <div class="pay-checkout__panel hud-frame">
-        <div class="pay-checkout__head">
-          <span class="pay-checkout__title">// CHECKOUT · 资源购买</span>
-          <button type="button" class="pay-checkout__close" aria-label="关闭" @click="closeCheckout">×</button>
-        </div>
-        <div class="pay-checkout__amount">
-          <span>应付金额</span>
-          <strong>¥ {{ priceText }}</strong>
-        </div>
-        <div class="pay-checkout__tabs">
-          <button
-            type="button"
-            :class="{ 'is-active': channel === 'wechat' }"
-            @click="selectChannel('wechat')"
-          >
-            微信支付
-          </button>
-          <button
-            type="button"
-            :class="{ 'is-active': channel === 'alipay' }"
-            @click="selectChannel('alipay')"
-          >
-            支付宝
-          </button>
-        </div>
-        <div class="pay-checkout__stage">
-          <button
-            type="button"
-            class="pay-checkout__primary"
-            :disabled="submitting"
-            @click="submitPay"
-          >
-            {{ submitting ? '正在发起支付…' : channel === 'wechat' ? '生成微信收款码' : '前往支付宝支付' }}
-          </button>
-          <div v-if="qrDataUrl" class="pay-checkout__qr">
-            <img :src="qrDataUrl" alt="微信支付二维码" />
-            <p>请使用微信扫码支付，支付完成后自动解锁下载</p>
-          </div>
-          <p v-if="payError" class="pay-checkout__error">{{ payError }}</p>
-        </div>
-      </div>
-      <div ref="alipayFormHost" class="pay-checkout__alipay-host"></div>
-    </div>
+    <!-- 收银台：只展示已开启的支付通道 -->
+    <PaymentCheckout
+      v-if="checkoutOpen"
+      :channels="availableChannels"
+      :amount="resource.amountCent / 100"
+      title="资源购买"
+      :create-order="createOrder"
+      @close="closeCheckout"
+      @paid="onPaid"
+    />
+    <p v-if="payError" class="article-resource-card__error">{{ payError }}</p>
   </div>
 </template>
 
@@ -406,147 +289,9 @@ onBeforeUnmount(stopPoll);
   }
 }
 
-.pay-checkout {
-  position: fixed;
-  inset: 0;
-  z-index: 1200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-
-  &__backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.72);
-  }
-
-  &__panel {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-width: 380px;
-    padding: 18px;
-    border: 1px solid var(--hud-line-2);
-    background: var(--hud-panel);
-  }
-
-  &__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--hud-line-2);
-  }
-
-  &__title {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    color: var(--hud-sub);
-  }
-
-  &__close {
-    border: 0;
-    background: transparent;
-    color: var(--hud-sub);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-  }
-
-  &__amount {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 14px;
-    font-size: 12px;
-    color: var(--hud-sub);
-
-    strong {
-      font-family: 'SFMono-Regular', Consolas, monospace;
-      font-size: 22px;
-      color: var(--hud-red);
-    }
-  }
-
-  &__tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 14px;
-
-    button {
-      flex: 1;
-      padding: 8px;
-      border: 1px solid var(--hud-line-2);
-      background: transparent;
-      color: var(--hud-sub);
-      font-size: 12px;
-      cursor: pointer;
-
-      &.is-active {
-        border-color: var(--hud-red);
-        color: var(--hud-red);
-      }
-    }
-  }
-
-  &__stage {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-  }
-
-  &__primary {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid var(--hud-red);
-    background: var(--hud-red);
-    color: #fff;
-    font-size: 13px;
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-  }
-
-  &__qr {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-
-    img {
-      width: 220px;
-      height: 220px;
-      border: 1px solid var(--hud-line-2);
-      background: #fff;
-    }
-
-    p {
-      margin: 0;
-      font-size: 11px;
-      color: var(--hud-sub);
-      text-align: center;
-    }
-  }
-
-  &__error {
-    margin: 0;
-    font-size: 11px;
-    color: var(--hud-red);
-    text-align: center;
-  }
-
-  &__alipay-host {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
-  }
+.article-resource-card__error {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--hud-red);
 }
 </style>

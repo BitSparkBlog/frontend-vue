@@ -61,6 +61,7 @@ function emptyData(): SiteBootstrap {
     sponsorTiers: [],
     sponsorRecords: [],
     brandPartners: [],
+    paymentChannels: { wechat: false, alipay: false },
     footprintList: [],
     milestoneList: [],
     equipmentList: [],

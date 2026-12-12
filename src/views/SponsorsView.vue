@@ -2,11 +2,13 @@
 import { useSections } from '@/composables/useSection';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { sponsorTiers, sponsorRecords, brandPartners, webConfig } from '@/data';
+import type { PaymentChannel, PaymentOrderResult } from '@/types';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import PaymentCheckout from '@/components/common/PaymentCheckout.vue';
 import { useVisitor } from '@/composables/useVisitor';
 import { submitSponsorRequest } from '@/api/site';
-import { loadSection } from '@/stores/siteState';
+import { loadSection, siteData } from '@/stores/siteState';
 
 const totalAmount = computed(() => sponsorRecords.reduce((sum, r) => sum + r.amount, 0));
 const activeTier = ref<string>(sponsorTiers[0]?.id ?? '');
@@ -56,15 +58,38 @@ const pendingForm = ref(false);
 const form = ref({ siteName: '', url: '' });
 const formError = ref('');
 const submitNotice = ref('');
-const submitting = ref(false);
+const checkoutOpen = ref(false);
+const pendingCheckout = ref(false);
+/** 支付金额优先取数值字段，兼容只填了金额文案的历史档位 */
+const checkoutAmount = computed(() => {
+  const tier = selectedTier.value;
+  if (!tier) return 0;
+  if (tier.amount > 0) return tier.amount;
+  const match = String(tier.price ?? '').match(/\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : 0;
+});
+const availableChannels = computed<PaymentChannel[]>(() => {
+  const flags = siteData.paymentChannels;
+  const list: PaymentChannel[] = [];
+  if (flags?.wechat) list.push('wechat');
+  if (flags?.alipay) list.push('alipay');
+  return list;
+});
 
-onMounted(() => void load());
+onMounted(() => {
+  void load();
+  void loadSection('site', 'paymentChannels');
+});
 
 /** 登记完成后自动弹出赞助填写窗 */
 watch(visitor, (value) => {
-  if (pendingForm.value && value) {
+  if (!value) return;
+  if (pendingForm.value) {
     pendingForm.value = false;
     formOpen.value = true;
+  } else if (pendingCheckout.value) {
+    pendingCheckout.value = false;
+    checkoutOpen.value = true;
   }
 });
 
@@ -97,26 +122,42 @@ async function submitSponsor() {
     formError.value = '请先选择一个赞助档位';
     return;
   }
-  submitting.value = true;
+  if (availableChannels.value.length === 0) {
+    formError.value = '暂未开放在线支付，请联系站长';
+    return;
+  }
+  // 确认赞助信息后进入收银台；下单在收银台点击支付时进行，支付成功由回调写赞助名单
   formError.value = '';
+  formOpen.value = false;
+  checkoutOpen.value = true;
+}
+
+async function createSponsorOrder(channel: PaymentChannel, device: 'pc' | 'h5'): Promise<PaymentOrderResult> {
   try {
-    await submitSponsorRequest({ siteName, url, tierId: selectedTier.value.id });
-    formOpen.value = false;
-    form.value = { siteName: '', url: '' };
-    submitNotice.value = '[ OK ] 赞助已登记，已显示在赞助名单';
-    await loadSection('site', 'sponsorRecords');
-    setTimeout(() => (submitNotice.value = ''), 4000);
+    return await submitSponsorRequest({
+      siteName: form.value.siteName.trim(),
+      url: form.value.url.trim(),
+      tierId: selectedTier.value?.id ?? '',
+      channel,
+      device,
+    });
   } catch (error) {
-    const message = error instanceof Error ? error.message : '提交失败';
-    formError.value = message;
-    if (message.includes('访客身份')) {
-      formOpen.value = false;
-      pendingForm.value = true;
+    // 访客 token 失效时重新拉起登记，登记完成后保留表单回到收银台
+    if (error instanceof Error && error.message.includes('访客身份')) {
+      checkoutOpen.value = false;
+      pendingCheckout.value = true;
       openGate();
     }
-  } finally {
-    submitting.value = false;
+    throw error;
   }
+}
+
+async function onSponsorPaid() {
+  checkoutOpen.value = false;
+  form.value = { siteName: '', url: '' };
+  submitNotice.value = '[ OK ] 支付成功，已显示在赞助名单';
+  await loadSection('site', 'sponsorRecords');
+  setTimeout(() => (submitNotice.value = ''), 5000);
 }
 
 /** CTA 行动按钮：定位到赞助档位区 */
@@ -303,7 +344,7 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
 
             <div class="sponsor-modal__content">
               <h3 class="sponsor-modal__title">登记赞助</h3>
-              <p class="sponsor-modal__subtitle">// 填写网站信息，赞助成功后将显示在赞助名单</p>
+              <p class="sponsor-modal__subtitle">// 填写网站信息，确认后选择在线支付；支付成功即显示在赞助名单</p>
 
               <div v-if="selectedTier" class="sponsor-modal__tier">
                 <span>已选档位 [ {{ selectedTier.name }} ]</span>
@@ -338,14 +379,22 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
 
             <footer class="sponsor-modal__actions">
               <button class="sponsor-modal__btn sponsor-modal__btn--ghost" @click="closeForm">取消</button>
-              <button class="sponsor-modal__btn sponsor-modal__btn--primary" :disabled="submitting" @click="submitSponsor">
-                {{ submitting ? '[ 提交中… ]' : '[ 确认赞助 ]' }}
-              </button>
+              <button class="sponsor-modal__btn sponsor-modal__btn--primary" @click="submitSponsor">[ 确认赞助 ]</button>
             </footer>
           </div>
         </div>
       </Transition>
     </Teleport>
+
+    <PaymentCheckout
+      v-if="checkoutOpen && selectedTier"
+      :channels="availableChannels"
+      :amount="checkoutAmount"
+      title="赞助支持"
+      :create-order="createSponsorOrder"
+      @close="checkoutOpen = false"
+      @paid="onSponsorPaid"
+    />
 
     <Teleport to="body">
       <div v-if="hearts.length" class="heart-field" aria-hidden="true">

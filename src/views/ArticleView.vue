@@ -138,7 +138,7 @@ function formatDateTime(value: string | number) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-useSections(['site/commentList']);
+useSections(['site/commentList', 'site/paymentChannels']);
 </script>
 
 <template>
