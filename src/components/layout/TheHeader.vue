@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
                       class="dropdown__item"
                       role="menuitem"
                     >
-                      <AppIcon name="folder" class="dropdown__icon" />
+                      <AppIcon :name="cate.icon || 'folder'" class="dropdown__icon" />
                       <span class="dropdown__text">{{ cate.name }}</span>
                     </RouterLink>
                   </div>
