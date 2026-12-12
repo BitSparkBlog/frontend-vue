@@ -2,25 +2,32 @@
 import { computed, ref } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
+import AdminTable from '@/components/admin/AdminTable.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useSection } from '@/composables/useSection';
 import { siteData } from '@/stores/siteState';
 import {
   pushIndexNowRequest,
   saveIndexNowKeyRequest,
+  type BaiduArticle,
   type IndexNowPushItem,
 } from '@/api/site';
 
 const { show } = useAdminToast();
-const { loading, reload } = useSection('admin/indexnow');
+const { loading, error: loadError, reload } = useSection('admin/indexnow');
 
 const settings = computed(() => siteData.indexnowSettings);
+const articles = computed(() => siteData.indexnowArticles);
 const key = ref('');
 const showKey = ref(false);
 const clearKey = ref(false);
 const savingKey = ref(false);
-const urlsText = ref('');
+const keyword = ref('');
+const filter = ref<'all' | 'pending' | 'pushed'>('all');
+const selected = ref<string[]>([]);
 const pushing = ref(false);
+const pushingId = ref('');
 const results = ref<IndexNowPushItem[]>([]);
 const pushStatus = ref(0);
 
@@ -30,15 +37,49 @@ const pushHint = computed(() => {
   if (!settings.value.siteUrl) return '请先在系统设置中填写站点地址';
   return '';
 });
-const parsedUrls = computed(() =>
-  urlsText.value
-    .split(/\r?\n/)
-    .map((item) => item.trim())
-    .filter((item) => item !== ''),
-);
+const pushedCount = computed(() => articles.value.filter((item) => item.pushed).length);
+const filtered = computed(() => {
+  const search = keyword.value.trim().toLowerCase();
+  return articles.value.filter((item) => {
+    if (filter.value === 'pending' && item.pushed) return false;
+    if (filter.value === 'pushed' && !item.pushed) return false;
+    if (!search) return true;
+    return item.title.toLowerCase().includes(search) || item.url.toLowerCase().includes(search);
+  });
+});
+const selectableIds = computed(() => filtered.value.filter(canPush).map((item) => item.id));
+const busy = computed(() => pushing.value || pushingId.value !== '');
+
+function canPush(item: BaiduArticle): boolean {
+  return item.status === 'published' && item.url !== '';
+}
+
+function statusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    published: '已发布',
+    draft: '草稿',
+    review: '审核中',
+    no_home: '不显示首页',
+  };
+  return labels[status] ?? status;
+}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : '操作失败';
+}
+
+function toggleSelect(id: string) {
+  selected.value = selected.value.includes(id)
+    ? selected.value.filter((item) => item !== id)
+    : [...selected.value, id];
+}
+
+function selectAll() {
+  selected.value = [...selectableIds.value];
+}
+
+function clearSelection() {
+  selected.value = [];
 }
 
 function generateKey() {
@@ -74,23 +115,40 @@ async function saveKey() {
   }
 }
 
-async function pushUrls() {
+async function runPush(urls: string[], id = '') {
   if (!pushReady.value) return show(pushHint.value);
-  if (!parsedUrls.value.length) return show('请填写要推送的链接');
-  if (parsedUrls.value.length > 10000) return show('单次最多推送 10000 条链接');
-  if (pushing.value) return;
+  if (!urls.length || busy.value) return;
+  if (id) pushingId.value = id;
+  else pushing.value = true;
 
-  pushing.value = true;
   try {
-    const result = await pushIndexNowRequest({ urls: parsedUrls.value });
+    const result = await pushIndexNowRequest({ urls });
     results.value = result.results;
     pushStatus.value = result.status;
+    selected.value = [];
     show(result.status === 202 ? `已提交 ${result.success} 条，等待密钥验证` : `推送成功：${result.success} 条`);
+    await reload();
   } catch (error) {
     show(errorMessage(error));
   } finally {
     pushing.value = false;
+    pushingId.value = '';
   }
+}
+
+async function pushOne(item: BaiduArticle) {
+  if (item.pushed && !window.confirm(`确认重新推送「${item.title}」到 IndexNow？`)) return;
+  await runPush([item.url], item.id);
+}
+
+async function batchPush() {
+  if (!selected.value.length || busy.value) return;
+  if (!window.confirm(`确认推送选中的 ${selected.value.length} 篇文章到 IndexNow？`)) return;
+  const urls = articles.value
+    .filter((item) => selected.value.includes(item.id))
+    .map((item) => item.url)
+    .filter(Boolean);
+  await runPush(urls);
 }
 
 function closeResult() {
@@ -105,10 +163,11 @@ function closeResult() {
       <div>
         <p class="admin-page__eyebrow">// SITE_MODULE [ INDEXNOW ]</p>
         <h1 class="admin-page__title">IndexNow</h1>
-        <p class="admin-page__desc">配置密钥并主动推送链接，必应等引擎收到后立即抓取，无需等待蜘蛛发现</p>
+        <p class="admin-page__desc">配置密钥并主动推送文章链接，必应等引擎收到后立即抓取，无需等待蜘蛛发现</p>
       </div>
       <div class="admin-page__stat">
-        <span>[ {{ parsedUrls.length }} ] URLS</span>
+        <span>[ {{ articles.length }} ] ARTICLES</span>
+        <span>[ {{ pushedCount }} ] PUSHED</span>
       </div>
     </header>
 
@@ -197,52 +256,137 @@ function closeResult() {
       </div>
     </div>
 
-    <AdminPanel title="手动推送" en="MANUAL_PUSH" :count="parsedUrls.length">
+    <AdminPanel title="文章推送" en="ARTICLE_PUSH" :count="filtered.length">
       <template #actions>
         <button class="admin-btn admin-btn--sm" type="button" :disabled="loading" @click="reload">
           <AppIcon name="ri-refresh-line" :size="13" /> 刷新
         </button>
       </template>
 
-      <div class="push-grid">
-        <div class="push-form">
-          <label class="admin-field">
-            <span class="admin-field__label">URL_LIST / 推送链接（每行一条）</span>
-            <textarea
-              v-model="urlsText"
-              class="admin-textarea"
-              rows="10"
-              placeholder="https://www.sundongliang.cn/article/xxx&#10;https://www.sundongliang.cn/tag/xxx"
-              spellcheck="false"
-            />
-            <span class="admin-field__hint">
-              链接必须与站点同域，单次最多 10000 条；新增、更新或删除内容后推送效果最佳。
-            </span>
-          </label>
-          <div class="push-actions">
-            <button
-              class="admin-btn admin-btn--primary"
-              type="button"
-              :disabled="pushing || !parsedUrls.length || !pushReady"
-              :title="pushHint"
-              @click="pushUrls"
-            >
-              <AppIcon :name="pushing ? 'ri-loader-4-line' : 'ri-send-plane-2-line'" :size="13" :spin="pushing" />
-              {{ pushing ? '推送中…' : '推送链接' }}
-            </button>
-            <button class="admin-btn" type="button" :disabled="!urlsText" @click="urlsText = ''">
-              清空
-            </button>
-          </div>
+      <div class="admin-toolbar">
+        <div class="admin-toolbar__search">
+          <AppIcon name="ri-search-line" :size="14" />
+          <input v-model="keyword" class="admin-input" placeholder="搜索标题 / 链接…" />
         </div>
+        <div class="filter-tabs" role="group" aria-label="推送状态筛选">
+          <button type="button" :class="{ 'is-active': filter === 'all' }" @click="filter = 'all'">全部</button>
+          <button type="button" :class="{ 'is-active': filter === 'pending' }" @click="filter = 'pending'">未推送</button>
+          <button type="button" :class="{ 'is-active': filter === 'pushed' }" @click="filter = 'pushed'">已推送</button>
+        </div>
+        <div class="admin-toolbar__right">
+          <button class="admin-btn admin-btn--sm" type="button" :disabled="!selectableIds.length" @click="selectAll">
+            全选未推送
+          </button>
+          <button class="admin-btn admin-btn--sm" type="button" :disabled="!selected.length" @click="clearSelection">
+            清空
+          </button>
+          <button
+            class="admin-btn admin-btn--sm admin-btn--primary"
+            type="button"
+            :disabled="!selected.length || busy || !pushReady"
+            :title="pushHint"
+            @click="batchPush"
+          >
+            <AppIcon :name="pushing ? 'ri-loader-4-line' : 'ri-send-plane-2-line'" :size="13" :spin="pushing" />
+            批量推送{{ selected.length ? ` [ ${selected.length} ]` : '' }}
+          </button>
+        </div>
+      </div>
 
-        <div class="push-guide">
-          <p class="push-guide__head">// HOW IT WORKS</p>
-          <p>01 密钥保存后会在站点根目录生成同名 <span class="admin-mono">.txt</span> 验证文件。</p>
-          <p>02 推送时服务端向全球端点提交链接，一次提交同步给所有支持 IndexNow 的引擎。</p>
-          <p>03 首次提交返回 202 表示已接收、待引擎验证密钥；之后正常返回 200。</p>
-          <p>04 HTTP 200 仅代表已收到，是否收录仍由各搜索引擎决定。</p>
-        </div>
+      <EmptyState
+        v-if="!loading && filtered.length === 0"
+        :text="loadError ? '文章列表加载失败' : '暂无匹配文章'"
+        :hint="loadError || '调整筛选条件，或先在文章管理中发布文章'"
+      />
+      <AdminTable
+        v-else
+        row-key="id"
+        :rows="filtered"
+        :columns="[
+          { key: 'pick', label: 'SEL', width: '48px', align: 'center' },
+          { key: 'no', label: 'NO', width: '52px' },
+          { key: 'title', label: '文章标题' },
+          { key: 'url', label: '推送链接', width: '250px' },
+          { key: 'date', label: '发布日期', width: '110px' },
+          { key: 'status', label: '状态', width: '96px' },
+          { key: 'actions', label: '操作', width: '112px', align: 'center' },
+        ]"
+      >
+        <template #cell-pick="{ row }">
+          <input
+            type="checkbox"
+            :checked="selected.includes((row as BaiduArticle).id)"
+            :disabled="!canPush(row as BaiduArticle) || busy"
+            :aria-label="`选择 ${(row as BaiduArticle).title}`"
+            @click.stop="toggleSelect((row as BaiduArticle).id)"
+          />
+        </template>
+        <template #cell-no="{ row }">
+          <span class="admin-num">{{ String(articles.indexOf(row as BaiduArticle) + 1).padStart(2, '0') }}</span>
+        </template>
+        <template #cell-title="{ row }">
+          <div class="push-title">
+            <span class="admin-truncate">{{ (row as BaiduArticle).title }}</span>
+            <span
+              v-if="(row as BaiduArticle).pushed"
+              class="admin-badge admin-badge--ok"
+              :title="`推送时间 ${(row as BaiduArticle).pushedAt}`"
+            >
+              已推送
+            </span>
+          </div>
+        </template>
+        <template #cell-url="{ row }">
+          <a
+            v-if="(row as BaiduArticle).url"
+            class="admin-mono push-url"
+            :href="(row as BaiduArticle).url"
+            target="_blank"
+            rel="noopener noreferrer"
+            @click.stop
+          >
+            {{ (row as BaiduArticle).url.replace(/^https?:\/\//, '') }}
+          </a>
+          <span v-else class="admin-mono">—</span>
+        </template>
+        <template #cell-date="{ row }">
+          <span class="admin-mono">{{ (row as BaiduArticle).date || '—' }}</span>
+        </template>
+        <template #cell-status="{ row }">
+          <span
+            class="admin-badge"
+            :class="(row as BaiduArticle).status === 'published' ? 'admin-badge--ok' : 'admin-badge--off'"
+          >
+            {{ statusLabel((row as BaiduArticle).status) }}
+          </span>
+        </template>
+        <template #cell-actions="{ row }">
+          <span v-if="(row as BaiduArticle).status !== 'published'" class="admin-mono">—</span>
+          <button
+            v-else
+            class="admin-btn admin-btn--sm admin-btn--primary"
+            type="button"
+            :disabled="busy || !pushReady || !(row as BaiduArticle).url"
+            :title="(row as BaiduArticle).pushed ? '重新推送' : '手动推送'"
+            @click.stop="pushOne(row as BaiduArticle)"
+          >
+            <AppIcon
+              :name="pushingId === (row as BaiduArticle).id ? 'ri-loader-4-line' : 'ri-send-plane-2-line'"
+              :size="13"
+              :spin="pushingId === (row as BaiduArticle).id"
+            />
+            {{ (row as BaiduArticle).pushed ? '重推' : '推送' }}
+          </button>
+        </template>
+      </AdminTable>
+    </AdminPanel>
+
+    <AdminPanel title="推送说明" en="HOW_IT_WORKS">
+      <div class="push-guide">
+        <p>01 密钥保存后会在站点根目录生成同名 <span class="admin-mono">.txt</span> 验证文件。</p>
+        <p>02 推送时服务端向全球端点提交文章链接，一次提交同步给所有支持 IndexNow 的引擎。</p>
+        <p>03 首次提交返回 202 表示已接收、待引擎验证密钥；之后正常返回 200。</p>
+        <p>04 HTTP 200 仅代表已收到，是否收录仍由各搜索引擎决定。</p>
       </div>
     </AdminPanel>
   </div>
@@ -259,16 +403,26 @@ function closeResult() {
   cursor: not-allowed;
 }
 
-.key-grid,
-.push-grid {
+:deep(.admin-table input[type='checkbox']) {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--hud-red);
+  cursor: pointer;
+}
+
+:deep(.admin-table input[type='checkbox']:disabled) {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.key-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 250px;
   gap: 20px;
   padding: 16px;
 }
 
-.key-form,
-.push-form {
+.key-form {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -307,31 +461,48 @@ function closeResult() {
   }
 }
 
-.push-actions {
+.filter-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  border: 1px solid var(--hud-line-2);
+
+  button {
+    min-height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-right: 1px solid var(--hud-line-2);
+    background: transparent;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    color: var(--hud-sub);
+    cursor: pointer;
+
+    &:last-child {
+      border-right: 0;
+    }
+
+    &:hover {
+      color: var(--hud-text);
+    }
+
+    &.is-active {
+      color: var(--hud-red);
+      background: var(--hud-panel-2);
+    }
+  }
 }
 
 .push-guide {
   display: flex;
   flex-direction: column;
   gap: 9px;
-  padding-left: 20px;
-  border-left: 1px solid var(--hud-line);
+  padding: 16px;
   font-size: 11px;
   line-height: 1.7;
   color: var(--hud-sub);
 
   p {
     margin: 0;
-  }
-
-  &__head {
-    font-family: 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    color: var(--hud-red);
   }
 }
 
@@ -379,14 +550,36 @@ function closeResult() {
   }
 }
 
+.push-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+
+  .admin-truncate {
+    flex: 1;
+  }
+}
+
+.push-url {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--hud-red);
+  }
+}
+
 @media (max-width: 900px) {
-  .key-grid,
-  .push-grid {
+  .key-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .key-status,
-  .push-guide {
+  .key-status {
     padding-top: 14px;
     padding-left: 0;
     border-top: 1px solid var(--hud-line);

@@ -231,6 +231,7 @@ export interface SiteBootstrap {
   baiduSettings: BaiduSettings;
   baiduArticles: BaiduArticle[];
   indexnowSettings: IndexNowSettings;
+  indexnowArticles: BaiduArticle[];
   statis: Statis;
   siteStartDate: string;
   typedWords: string[];

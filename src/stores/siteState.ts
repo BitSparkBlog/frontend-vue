@@ -36,6 +36,7 @@ function emptyData(): SiteBootstrap {
       endpoint: '',
       updatedAt: '',
     },
+    indexnowArticles: [],
     statis: {} as SiteBootstrap['statis'],
     siteStartDate: '',
     typedWords: [],
