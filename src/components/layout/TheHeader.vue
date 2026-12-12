@@ -68,24 +68,22 @@ onBeforeUnmount(() => {
 /* ---------------- 导航配置 ---------------- */
 /** 桌面端全部页面菜单平铺，不再使用「更多」二级菜单；首页与分类在模板中单独渲染 */
 const pageNav = [
-  { name: '标签', path: '/tags' },
-  { name: '数据', path: '/data' },
-  { name: '相册', path: '/album' },
-  { name: '留言墙', path: '/wall' },
-  { name: '闪念', path: '/record' },
-  { name: '友链', path: '/friend' },
-  { name: '赞助', path: '/sponsors' },
-  { name: '足迹', path: '/footprint' },
-  { name: '里程碑', path: '/milestone' },
-  { name: '鱼塘', path: '/fishpond' },
-  { name: '回声', path: '/echoes' },
-  { name: '装备', path: '/equipment' },
-  { name: '简历', path: '/resume' },
-  { name: '关于我', path: '/my' },
+  { name: '标签', path: '/tags', icon: 'tags' },
+  { name: '数据', path: '/data', icon: 'chart-pie' },
+  { name: '相册', path: '/album', icon: 'images' },
+  { name: '留言墙', path: '/wall', icon: 'thumbtack' },
+  { name: '闪念', path: '/record', icon: 'bolt' },
+  { name: '友链', path: '/friend', icon: 'link' },
+  { name: '赞助', path: '/sponsors', icon: 'hand-heart-line' },
+  { name: '足迹', path: '/footprint', icon: 'location-dot' },
+  { name: '里程碑', path: '/milestone', icon: 'flag' },
+  { name: '鱼塘', path: '/fishpond', icon: 'connector-line' },
+  { name: '回声', path: '/echoes', icon: 'comment-dots' },
+  { name: '装备', path: '/equipment', icon: 'rfid-line' },
+  { name: '简历', path: '/resume', icon: 'contacts-book-3-line' },
+  { name: '关于我', path: '/my', icon: 'user' },
 ];
 
-/** 编号 01 / 02 …，与参考图一致 */
-const num = (i: number) => String(i).padStart(2, '0');
 function isActive(path: string) {
   return path === '/' ? route.path === '/' : route.path.startsWith(path);
 }
@@ -169,7 +167,7 @@ onBeforeUnmount(() => {
               class="nav-item"
               :class="{ 'nav-item--active': isActive('/') }"
             >
-              <span class="nav-item__num">01</span>
+              <AppIcon name="home-9-line" class="nav-item__icon" />
               <span class="nav-item__label">首页</span>
             </RouterLink>
 
@@ -185,7 +183,7 @@ onBeforeUnmount(() => {
                 @blur="delayCloseCate"
                 @keydown="onMenuKeydown($event, closeCate, $event.currentTarget as HTMLElement)"
               >
-                <span class="nav-item__num">02</span>
+                <AppIcon name="folder" class="nav-item__icon" />
                 <span class="nav-item__label">分类</span>
                 <AppIcon name="angle-down" size="10px" class="nav-item__caret" :class="{ 'rotate-180': cateOpen }" />
               </button>
@@ -204,13 +202,13 @@ onBeforeUnmount(() => {
                   >
                     <span class="dropdown__label" aria-hidden="true">// CATEGORIES</span>
                     <RouterLink
-                      v-for="(cate, i) in cateList"
+                      v-for="cate in cateList"
                       :key="cate.id"
                       :to="`/cate/${cate.id}`"
                       class="dropdown__item"
                       role="menuitem"
                     >
-                      <span class="dropdown__num">{{ num(i + 1) }}</span>
+                      <AppIcon name="folder" class="dropdown__icon" />
                       <span class="dropdown__text">{{ cate.name }}</span>
                     </RouterLink>
                   </div>
@@ -219,13 +217,13 @@ onBeforeUnmount(() => {
             </div>
 
             <RouterLink
-              v-for="(item, i) in pageNav"
+              v-for="item in pageNav"
               :key="item.path"
               :to="item.path"
               class="nav-item"
               :class="{ 'nav-item--active': isActive(item.path) }"
             >
-              <span class="nav-item__num">{{ num(i + 3) }}</span>
+              <AppIcon :name="item.icon" class="nav-item__icon" />
               <span class="nav-item__label">{{ item.name }}</span>
             </RouterLink>
           </nav>
@@ -294,11 +292,10 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   transition: color 0.2s ease, background-color 0.2s ease;
 
-  &__num {
-    font-size: 9px;
-    font-weight: 600;
+  &__icon {
+    flex: none;
+    font-size: 12px;
     color: var(--hud-red);
-    font-variant-numeric: tabular-nums;
   }
 
   &__label {
@@ -331,7 +328,7 @@ onBeforeUnmount(() => {
     }
   }
 
-  /* 当前项：白字加粗 + 红色下划线（下划线只贴文字，不盖编号） */
+  /* 当前项：白字加粗 + 红色下划线（下划线只贴文字，不盖图标） */
   &--active {
     .nav-item__label {
       position: relative;
@@ -400,7 +397,6 @@ onBeforeUnmount(() => {
       background-color: rgb(230 57 70 / 10%);
       color: var(--hud-red) !important;
 
-      .dropdown__num,
       .dropdown__icon {
         color: var(--hud-red);
       }
@@ -412,12 +408,10 @@ onBeforeUnmount(() => {
     }
   }
 
-  &__num {
+  &__icon {
     flex: none;
-    font-size: 10px;
-    font-weight: 600;
+    font-size: 12px;
     color: var(--hud-sub);
-    font-variant-numeric: tabular-nums;
   }
 
   &__text {
@@ -484,7 +478,7 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(16px) saturate(140%);
 }
 
-/* 初始透明态：Hero 是深色图，文字/图标统一白色；编号与下划线保留红色 */
+/* 初始透明态：Hero 是深色图，文字/图标统一白色；导航图标与下划线保留红色 */
 .header--light {
   .nav-item__label,
   .nav-item__caret,
@@ -501,7 +495,7 @@ onBeforeUnmount(() => {
     }
   }
 
-  .nav-item__num,
+  .nav-item__icon,
   .nav-item--active .nav-item__label::after {
     border-color: var(--hud-red);
     color: var(--hud-red);
