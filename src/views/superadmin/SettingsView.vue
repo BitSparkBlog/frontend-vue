@@ -220,6 +220,21 @@ function siteFromConfig(): SiteConfig {
 
 const site = reactive<SiteConfig>(siteFromConfig());
 
+/**
+ * 技术栈单独监听：about 分节可能晚于 loadPage 到位，或 loadPage 中其他接口失败，
+ * 只在首次拿到非空列表时回填，避免覆盖用户正在编辑的内容。
+ */
+const techSynced = ref(false);
+watch(
+  () => siteData.about.technologyList,
+  (list) => {
+    if (techSynced.value || !Array.isArray(list) || list.length === 0) return;
+    site.technologyList = JSON.parse(JSON.stringify(list)) as SiteConfig['technologyList'];
+    techSynced.value = true;
+  },
+  { deep: true, immediate: true }
+);
+
 function addTech() {
   site.technologyList.push({ name: '', icon: 'vuejs' });
 }
@@ -487,7 +502,8 @@ function syncBaseFromStore() {
 
 async function loadPage() {
   try {
-    await Promise.all([
+    // 任一分节失败不应阻断其余字段回填；原来用 Promise.all 会因为单个接口失败整页不回填。
+    await Promise.allSettled([
       loadSection('site', 'webConfig'),
       loadSection('site', 'profile'),
       loadSection('site', 'siteStartDate'),
@@ -499,7 +515,7 @@ async function loadPage() {
       baseSynced.value = true;
     }
   } catch {
-    // 单个接口失败不阻断表单；具体错误由保存操作反馈
+    // 兜底：即使回填异常也不能阻断页面交互；具体错误由保存操作反馈
   }
 }
 onMounted(loadPage);
