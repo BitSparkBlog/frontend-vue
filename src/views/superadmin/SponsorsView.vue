@@ -47,7 +47,7 @@ const brandColumns = [
 ];
 const brandFields = [
   { key: 'name', label: 'NAME / 品牌名', placeholder: '品牌名称' },
-  { key: 'logo', label: 'LOGO / 图标地址', placeholder: '/images/sponsors/xxx.svg' },
+  { key: 'logo', label: 'LOGO / 品牌图标', kind: 'upload' as const, uploadType: 'logo' },
   { key: 'url', label: 'LINK / 链接', placeholder: 'https://' },
 ];
 
