@@ -553,21 +553,50 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
     color: var(--c);
   }
 
-  /* v-reveal 专属入场：终端面板自上而下刷出，指数缓出 */
+  /* v-reveal 入场：只用 opacity/transform，避免 clip-path 干扰 IntersectionObserver */
   &.reveal-init {
     opacity: 0;
     transform: translateY(18px);
-    clip-path: inset(0 0 100% 0);
     transition:
       opacity 0.55s var(--ease-hud),
-      transform 0.55s var(--ease-hud),
-      clip-path 0.55s var(--ease-hud);
+      transform 0.55s var(--ease-hud);
   }
 
   &.reveal-in {
     opacity: 1;
     transform: translateY(0);
-    clip-path: inset(0 0 0 0);
+  }
+
+  /* 入场扫描线：reveal-in 后扫过一次，纯装饰，不参与可见性计算 */
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      to bottom,
+      transparent calc(50% - 1px),
+      color-mix(in srgb, var(--c) 45%, transparent) 50%,
+      transparent calc(50% + 1px)
+    );
+  }
+
+  &.reveal-in::after {
+    animation: tierScan 0.7s var(--ease-hud) both;
+  }
+}
+
+@keyframes tierScan {
+  from {
+    transform: translateY(-100%);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(100%);
+    opacity: 0;
   }
 }
 
@@ -576,8 +605,11 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
     &.reveal-init {
       opacity: 1;
       transform: none;
-      clip-path: none;
       transition: none;
+    }
+
+    &::after {
+      display: none;
     }
 
     &__scale,
