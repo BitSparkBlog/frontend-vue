@@ -736,6 +736,12 @@ export interface LinkPayload {
   email?: string;
 }
 
+export interface SponsorPayload {
+  siteName: string;
+  url: string;
+  tierId: string;
+}
+
 /** 访客提交评论：公开接口，服务端按互动设置决定是否需要审核 */
 export function submitCommentRequest(payload: CommentPayload): Promise<SubmitResult> {
   return request('/comment', {
@@ -757,6 +763,15 @@ export function submitWallRequest(payload: WallPayload): Promise<SubmitResult> {
 /** 访客申请友链 */
 export function submitLinkRequest(payload: LinkPayload): Promise<SubmitResult> {
   return request('/link', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** 访客登记赞助：需已登记访客身份，token 随请求发送 */
+export function submitSponsorRequest(payload: SponsorPayload): Promise<SubmitResult> {
+  return request('/sponsor', {
+    method: 'POST',
+    headers: visitorHeaders(),
+    body: JSON.stringify(payload),
+  });
 }
 
 export interface ArticleLikeState {

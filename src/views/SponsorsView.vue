@@ -1,13 +1,85 @@
 <script setup lang="ts">
 import { useSections } from '@/composables/useSection';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { sponsorTiers, sponsorRecords, brandPartners, webConfig } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import { useVisitor } from '@/composables/useVisitor';
+import { submitSponsorRequest } from '@/api/site';
+import { loadSection } from '@/stores/siteState';
+
 const totalAmount = computed(() => sponsorRecords.reduce((sum, r) => sum + r.amount, 0));
 const activeTier = ref<string>(sponsorTiers[0]?.id ?? '');
-
 const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier.value));
+
+const { profile: visitor, openGate, load } = useVisitor();
+const formOpen = ref(false);
+const pendingForm = ref(false);
+const form = ref({ siteName: '', url: '' });
+const formError = ref('');
+const submitNotice = ref('');
+const submitting = ref(false);
+
+onMounted(() => void load());
+
+/** 登记完成后自动弹出赞助填写窗 */
+watch(visitor, (value) => {
+  if (pendingForm.value && value) {
+    pendingForm.value = false;
+    formOpen.value = true;
+  }
+});
+
+function openSponsorForm() {
+  if (!visitor.value) {
+    pendingForm.value = true;
+    openGate();
+    return;
+  }
+  formOpen.value = true;
+}
+
+function closeForm() {
+  formOpen.value = false;
+  formError.value = '';
+}
+
+async function submitSponsor() {
+  const siteName = form.value.siteName.trim();
+  const url = form.value.url.trim();
+  if (!siteName || !url) {
+    formError.value = '网站名称与网站地址不能为空';
+    return;
+  }
+  if (!/^https?:\/\//i.test(url)) {
+    formError.value = '网站地址需以 http(s):// 开头';
+    return;
+  }
+  if (!selectedTier.value) {
+    formError.value = '请先选择一个赞助档位';
+    return;
+  }
+  submitting.value = true;
+  formError.value = '';
+  try {
+    await submitSponsorRequest({ siteName, url, tierId: selectedTier.value.id });
+    formOpen.value = false;
+    form.value = { siteName: '', url: '' };
+    submitNotice.value = '[ OK ] 赞助已登记，已显示在赞助名单';
+    await loadSection('site', 'sponsorRecords');
+    setTimeout(() => (submitNotice.value = ''), 4000);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '提交失败';
+    formError.value = message;
+    if (message.includes('访客身份')) {
+      formOpen.value = false;
+      pendingForm.value = true;
+      openGate();
+    }
+  } finally {
+    submitting.value = false;
+  }
+}
 
 /** CTA 行动按钮：定位到赞助档位区 */
 const tiersRef = ref<HTMLElement | null>(null);
@@ -84,7 +156,7 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
           <div v-if="selectedTier" class="mt-5 flex flex-wrap items-center justify-center gap-3 bg-[var(--hud-panel-2)] p-4 text-sm">
             <span class="text-[var(--hud-sub)]">已选择：</span>
             <span class="font-semibold" :style="{ color: selectedTier.color }">{{ selectedTier.name }} · {{ selectedTier.price }}</span>
-            <button class="bg-[var(--hud-red)] px-5 py-1.5 text-xs text-white">立即赞助</button>
+            <button class="bg-[var(--hud-red)] px-5 py-1.5 text-xs text-white" @click="openSponsorForm">立即赞助</button>
           </div>
         </section>
 
@@ -110,6 +182,7 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
         <!-- 赞助名单 -->
         <section class="mb-12">
           <h2 class="section-title"><AppIcon name="list" class="text-[var(--hud-red)]" /> 赞助名单</h2>
+          <p v-if="submitNotice" class="mb-4 border-l-2 border-[var(--hud-red)] bg-[var(--hud-panel-2)] px-3 py-2 font-mono text-xs text-[var(--hud-red)]" role="status">{{ submitNotice }}</p>
           <EmptyState v-if="!sponsorRecords.length" compact text="暂无赞助记录" hint="收到赞助后自动记录" />
           <div v-else class="overflow-hidden border border-[var(--hud-line)] ">
             <div
@@ -120,7 +193,16 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
             >
               <img :src="record.avatar" alt="" class="h-9 w-9 object-cover" />
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-medium text-[var(--hud-white)]">{{ record.name }}</p>
+                <a
+                  v-if="record.url"
+                  :href="record.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 text-sm font-medium text-[var(--hud-white)] hover:text-[var(--hud-red)]"
+                >
+                  {{ record.name }} <AppIcon name="arrow-up-right" :size="11" />
+                </a>
+                <p v-else class="text-sm font-medium text-[var(--hud-white)]">{{ record.name }}</p>
                 <p class="text-[11px] text-[var(--hud-sub)]">
                   {{ record.time }}
                   <span v-if="record.message" class="ml-2 text-[var(--hud-sub)]">「{{ record.message }}」</span>
@@ -153,6 +235,63 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
         </section>
       </div>
     </div>
+
+    <Teleport to="body">
+      <Transition name="fade">
+        <div v-if="formOpen" class="sponsor-modal" @click.self="closeForm">
+          <div class="sponsor-modal__panel hud-frame" role="dialog" aria-modal="true" aria-label="登记赞助">
+            <header class="sponsor-modal__bar">
+              <span class="sponsor-modal__id">// NEW_SPONSOR</span>
+              <button class="sponsor-modal__close" aria-label="关闭" @click="closeForm">
+                <AppIcon name="xmark" :size="14" />
+              </button>
+            </header>
+
+            <div class="sponsor-modal__content">
+              <h3 class="sponsor-modal__title">登记赞助</h3>
+              <p class="sponsor-modal__subtitle">// 填写网站信息，赞助成功后将显示在赞助名单</p>
+
+              <div v-if="selectedTier" class="sponsor-modal__tier">
+                <span>已选档位 [ {{ selectedTier.name }} ]</span>
+                <span class="sponsor-modal__amount">{{ selectedTier.price }}</span>
+              </div>
+
+              <div class="sponsor-modal__fields">
+                <label class="sponsor-field">
+                  <span class="sponsor-field__label">SITE_NAME / 网站名称 *</span>
+                  <input
+                    v-model="form.siteName"
+                    class="sponsor-field__input"
+                    maxlength="64"
+                    placeholder="你的网站名称"
+                    @input="formError = ''"
+                  />
+                </label>
+                <label class="sponsor-field">
+                  <span class="sponsor-field__label">SITE_URL / 网站地址 *</span>
+                  <input
+                    v-model="form.url"
+                    class="sponsor-field__input"
+                    maxlength="255"
+                    placeholder="https://example.com"
+                    @input="formError = ''"
+                  />
+                </label>
+              </div>
+
+              <p v-if="formError" class="sponsor-modal__error" role="alert">[ ! ] {{ formError }}</p>
+            </div>
+
+            <footer class="sponsor-modal__actions">
+              <button class="sponsor-modal__btn sponsor-modal__btn--ghost" @click="closeForm">取消</button>
+              <button class="sponsor-modal__btn sponsor-modal__btn--primary" :disabled="submitting" @click="submitSponsor">
+                {{ submitting ? '[ 提交中… ]' : '[ 确认赞助 ]' }}
+              </button>
+            </footer>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -470,6 +609,207 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
 @media (prefers-reduced-motion: reduce) {
   .cta-panel__btn {
     transition: none;
+  }
+}
+
+/* 赞助登记弹窗：HUD 终端窗口 */
+.sponsor-modal {
+  position: fixed;
+  z-index: 500;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 65%);
+
+  &__panel {
+    width: 100%;
+    max-width: 460px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--hud-panel);
+    font-family: var(--hud-font);
+  }
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--hud-line);
+  }
+
+  &__id {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--hud-red);
+  }
+
+  &__close {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hud-line-2);
+    color: var(--hud-sub);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      border-color: var(--hud-red);
+      color: var(--hud-red);
+    }
+  }
+
+  &__content {
+    padding: 18px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--hud-white);
+  }
+
+  &__subtitle {
+    margin: 4px 0 16px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+
+  &__tier {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 9px 11px;
+    border: 1px solid var(--hud-line-2);
+    background: var(--hud-panel-2);
+    font-size: 12px;
+    color: var(--hud-sub);
+  }
+
+  &__amount {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-weight: 700;
+    color: var(--hud-red);
+  }
+
+  &__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__error {
+    margin: 14px 0 0;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    color: var(--hud-red);
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 18px 18px;
+    border-top: 1px solid var(--hud-line);
+  }
+
+  &__btn {
+    padding: 9px 18px;
+    border: 1px solid var(--hud-line-2);
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+
+    &--ghost {
+      color: var(--hud-sub);
+
+      &:hover,
+      &:focus-visible {
+        outline: none;
+        border-color: var(--hud-sub);
+        color: var(--hud-text);
+      }
+    }
+
+    &--primary {
+      border-color: var(--hud-red);
+      color: #fff;
+      background: var(--hud-red);
+
+      &:hover:not(:disabled),
+      &:focus-visible:not(:disabled) {
+        outline: none;
+        color: var(--hud-red);
+        background: transparent;
+      }
+
+      &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+    }
+  }
+}
+
+.sponsor-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__label {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--hud-sub);
+  }
+
+  &__input {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--hud-line-2);
+    border-radius: 0;
+    background: transparent;
+    color: var(--hud-text);
+    font-family: var(--hud-font);
+    font-size: 13px;
+    outline: none;
+
+    &::placeholder {
+      color: var(--hud-sub);
+      opacity: 0.7;
+    }
+
+    &:focus {
+      border-color: var(--hud-red);
+    }
+  }
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+@media (max-width: 767px) {
+  .sponsor-modal__btn--primary {
+    flex: 1;
   }
 }
 </style>

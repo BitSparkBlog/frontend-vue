@@ -226,6 +226,7 @@ export interface SponsorRecord {
   avatar?: string;
   amount: number;
   tier: string;
+  url?: string;
   time: string;
   message?: string;
 }
