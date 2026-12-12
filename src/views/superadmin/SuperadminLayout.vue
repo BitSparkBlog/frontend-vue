@@ -97,6 +97,8 @@ const navGroups: NavGroup[] = [
       { path: `${PREFIX}/accounts`, label: '账号管理', en: 'ACCOUNTS', icon: 'ri-shield-user-line' },
       { path: `${PREFIX}/payment-settings`, label: '支付配置', en: 'PAYMENT', icon: 'ri-bank-card-line' },
       { path: `${PREFIX}/baidu`, label: '百度站长', en: 'BAIDU_WEBMASTER', icon: 'ri-baidu-line' },
+      { path: `${PREFIX}/indexnow`, label: 'IndexNow', en: 'INDEXNOW', icon: 'ri-seo-line' },
+      { path: `${PREFIX}/sitemap`, label: '网站地图', en: 'SITEMAP', icon: 'ri-file-code-line' },
       { path: `${PREFIX}/settings`, label: '系统设置', en: 'SETTINGS', icon: 'ri-settings-3-line' },
     ],
   },

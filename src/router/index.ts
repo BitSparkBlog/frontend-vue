@@ -292,6 +292,18 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/superadmin/BaiduView.vue'),
         meta: { title: '百度站长' },
       },
+      {
+        path: 'indexnow',
+        name: 'superadmin-indexnow',
+        component: () => import('@/views/superadmin/IndexNowView.vue'),
+        meta: { title: 'IndexNow' },
+      },
+      {
+        path: 'sitemap',
+        name: 'superadmin-sitemap',
+        component: () => import('@/views/superadmin/SitemapView.vue'),
+        meta: { title: '网站地图' },
+      },
     ],
   },
   {

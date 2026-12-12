@@ -128,6 +128,30 @@ export interface BaiduSettings {
   sitemap: BaiduSitemapSettings;
 }
 
+export interface IndexNowSettings {
+  configured: boolean;
+  siteUrl: string;
+  /** 站点根目录验证文件地址，用于提交前自查 */
+  keyFileUrl: string;
+  endpoint: string;
+  updatedAt: string;
+}
+
+export interface IndexNowPushItem {
+  url: string;
+  status: 'success' | 'failed';
+  message: string;
+}
+
+export interface IndexNowPushResult {
+  total: number;
+  success: number;
+  failed: number;
+  /** IndexNow HTTP 状态码：200 已处理 / 202 已接收待验证密钥 */
+  status: number;
+  results: IndexNowPushItem[];
+}
+
 export interface BaiduArticle {
   id: string;
   title: string;
@@ -206,6 +230,7 @@ export interface SiteBootstrap {
   webConfig: WebConfig;
   baiduSettings: BaiduSettings;
   baiduArticles: BaiduArticle[];
+  indexnowSettings: IndexNowSettings;
   statis: Statis;
   siteStartDate: string;
   typedWords: string[];
@@ -253,7 +278,7 @@ export type SiteSection =
 /** 后台 section：与 superadmin 各管理页面一一对应 */
 export type AdminSection =
   | 'dashboard' | 'articles' | 'categories' | 'tags' | 'comments' | 'messages'
-  | 'albums' | 'links' | 'visitors' | 'payments' | 'settings' | 'baidu' | 'slides' | 'resume' | 'profile'
+  | 'albums' | 'links' | 'visitors' | 'payments' | 'settings' | 'baidu' | 'indexnow' | 'slides' | 'resume' | 'profile'
   | 'records' | 'wall' | 'fishpond' | 'echoes' | 'footprints' | 'milestones'
   | 'equipments' | 'sponsors';
 
@@ -440,6 +465,24 @@ export function generateBaiduSitemapRequest(): Promise<{
 
 export function pushBaiduRequest(payload: { ids: string[]; force?: boolean }): Promise<BaiduPushResult> {
   return request<BaiduPushResult>('/admin/baidu/push', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+/** IndexNow 密钥只在服务端加密保存，明文不回传 */
+export function saveIndexNowKeyRequest(payload: {
+  key: string;
+  clearKey?: boolean;
+}): Promise<{ indexnowSettings: IndexNowSettings }> {
+  return request<{ indexnowSettings: IndexNowSettings }>('/admin/indexnow/key', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function pushIndexNowRequest(payload: { urls: string[] }): Promise<IndexNowPushResult> {
+  return request<IndexNowPushResult>('/admin/indexnow/push', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

@@ -29,6 +29,13 @@ function emptyData(): SiteBootstrap {
       },
     },
     baiduArticles: [],
+    indexnowSettings: {
+      configured: false,
+      siteUrl: '',
+      keyFileUrl: '',
+      endpoint: '',
+      updatedAt: '',
+    },
     statis: {} as SiteBootstrap['statis'],
     siteStartDate: '',
     typedWords: [],
