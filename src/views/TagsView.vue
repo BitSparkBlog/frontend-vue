@@ -1,23 +1,13 @@
 <script setup lang="ts">
 import { useSections } from '@/composables/useSection';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { tagList, statis } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
-import LoadMore from '@/components/common/LoadMore.vue';
-/** 标签墙数据（含文章数） */
+/** 标签墙数据（含文章数）：全部标签一次性铺开，避免异步数据到位后分批状态停留在 0 */
 const tags = computed(() =>
   tagList.map((t) => ({ ...t, count: t.articleCount ?? 0 }))
 );
-
-/** 分批加载：每次 30 个 */
-const PAGE = 30;
-const loaded = ref(Math.min(PAGE, tags.value.length));
-const visibleTags = computed(() => tags.value.slice(0, loaded.value));
-const hasMore = computed(() => loaded.value < tags.value.length);
-function loadMore() {
-  loaded.value = Math.min(loaded.value + PAGE, tags.value.length);
-}
 
 const totalArticles = computed(() => statis.articleCount ?? 0);
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -48,7 +38,7 @@ useSections(['site/tagList', 'site/statis']);
 
           <div class="tags-wall__grid">
             <RouterLink
-              v-for="(tag, index) in visibleTags"
+              v-for="(tag, index) in tags"
               :key="tag.id"
               :to="`/tag/${tag.id}`"
               v-reveal="{ delay: (index % 12) * 30 }"
@@ -59,10 +49,6 @@ useSections(['site/tagList', 'site/statis']);
               <span class="tag-chip__count">[ {{ tag.count }} ]</span>
               <AppIcon name="arrow-up-right" :size="10" class="tag-chip__arrow" />
             </RouterLink>
-          </div>
-
-          <div v-if="hasMore" class="tags-wall__more">
-            <LoadMore @click="loadMore" />
           </div>
         </section>
 
@@ -137,12 +123,6 @@ useSections(['site/tagList', 'site/statis']);
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-
-  &__more {
-    display: flex;
-    justify-content: center;
-    margin-top: 24px;
   }
 }
 
