@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useSection } from '@/composables/useSection';
-import { reactive, ref, watch } from 'vue';
+import { onMounted, reactive, ref, watch } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import IconPicker from '@/components/common/IconPicker.vue';
@@ -9,7 +8,7 @@ import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
 import { adminSettings } from '@/data/admin';
 import type { AdminSettingGroup } from '@/data/admin';
-import { siteData, applyProfile } from '@/stores/siteState';
+import { siteData, applyProfile, loadSection } from '@/stores/siteState';
 import {
   saveProfileRequest,
   uploadAvatarRequest,
@@ -469,7 +468,41 @@ function reset() {
   show('全部配置已还原');
 }
 
-useSection('admin/settings');
+/**
+ * 站点基础数据（webConfig / profile / siteStartDate / about）与 admin/settings 由本页自行加载。
+ * 刷新页面时 store 是空的，setup 阶段深拷贝得到的 site / profile / brand 也是空表单；
+ * 这些字段没有像 groups / ai / amap 那样监听 store，需在数据到位后回填一次。
+ */
+const baseSynced = ref(false);
+function syncBaseFromStore() {
+  Object.assign(site, siteFromConfig());
+  Object.assign(profile, siteData.profile);
+  tagsText.value = profile.tags?.join('、') ?? '';
+  Object.assign(brand, {
+    logo: siteData.webConfig.logo ?? '',
+    logoDark: siteData.webConfig.logoDark ?? '',
+    favicon: siteData.webConfig.favicon ?? '',
+  });
+}
+
+async function loadPage() {
+  try {
+    await Promise.all([
+      loadSection('site', 'webConfig'),
+      loadSection('site', 'profile'),
+      loadSection('site', 'siteStartDate'),
+      loadSection('site', 'about'),
+      loadSection('admin', 'settings'),
+    ]);
+    if (!baseSynced.value) {
+      syncBaseFromStore();
+      baseSynced.value = true;
+    }
+  } catch {
+    // 单个接口失败不阻断表单；具体错误由保存操作反馈
+  }
+}
+onMounted(loadPage);
 </script>
 
 <template>
