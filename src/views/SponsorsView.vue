@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSections } from '@/composables/useSection';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { sponsorTiers, sponsorRecords, brandPartners, webConfig } from '@/data';
 import PageHeroHeader from '@/components/common/PageHeroHeader.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
@@ -11,6 +11,44 @@ import { loadSection } from '@/stores/siteState';
 const totalAmount = computed(() => sponsorRecords.reduce((sum, r) => sum + r.amount, 0));
 const activeTier = ref<string>(sponsorTiers[0]?.id ?? '');
 const selectedTier = computed(() => sponsorTiers.find((t) => t.id === activeTier.value));
+
+/* 选中档位后的全屏飘心：2 秒一次性特效，纯 transform/opacity */
+interface Heart {
+  id: number;
+  x: number;
+  delay: number;
+  drift: number;
+  duration: number;
+  size: number;
+  opacity: number;
+}
+const hearts = ref<Heart[]>([]);
+let heartSeq = 0;
+let heartTimer: ReturnType<typeof setTimeout> | undefined;
+
+function burstHearts() {
+  if (heartTimer) clearTimeout(heartTimer);
+  const batch = ++heartSeq;
+  hearts.value = Array.from({ length: 18 }, (_, i) => ({
+    id: batch * 100 + i,
+    x: 4 + Math.random() * 92,
+    delay: Math.random() * 300,
+    drift: (Math.random() - 0.5) * 90,
+    duration: 1100 + Math.random() * 500,
+    size: 14 + Math.random() * 18,
+    opacity: 0.5 + Math.random() * 0.45,
+  }));
+  heartTimer = setTimeout(() => (hearts.value = []), 2000);
+}
+
+function selectTier(id: string) {
+  activeTier.value = id;
+  burstHearts();
+}
+
+onUnmounted(() => {
+  if (heartTimer) clearTimeout(heartTimer);
+});
 
 const { profile: visitor, openGate, load } = useVisitor();
 const formOpen = ref(false);
@@ -139,7 +177,7 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
               :class="{ 'tier-card--active': activeTier === tier.id }"
               :style="{ '--c': tier.color || 'var(--hud-red)' }"
               :aria-pressed="activeTier === tier.id"
-              @click="activeTier = tier.id"
+              @click="selectTier(tier.id)"
             >
               <span class="tier-card__scale" aria-hidden="true" />
               <span class="tier-card__readout">
@@ -308,6 +346,26 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
         </div>
       </Transition>
     </Teleport>
+
+    <Teleport to="body">
+      <div v-if="hearts.length" class="heart-field" aria-hidden="true">
+        <span
+          v-for="heart in hearts"
+          :key="heart.id"
+          class="heart-field__item"
+          :style="{
+            '--x': `${heart.x}%`,
+            '--drift': `${heart.drift}px`,
+            '--size': `${heart.size}px`,
+            '--o': heart.opacity,
+            animationDelay: `${heart.delay}ms`,
+            animationDuration: `${heart.duration}ms`,
+          }"
+        >
+          <AppIcon name="poker-hearts-fill" />
+        </span>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -318,6 +376,42 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
   gap: 8px;
   margin-bottom: 18px;
   color: var(--hud-white);
+}
+
+/* 全屏飘心：Teleport 到 body，pointer-events 关闭，不遮挡交互 */
+.heart-field {
+  position: fixed;
+  z-index: 450;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  &__item {
+    position: absolute;
+    bottom: -40px;
+    left: var(--x);
+    color: var(--hud-red);
+    font-size: var(--size);
+    opacity: 0;
+    will-change: transform, opacity;
+    animation: heartFloat linear both;
+  }
+}
+
+@keyframes heartFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  12% {
+    opacity: var(--o);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), -110vh, 0) rotate(28deg);
+  }
 }
 
 .sponsor-ring {
@@ -799,6 +893,10 @@ useSections(['site/sponsorTiers', 'site/sponsorRecords', 'site/brandPartners']);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .heart-field {
+    display: none;
+  }
+
   .cta-panel__btn {
     transition: none;
   }
