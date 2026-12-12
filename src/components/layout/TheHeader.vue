@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
   align-items: center;
   flex-shrink: 0;
   gap: 4px;
-  padding: 6px;
+  padding: 6px 10px;
   border-radius: 0;
   line-height: 1.4;
   white-space: nowrap;
@@ -348,8 +348,6 @@ onBeforeUnmount(() => {
   }
 
   @media (min-width: 1024px) {
-    padding: 6px 7px;
-
     .nav-item__label {
       font-size: 13px;
     }
