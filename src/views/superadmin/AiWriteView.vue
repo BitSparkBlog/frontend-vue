@@ -20,6 +20,8 @@ interface BatchItem {
   title: string;
   status: BatchStatus;
   message: string;
+  /** AI 优化后的标题，仅在与提交标题不同时填充 */
+  finalTitle?: string;
   articleId?: string;
 }
 
@@ -86,19 +88,21 @@ async function generateOne(item: BatchItem, signal: AbortSignal, wordCount: numb
   if (!content.trim()) throw new Error('AI 未返回正文');
   if (stopped.value) throw new Error('已停止生成');
 
+  let articleTitle = item.title;
   let tags = splitTags(form.tags);
   let seoDescription = '';
   let keywords = '';
   if (form.withMeta) {
     item.status = 'meta';
-    item.message = '正在补全标签 / 引言 / 关键词';
+    item.message = '正在优化标题并补全元数据';
     try {
       const meta = await aiWriteMetaRequest({ mode: 'meta', prompt, title: item.title, content }, signal);
+      if (meta.title) articleTitle = meta.title;
       if (tags.length === 0) tags = splitTags(meta.tags);
       seoDescription = meta.abstract;
       keywords = meta.keywords;
     } catch {
-      // 元数据失败不阻断正文落库
+      // 元数据失败不阻断正文落库，沿用提交的原始标题
     }
   }
   if (stopped.value) throw new Error('已停止生成');
@@ -106,7 +110,7 @@ async function generateOne(item: BatchItem, signal: AbortSignal, wordCount: numb
   item.status = 'saving';
   item.message = '正在保存文章';
   const { article } = await createArticleRequest({
-    title: item.title,
+    title: articleTitle,
     content,
     cover: '',
     seoDescription,
@@ -117,6 +121,7 @@ async function generateOne(item: BatchItem, signal: AbortSignal, wordCount: numb
     top: false,
   });
   item.articleId = article.id;
+  item.finalTitle = articleTitle !== item.title ? articleTitle : undefined;
   item.status = 'done';
   item.message = `已生成 ${content.length} 字`;
 }
@@ -279,7 +284,7 @@ function editArticle(id?: string) {
           <div class="ai-write-checks">
             <label class="admin-check">
               <input v-model="form.withMeta" type="checkbox" :disabled="running" />
-              <span>生成后补全标签 / 引言 / 关键词</span>
+              <span>生成后优化标题并补全标签 / 引言 / 关键词</span>
             </label>
           </div>
 
@@ -325,7 +330,12 @@ function editArticle(id?: string) {
             <li v-for="item in items" :key="item.id" class="ai-write-item">
               <span class="admin-mono ai-write-item__no">{{ String(item.id).padStart(2, '0') }}</span>
               <div class="ai-write-item__body">
-                <p class="ai-write-item__title" :title="item.title">{{ item.title }}</p>
+                <p
+                  class="ai-write-item__title"
+                  :title="item.finalTitle ? `原标题：${item.title}；优化后：${item.finalTitle}` : item.title"
+                >
+                  {{ item.finalTitle || item.title }}
+                </p>
                 <p class="admin-mono ai-write-item__message">{{ item.message }}</p>
               </div>
               <span
