@@ -319,6 +319,20 @@ export interface Echo {
 /* ------------------------------------------------------------------
  * 简历
  * ------------------------------------------------------------------ */
+export interface ResumeEducation {
+  school: string;
+  major: string;
+  degree: string;
+  period: string;
+  achievements: string[];
+}
+
+export interface ResumeLink {
+  label: string;
+  url: string;
+  icon?: string;
+}
+
 export interface Resume {
   personalInfo: {
     name: string;
@@ -329,7 +343,7 @@ export interface Resume {
     contact: { phone: string; email: string; github: string };
   };
   advantages: string[];
-  links: { github?: string; csdn?: string; blog?: string };
+  links: ResumeLink[];
   skills: string[];
   workExperience: {
     company: string;
@@ -348,13 +362,7 @@ export interface Resume {
     achievements?: string[];
     repositories?: { name?: string; url?: string }[];
   }[];
-  education: {
-    school: string;
-    major: string;
-    degree: string;
-    period: string;
-    achievements: string[];
-  };
+  education: ResumeEducation[];
 }
 
 /* ------------------------------------------------------------------

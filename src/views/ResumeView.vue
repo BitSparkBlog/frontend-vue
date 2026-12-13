@@ -3,6 +3,7 @@ import { useSection } from '@/composables/useSection';
 import { computed } from 'vue';
 import { siteData } from '@/stores/siteState';
 import type { Resume } from '@/types';
+import { normalizeResumeEducation, normalizeResumeLinks } from '@/utils/resume';
 import EmptyState from '@/components/common/EmptyState.vue';
 
 /**
@@ -17,27 +18,24 @@ const emptyPersonalInfo: Resume['personalInfo'] = {
   avatar: '',
   contact: { phone: '', email: '', github: '' },
 };
-const emptyEducation: Resume['education'] = { school: '', major: '', degree: '', period: '', achievements: [] };
-
 const resume = computed(() => siteData.resumeData);
 const personalInfo = computed<Resume['personalInfo']>(() => {
   const info = resume.value?.personalInfo;
   return info ? { ...emptyPersonalInfo, ...info, contact: { ...emptyPersonalInfo.contact, ...info.contact } } : emptyPersonalInfo;
 });
 const advantages = computed(() => resume.value?.advantages ?? []);
-const links = computed(() => resume.value?.links ?? {});
+const links = computed(() => normalizeResumeLinks(resume.value?.links));
 const skills = computed(() => resume.value?.skills ?? []);
 const workExperience = computed(() => resume.value?.workExperience ?? []);
 const projects = computed(() => resume.value?.projects ?? []);
-const education = computed<Resume['education']>(() =>
-  resume.value?.education ? { ...emptyEducation, ...resume.value.education } : emptyEducation
-);
+const education = computed(() => normalizeResumeEducation(resume.value?.education));
 
 /** 简历是配置型数据：关键字段全空时展示空态，而不是一片空白骨架 */
 const hasResume = computed(
   () =>
     Boolean(personalInfo.value.name) ||
-    Boolean(education.value.school) ||
+    education.value.length > 0 ||
+    links.value.length > 0 ||
     advantages.value.length > 0 ||
     projects.value.length > 0 ||
     workExperience.value.length > 0
@@ -127,28 +125,33 @@ useSection('site/resume');
           <!-- 教育背景 -->
           <section class="resume-panel hud-frame">
             <h3 class="resume-panel__title"><span>03</span><AppIcon name="graduation-cap" /><em>教育背景</em></h3>
-            <div class="resume-panel__sub">
-              <h4>{{ education.school }}</h4>
-              <p>{{ education.major }} | {{ education.degree }}</p>
-              <p v-if="education.period" class="tag-period">{{ education.period }}</p>
+            <div class="education-list">
+              <article v-for="(item, i) in education" :key="i" class="education-item">
+                <div class="resume-panel__sub">
+                  <h4>{{ item.school }}</h4>
+                  <p>{{ [item.major, item.degree].filter(Boolean).join(' | ') }}</p>
+                  <p v-if="item.period" class="tag-period">{{ item.period }}</p>
+                </div>
+                <ul v-if="item.achievements.length" class="resume-list">
+                  <li v-for="(achievement, j) in item.achievements" :key="j">{{ achievement }}</li>
+                </ul>
+              </article>
             </div>
-            <ul class="resume-list">
-              <li v-for="(item, i) in education.achievements" :key="i">{{ item }}</li>
-            </ul>
           </section>
 
           <!-- 相关链接 -->
           <section class="resume-panel hud-frame">
             <h3 class="resume-panel__title"><span>04</span><AppIcon name="globe" /><em>相关链接</em></h3>
             <div class="link-list">
-              <a v-if="links.github" :href="links.github" target="_blank" rel="noopener noreferrer" class="link-row">
-                <AppIcon name="github" type="brand" size="14px" />GitHub
-              </a>
-              <a v-if="links.csdn" :href="links.csdn" target="_blank" rel="noopener noreferrer" class="link-row">
-                <AppIcon name="globe" size="14px" />CSDN 技术博客
-              </a>
-              <a v-if="links.blog" :href="links.blog" target="_blank" rel="noopener noreferrer" class="link-row">
-                <AppIcon name="diagram-project" size="14px" />开源项目作品
+              <a
+                v-for="(link, i) in links"
+                :key="i"
+                :href="link.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="link-row"
+              >
+                <AppIcon :name="link.icon || 'globe'" size="14px" />{{ link.label }}
               </a>
             </div>
           </section>
@@ -508,6 +511,12 @@ useSection('site/resume');
       font-size: 12px;
     }
   }
+}
+
+.education-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 /* 列表项：红色方点替代圆点 */

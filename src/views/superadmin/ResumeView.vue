@@ -1,43 +1,19 @@
 <script setup lang="ts">
 import { useSection } from '@/composables/useSection';
-import { computed, reactive, watch } from 'vue';
+import { computed } from 'vue';
 import AdminCrudView from '@/components/admin/AdminCrudView.vue';
-import AdminPanel from '@/components/admin/AdminPanel.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { loadSection, siteData } from '@/stores/siteState';
 import { saveResumeRequest } from '@/api/site';
+import { normalizeResumeEducation, normalizeResumeLinks } from '@/utils/resume';
 
 /* section 数据在 onMounted 异步写入，setup 阶段读到的是空对象，必须用 computed 跟随并兜底 */
 const resume = computed(() => siteData.resumeData);
 const skills = computed(() => resume.value?.skills ?? []);
 const advantages = computed(() => resume.value?.advantages ?? []);
 const workExperience = computed(() => resume.value?.workExperience ?? []);
-const education = computed(() => resume.value?.education);
-const links = computed(() => resume.value?.links);
-
-/* 教育背景 / 相关链接：对象型区块，用表单直接编辑 */
-const educationForm = reactive({ school: '', major: '', degree: '', period: '', achievements: '' });
-const linksForm = reactive({ github: '', csdn: '', blog: '' });
-watch(
-  education,
-  (value) => {
-    educationForm.school = value?.school ?? '';
-    educationForm.major = value?.major ?? '';
-    educationForm.degree = value?.degree ?? '';
-    educationForm.period = value?.period ?? '';
-    educationForm.achievements = (value?.achievements ?? []).join('\n');
-  },
-  { immediate: true, deep: true }
-);
-watch(
-  links,
-  (value) => {
-    linksForm.github = value?.github ?? '';
-    linksForm.csdn = value?.csdn ?? '';
-    linksForm.blog = value?.blog ?? '';
-  },
-  { immediate: true, deep: true }
-);
+const education = computed(() => normalizeResumeEducation(resume.value?.education));
+const links = computed(() => normalizeResumeLinks(resume.value?.links));
 
 /* 技能：把 "Vue3(95%)" 拆成可表格化字段 */
 const skillSource = computed(() =>
@@ -89,6 +65,47 @@ const workFields = [
   { key: 'duties', label: 'DUTIES / 职责', kind: 'textarea' as const, placeholder: '主要职责，用；分隔' },
 ];
 
+const educationSource = computed(() =>
+  education.value.map((item, i) => ({
+    id: i + 1,
+    school: item.school,
+    major: item.major,
+    degree: item.degree,
+    period: item.period,
+    achievements: item.achievements.join('\n'),
+  }))
+);
+const educationColumns = [
+  { key: 'no', label: 'NO', width: '52px' },
+  { key: 'school', label: '学校', width: '180px' },
+  { key: 'major', label: '专业', width: '160px' },
+  { key: 'degree', label: '学历', width: '100px' },
+  { key: 'period', label: '时间', width: '150px', kind: 'mono' as const },
+  { key: 'achievements', label: '在校成果', kind: 'truncate' as const },
+  { key: 'actions', label: '操作', width: '110px', kind: 'actions' as const },
+];
+const educationFields = [
+  { key: 'school', label: 'SCHOOL / 学校', placeholder: '学校名称' },
+  { key: 'major', label: 'MAJOR / 专业', placeholder: '专业' },
+  { key: 'degree', label: 'DEGREE / 学历', placeholder: '如 本科' },
+  { key: 'period', label: 'PERIOD / 时间', placeholder: 'YYYY.MM - YYYY.MM' },
+  { key: 'achievements', label: 'ACHIEVEMENTS / 在校成果', kind: 'textarea' as const, placeholder: '一行一条', full: true },
+];
+
+const linkSource = computed(() => links.value.map((item, i) => ({ id: i + 1, ...item })));
+const linkColumns = [
+  { key: 'no', label: 'NO', width: '52px' },
+  { key: 'label', label: '名称', width: '160px' },
+  { key: 'url', label: '链接地址', kind: 'truncate' as const },
+  { key: 'icon', label: '图标', width: '120px', kind: 'mono' as const },
+  { key: 'actions', label: '操作', width: '110px', kind: 'actions' as const },
+];
+const linkFields = [
+  { key: 'label', label: 'LABEL / 名称', placeholder: '如 GitHub' },
+  { key: 'url', label: 'URL / 链接地址', placeholder: 'https://…' },
+  { key: 'icon', label: 'ICON / 图标', kind: 'icon' as const, placeholder: 'globe' },
+];
+
 const { show } = useAdminToast();
 
 /** 保存后刷新后台与前台简历数据源，保证表格和 /resume 展示一致 */
@@ -137,34 +154,35 @@ async function persistWork(rows: Record<string, unknown>[]) {
   show('已保存到数据库');
 }
 
-/** 教育背景：achievements 按行拆成数组 */
-async function saveEducation() {
-  const achievements = educationForm.achievements
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-  await saveResumeRequest({
-    education: {
-      school: educationForm.school.trim(),
-      major: educationForm.major.trim(),
-      degree: educationForm.degree.trim(),
-      period: educationForm.period.trim(),
-      achievements,
-    },
-  });
+/** 教育背景：表格行 → 教育条目，achievements 按行拆成数组 */
+async function persistEducation(rows: Record<string, unknown>[]) {
+  const values = rows
+    .map((row) => ({
+      school: String(row.school ?? '').trim(),
+      major: String(row.major ?? '').trim(),
+      degree: String(row.degree ?? '').trim(),
+      period: String(row.period ?? '').trim(),
+      achievements: String(row.achievements ?? '')
+        .split(/\n/)
+        .map((line) => line.trim())
+        .filter(Boolean),
+    }))
+    .filter((item) => item.school !== '');
+  await saveResumeRequest({ education: values });
   await refreshResume();
   show('已保存到数据库');
 }
 
 /** 相关链接：外链不做协议补全，保留后台填写原值 */
-async function saveLinks() {
-  await saveResumeRequest({
-    links: {
-      github: linksForm.github.trim(),
-      csdn: linksForm.csdn.trim(),
-      blog: linksForm.blog.trim(),
-    },
-  });
+async function persistLinks(rows: Record<string, unknown>[]) {
+  const values = rows
+    .map((row) => ({
+      label: String(row.label ?? '').trim(),
+      url: String(row.url ?? '').trim(),
+      icon: String(row.icon ?? '').trim() || 'globe',
+    }))
+    .filter((item) => item.label !== '' && item.url !== '');
+  await saveResumeRequest({ links: values });
   await refreshResume();
   show('已保存到数据库');
 }
@@ -178,11 +196,13 @@ useSection('admin/resume');
       <div>
         <p class="admin-page__eyebrow">// FRONTEND_MODULE [ RESUME ]</p>
         <h1 class="admin-page__title">简历管理</h1>
-        <p class="admin-page__desc">维护技能、优势与工作经历；个人信息请在「系统设置 - 个人资料设置」中编辑</p>
+        <p class="admin-page__desc">维护技能、优势、工作经历、教育背景与相关链接；个人信息请在「系统设置 - 个人资料设置」中编辑</p>
       </div>
       <div class="admin-page__stat">
         <span>[ {{ skills.length }} ] SKILLS</span>
         <span>[ {{ workExperience.length }} ] JOBS</span>
+        <span>[ {{ education.length }} ] EDU</span>
+        <span>[ {{ links.length }} ] LINKS</span>
       </div>
     </header>
 
@@ -224,55 +244,30 @@ useSection('admin/resume');
         :on-persist="persistWork"
       />
 
-      <!-- 教育背景 -->
-      <AdminPanel title="教育背景" en="EDUCATION" :count="education?.school ? 1 : 0">
-        <div class="resume-form">
-          <label class="admin-field">
-            <span class="admin-field__label">SCHOOL / 学校</span>
-            <input v-model="educationForm.school" class="admin-input" placeholder="学校名称" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">MAJOR / 专业</span>
-            <input v-model="educationForm.major" class="admin-input" placeholder="专业" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">DEGREE / 学历</span>
-            <input v-model="educationForm.degree" class="admin-input" placeholder="如 本科" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">PERIOD / 时间</span>
-            <input v-model="educationForm.period" class="admin-input" placeholder="YYYY.MM - YYYY.MM" />
-          </label>
-          <label class="admin-field resume-form__full">
-            <span class="admin-field__label">ACHIEVEMENTS / 在校成果</span>
-            <textarea v-model="educationForm.achievements" class="admin-textarea" rows="3" placeholder="一行一条" />
-          </label>
-          <div class="resume-form__actions">
-            <button class="admin-btn admin-btn--sm admin-btn--primary" @click="saveEducation">保存教育背景</button>
-          </div>
-        </div>
-      </AdminPanel>
-
-      <!-- 相关链接 -->
-      <AdminPanel title="相关链接" en="RELATED_LINKS" :count="[linksForm.github, linksForm.csdn, linksForm.blog].filter(Boolean).length">
-        <div class="resume-form">
-          <label class="admin-field">
-            <span class="admin-field__label">GITHUB / 代码仓库</span>
-            <input v-model="linksForm.github" class="admin-input" placeholder="https://github.com/…" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">CSDN / 技术博客</span>
-            <input v-model="linksForm.csdn" class="admin-input" placeholder="https://blog.csdn.net/…" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-field__label">BLOG / 作品站</span>
-            <input v-model="linksForm.blog" class="admin-input" placeholder="https://…" />
-          </label>
-          <div class="resume-form__actions">
-            <button class="admin-btn admin-btn--sm admin-btn--primary" @click="saveLinks">保存相关链接</button>
-          </div>
-        </div>
-      </AdminPanel>
+      <AdminCrudView
+        bare
+        panel-title="教育背景"
+        panel-en="EDUCATION"
+        create-label="添加教育背景"
+        search-placeholder="搜索学校或专业…"
+        :columns="educationColumns"
+        :fields="educationFields"
+        :search-keys="['school', 'major', 'degree']"
+        :source="educationSource"
+        :on-persist="persistEducation"
+      />
+      <AdminCrudView
+        bare
+        panel-title="相关链接"
+        panel-en="RELATED_LINKS"
+        create-label="添加链接"
+        search-placeholder="搜索名称或地址…"
+        :columns="linkColumns"
+        :fields="linkFields"
+        :search-keys="['label', 'url']"
+        :source="linkSource"
+        :on-persist="persistLinks"
+      />
     </div>
   </div>
 </template>
@@ -284,26 +279,5 @@ useSection('admin/resume');
   display: flex;
   flex-direction: column;
   gap: 18px;
-}
-
-.resume-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  padding: 16px 18px 18px;
-
-  &__full {
-    grid-column: 1 / -1;
-  }
-
-  &__actions {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  @media (max-width: 767px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>
