@@ -149,6 +149,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '编辑文章' },
       },
       {
+        path: 'ai-write',
+        name: 'superadmin-ai-write',
+        component: () => import('@/views/superadmin/AiWriteView.vue'),
+        meta: { title: 'AI 撰写' },
+      },
+      {
         path: 'categories',
         name: 'superadmin-categories',
         component: () => import('@/views/superadmin/CategoriesView.vue'),

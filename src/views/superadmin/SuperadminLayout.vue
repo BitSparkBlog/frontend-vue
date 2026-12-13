@@ -56,6 +56,7 @@ const navGroups: NavGroup[] = [
     en: 'CONTENT',
     items: [
       { path: `${PREFIX}/articles`, label: '文章管理', en: 'ARTICLES', icon: 'ri-file-list-3-line' },
+      { path: `${PREFIX}/ai-write`, label: 'AI 撰写', en: 'AI_WRITE', icon: 'ri-sparkling-2-line' },
       { path: `${PREFIX}/categories`, label: '分类管理', en: 'CATEGORIES', icon: 'ri-folder-line' },
       { path: `${PREFIX}/tags`, label: '标签管理', en: 'TAGS', icon: 'ri-price-tag-3-line' },
       { path: `${PREFIX}/records`, label: '闪念管理', en: 'RECORDS', icon: 'ri-quill-pen-line' },
