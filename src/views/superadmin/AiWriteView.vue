@@ -27,6 +27,7 @@ interface BatchItem {
 
 const DEFAULT_PROMPT = '围绕文章标题写一篇结构清晰、内容详实的中文技术博客文章。';
 const MAX_TITLES = 50;
+const MAX_CONCURRENCY = 10;
 
 const router = useRouter();
 const { show } = useAdminToast();
@@ -139,8 +140,8 @@ async function startBatch() {
     return show('字数需为 200 到 20000 之间的整数');
   }
   const concurrency = Number(form.concurrency);
-  if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 5) {
-    return show('并发数需为 1 到 5 之间的整数');
+  if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > MAX_CONCURRENCY) {
+    return show(`并发数需为 1 到 ${MAX_CONCURRENCY} 之间的整数`);
   }
   if (!form.category) return show('请选择文章分类');
 
@@ -266,9 +267,9 @@ function editArticle(id?: string) {
             <label class="admin-field">
               <span class="admin-field__label">CONCURRENCY / 并发数</span>
               <select v-model.number="form.concurrency" class="admin-select" :disabled="running">
-                <option v-for="n in 5" :key="n" :value="n">{{ n }}</option>
+                <option v-for="n in MAX_CONCURRENCY" :key="n" :value="n">{{ n }}</option>
               </select>
-              <span class="admin-field__hint">同时进行的生成任务数。</span>
+              <span class="admin-field__hint">同时进行的生成任务数，最高 {{ MAX_CONCURRENCY }}。</span>
             </label>
           </div>
 
