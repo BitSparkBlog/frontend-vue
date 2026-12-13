@@ -42,6 +42,7 @@ const form = reactive({
   titles: '',
   prompt: '',
   wordCount: 3000,
+  concurrency: 2,
   category: '',
   tags: '',
   status: 'draft' as PublishStatus,
@@ -137,6 +138,10 @@ async function startBatch() {
   if (!Number.isInteger(wordCount) || wordCount < 200 || wordCount > 20000) {
     return show('字数需为 200 到 20000 之间的整数');
   }
+  const concurrency = Number(form.concurrency);
+  if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 5) {
+    return show('并发数需为 1 到 5 之间的整数');
+  }
   if (!form.category) return show('请选择文章分类');
 
   items.value = uniqueTitles.map((title, index) => ({
@@ -152,24 +157,32 @@ async function startBatch() {
   let failed = 0;
 
   try {
-    for (const item of items.value) {
-      if (stopped.value || signal.aborted) {
+    const queue = items.value;
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
+      while (!stopped.value && !signal.aborted) {
+        const item: BatchItem | undefined = queue[cursor++];
+        if (!item) return;
+        try {
+          await generateOne(item, signal, wordCount);
+        } catch (error) {
+          if (stopped.value || (error instanceof Error && error.message === '已停止生成')) {
+            item.status = 'cancelled';
+            item.message = '已停止';
+          } else {
+            item.status = 'error';
+            item.message = error instanceof Error ? error.message : '生成失败';
+            failed += 1;
+          }
+        }
+      }
+    });
+    await Promise.all(workers);
+    if (stopped.value) {
+      for (const item of queue) {
         if (item.status === 'waiting') {
           item.status = 'cancelled';
           item.message = '已停止';
-        }
-        continue;
-      }
-      try {
-        await generateOne(item, signal, wordCount);
-      } catch (error) {
-        if (stopped.value || (error instanceof Error && error.message === '已停止生成')) {
-          item.status = 'cancelled';
-          item.message = '已停止';
-        } else {
-          item.status = 'error';
-          item.message = error instanceof Error ? error.message : '生成失败';
-          failed += 1;
         }
       }
     }
@@ -199,7 +212,7 @@ function editArticle(id?: string) {
       <div>
         <p class="admin-page__eyebrow">// CONTENT_MODULE [ AI_WRITE ]</p>
         <h1 class="admin-page__title">AI 撰写</h1>
-        <p class="admin-page__desc">批量提交文章标题，按队列自动生成正文并保存为文章</p>
+        <p class="admin-page__desc">批量提交文章标题，并发生成正文并保存为文章</p>
       </div>
       <div class="admin-page__stat">
         <span>[ {{ titles.length }} ] TITLES</span>
@@ -223,7 +236,7 @@ function editArticle(id?: string) {
               :disabled="running"
               placeholder="每行一个标题，重复标题自动去重"
             />
-            <span class="admin-field__hint">单次最多 {{ MAX_TITLES }} 个标题，按顺序生成，避免触发接口限流。</span>
+            <span class="admin-field__hint">单次最多 {{ MAX_TITLES }} 个标题，按并发数同时生成；并发过高可能触发上游限流。</span>
           </label>
 
           <label class="admin-field">
@@ -251,6 +264,26 @@ function editArticle(id?: string) {
               />
             </label>
             <label class="admin-field">
+              <span class="admin-field__label">CONCURRENCY / 并发数</span>
+              <select v-model.number="form.concurrency" class="admin-select" :disabled="running">
+                <option v-for="n in 5" :key="n" :value="n">{{ n }}</option>
+              </select>
+              <span class="admin-field__hint">同时进行的生成任务数。</span>
+            </label>
+          </div>
+
+          <label class="admin-field">
+            <span class="admin-field__label">TAGS / 统一标签</span>
+            <input
+              v-model="form.tags"
+              class="admin-input"
+              placeholder="可选，多个标签用逗号分隔"
+              :disabled="running"
+            />
+          </label>
+
+          <div class="ai-write-row">
+            <label class="admin-field">
               <span class="admin-field__label">CATEGORY / 文章分类</span>
               <select v-model="form.category" class="admin-select" :disabled="running">
                 <option value="" disabled>请选择分类</option>
@@ -258,18 +291,6 @@ function editArticle(id?: string) {
                   {{ category }}
                 </option>
               </select>
-            </label>
-          </div>
-
-          <div class="ai-write-row">
-            <label class="admin-field">
-              <span class="admin-field__label">TAGS / 统一标签</span>
-              <input
-                v-model="form.tags"
-                class="admin-input"
-                placeholder="可选，多个标签用逗号分隔"
-                :disabled="running"
-              />
             </label>
             <label class="admin-field">
               <span class="admin-field__label">STATUS / 发布状态</span>
