@@ -455,14 +455,15 @@ onBeforeUnmount(() => {
         background: transparent !important;
         color: var(--hud-text);
         padding: 0;
-        min-width: max-content;
       }
     }
 
     /* 行号栏：终端 gutter，右侧 1px 分隔线随主题走 */
     .code-line {
       display: flex;
-      white-space: pre;
+      /* 长代码折行，避免溢出产生横向滚动 */
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
 
       &:hover {
         background-color: var(--hud-panel-2);
@@ -484,8 +485,11 @@ onBeforeUnmount(() => {
 
     .code-line__content {
       flex: 1 1 auto;
+      min-width: 0;
       padding: 0 16px 0 14px;
-      white-space: pre;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      word-break: break-word;
     }
 
     /* 长代码折叠 */
