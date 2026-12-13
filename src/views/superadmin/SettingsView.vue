@@ -894,9 +894,9 @@ onMounted(loadPage);
               v-model="aiSettings.baseUrl"
               type="url"
               class="admin-input"
-              placeholder="https://api.deepseek.com/v1"
+              placeholder="https://api.deepseek.com"
             />
-            <span class="admin-field__hint">OpenAI 兼容接口，填到 /v1 为止</span>
+            <span class="admin-field__hint">填写 Responses 接口前缀，系统直接拼接 /responses，无需包含版本号或端点</span>
           </label>
           <label class="admin-field">
             <span class="admin-field__label">MODEL / 模型</span>
