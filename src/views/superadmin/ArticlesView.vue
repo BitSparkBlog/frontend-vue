@@ -1,25 +1,28 @@
 <script setup lang="ts">
-import { useSection } from '@/composables/useSection';
-import { useSyncedRows } from '@/composables/useSyncedRows';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
 import AdminPager from '@/components/admin/AdminPager.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useConfigStore } from '@/stores/config';
-import { deleteArticleRequest, setArticleTopRequest } from '@/api/site';
-import { adminArticles, adminCategories, type AdminArticle, type PublishStatus } from '@/data/admin';
+import { deleteArticleRequest, fetchAdminArticlePage, setArticleTopRequest } from '@/api/site';
+import type { AdminArticle, PublishStatus } from '@/data/admin';
 
 const router = useRouter();
 const { show } = useAdminToast();
-const rows = useSyncedRows(adminArticles);
-const keyword = ref('');
-const statusFilter = ref<'all' | PublishStatus>('all');
-const page = ref(1);
 const config = useConfigStore();
 const pageSize = computed(() => Math.max(1, config.listPageSize || 8));
+
+const rows = ref<AdminArticle[]>([]);
+const total = ref(0);
+const page = ref(1);
+const keyword = ref('');
+const statusFilter = ref<'all' | PublishStatus>('all');
+const loading = ref(false);
+const loadError = ref('');
 
 const statusMap: Record<PublishStatus, { label: string; cls: string }> = {
   published: { label: '已发布', cls: 'admin-badge--ok' },
@@ -28,16 +31,42 @@ const statusMap: Record<PublishStatus, { label: string; cls: string }> = {
   no_home: { label: '不上首页', cls: 'admin-badge--off' },
 };
 
-const filtered = computed(() =>
-  rows.value.filter((r) => {
-    const hit = !keyword.value || r.title.toLowerCase().includes(keyword.value.toLowerCase());
-    const state = statusFilter.value === 'all' || r.status === statusFilter.value;
-    return hit && state;
-  })
-);
-const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
+async function load() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    const result = await fetchAdminArticlePage({
+      page: page.value,
+      pageSize: pageSize.value,
+      keyword: keyword.value.trim(),
+      status: statusFilter.value === 'all' ? '' : statusFilter.value,
+    });
+    rows.value = result.list;
+    total.value = result.pagination.total;
+    if (result.pagination.totalPages > 0 && page.value > result.pagination.totalPages) {
+      page.value = result.pagination.totalPages;
+      await load();
+    }
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : '列表加载失败';
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
 
-const categoryOptions = computed(() => adminCategories.filter((c) => c.status === 'active').map((c) => c.name));
+let debounce: ReturnType<typeof setTimeout> | undefined;
+function reloadDebounced() {
+  if (debounce) clearTimeout(debounce);
+  debounce = setTimeout(load, 200);
+}
+watch([keyword, statusFilter], () => {
+  page.value = 1;
+  reloadDebounced();
+});
+watch(page, reloadDebounced);
+onMounted(load);
 
 function openEditor(id?: string) {
   router.push(id ? { name: 'superadmin-article-edit', params: { id } } : { name: 'superadmin-article-new' });
@@ -57,16 +86,12 @@ async function toggleTop(row: AdminArticle) {
 async function remove(row: AdminArticle) {
   try {
     await deleteArticleRequest(row.id);
-    const index = adminArticles.findIndex((item) => item.id === row.id);
-    if (index >= 0) adminArticles.splice(index, 1);
-    rows.value = rows.value.filter((r) => r.id !== row.id);
     show('文章已删除');
+    await load();
   } catch (error) {
     show(error instanceof Error ? error.message : '文章删除失败');
   }
 }
-
-useSection('admin/articles');
 </script>
 
 <template>
@@ -78,12 +103,11 @@ useSection('admin/articles');
         <p class="admin-page__desc">管理文章发布状态、分类与置顶顺序</p>
       </div>
       <div class="admin-page__stat">
-        <span>[ {{ rows.length }} ] TOTAL</span>
-        <span>[ {{ rows.filter((r) => r.status === 'published').length }} ] PUBLISHED</span>
+        <span>[ {{ total }} ] TOTAL</span>
       </div>
     </header>
 
-    <AdminPanel title="文章列表" en="ARTICLE_INDEX" :count="filtered.length">
+    <AdminPanel title="文章列表" en="ARTICLE_INDEX" :count="total">
       <template #actions>
         <button class="admin-btn admin-btn--sm admin-btn--primary" @click="openEditor()">
           <AppIcon name="ri-add-line" :size="13" /> 新建文章
@@ -93,21 +117,27 @@ useSection('admin/articles');
       <div class="admin-toolbar">
         <div class="admin-toolbar__search">
           <AppIcon name="ri-search-line" :size="14" />
-          <input v-model="keyword" class="admin-input" placeholder="搜索文章标题…" @input="page = 1" />
+          <input v-model="keyword" class="admin-input" placeholder="搜索文章标题…" />
         </div>
-        <select v-model="statusFilter" class="admin-select admin-select--inline" @change="page = 1">
+        <select v-model="statusFilter" class="admin-select admin-select--inline">
           <option value="all">全部状态</option>
           <option value="published">已发布</option>
           <option value="draft">草稿</option>
           <option value="review">待审核</option>
         </select>
         <div class="admin-toolbar__right">
-          <span class="admin-mono">// SHOWING {{ paged.length }} / {{ filtered.length }}</span>
+          <span class="admin-mono">// SHOWING {{ rows.length }} / {{ total }}</span>
         </div>
       </div>
 
+      <EmptyState
+        v-if="!loading && rows.length === 0"
+        :text="loadError ? '文章列表加载失败' : '暂无匹配文章'"
+        :hint="loadError || '调整筛选条件，或先新建文章'"
+      />
       <AdminTable
-        :rows="paged"
+        v-else
+        :rows="rows"
         :columns="[
           { key: 'no', label: 'NO', width: '52px' },
           { key: 'title', label: '标题 / TITLE' },
@@ -119,7 +149,7 @@ useSection('admin/articles');
         ]"
       >
         <template #cell-no="{ row }">
-          <span class="admin-num">{{ String(rows.indexOf(row as AdminArticle) + 1).padStart(2, '0') }}</span>
+          <span class="admin-num">{{ String((page - 1) * pageSize + rows.indexOf(row as AdminArticle) + 1).padStart(2, '0') }}</span>
         </template>
         <template #cell-title="{ row }">
           <span class="article-title admin-truncate">
@@ -158,7 +188,7 @@ useSection('admin/articles');
         </template>
       </AdminTable>
 
-      <AdminPager v-model="page" :total="filtered.length" :page-size="pageSize" />
+      <AdminPager v-model="page" :total="total" :page-size="pageSize" />
     </AdminPanel>
 
   </div>

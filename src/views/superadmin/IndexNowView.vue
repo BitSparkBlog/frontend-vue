@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
+import AdminPager from '@/components/admin/AdminPager.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useSection } from '@/composables/useSection';
+import { useConfigStore } from '@/stores/config';
 import { siteData } from '@/stores/siteState';
 import {
+  fetchAdminPushPage,
   pushIndexNowRequest,
   saveIndexNowKeyRequest,
   type BaiduArticle,
@@ -15,10 +18,17 @@ import {
 } from '@/api/site';
 
 const { show } = useAdminToast();
-const { loading, error: loadError, reload } = useSection('admin/indexnow');
+const config = useConfigStore();
+const { loading: settingsLoading, reload: reloadSettings } = useSection('admin/indexnow');
 
 const settings = computed(() => siteData.indexnowSettings);
-const articles = computed(() => siteData.indexnowArticles);
+const pageSize = computed(() => Math.max(1, config.listPageSize || 8));
+const articles = ref<BaiduArticle[]>([]);
+const total = ref(0);
+const pushedTotal = ref(0);
+const page = ref(1);
+const loading = ref(false);
+const loadError = ref('');
 const key = ref('');
 const showKey = ref(false);
 const clearKey = ref(false);
@@ -37,18 +47,48 @@ const pushHint = computed(() => {
   if (!settings.value.siteUrl) return '请先在系统设置中填写站点地址';
   return '';
 });
-const pushedCount = computed(() => articles.value.filter((item) => item.pushed).length);
-const filtered = computed(() => {
-  const search = keyword.value.trim().toLowerCase();
-  return articles.value.filter((item) => {
-    if (filter.value === 'pending' && item.pushed) return false;
-    if (filter.value === 'pushed' && !item.pushed) return false;
-    if (!search) return true;
-    return item.title.toLowerCase().includes(search) || item.url.toLowerCase().includes(search);
-  });
-});
-const selectableIds = computed(() => filtered.value.filter(canPush).map((item) => item.id));
+const selectableIds = computed(() => articles.value.filter(canPush).map((item) => item.id));
 const busy = computed(() => pushing.value || pushingId.value !== '');
+
+async function load() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    const result = await fetchAdminPushPage({
+      channel: 'indexnow',
+      page: page.value,
+      pageSize: pageSize.value,
+      keyword: keyword.value.trim(),
+      pushed: filter.value,
+    });
+    articles.value = result.list;
+    total.value = result.pagination.total;
+    pushedTotal.value = result.pushedTotal;
+    if (result.pagination.totalPages > 0 && page.value > result.pagination.totalPages) {
+      page.value = result.pagination.totalPages;
+      await load();
+    }
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : '列表加载失败';
+    articles.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+let debounce: ReturnType<typeof setTimeout> | undefined;
+function reloadDebounced() {
+  if (debounce) clearTimeout(debounce);
+  debounce = setTimeout(load, 200);
+}
+watch([keyword, filter], () => {
+  page.value = 1;
+  selected.value = [];
+  reloadDebounced();
+});
+watch(page, reloadDebounced);
+onMounted(load);
 
 function canPush(item: BaiduArticle): boolean {
   return item.status === 'published' && item.url !== '';
@@ -106,8 +146,9 @@ async function saveKey() {
       show('IndexNow 密钥已清除');
     } else {
       show('密钥已保存，验证文件已生成');
-      reload();
     }
+    reloadSettings();
+    void load();
   } catch (error) {
     show(errorMessage(error));
   } finally {
@@ -127,7 +168,7 @@ async function runPush(urls: string[], id = '') {
     pushStatus.value = result.status;
     selected.value = [];
     show(result.status === 202 ? `已提交 ${result.success} 条，等待密钥验证` : `推送成功：${result.success} 条`);
-    await reload();
+    await load();
   } catch (error) {
     show(errorMessage(error));
   } finally {
@@ -155,6 +196,11 @@ function closeResult() {
   results.value = [];
   pushStatus.value = 0;
 }
+
+function refresh() {
+  void load();
+  reloadSettings();
+}
 </script>
 
 <template>
@@ -166,8 +212,8 @@ function closeResult() {
         <p class="admin-page__desc">配置密钥并主动推送文章链接，必应等引擎收到后立即抓取，无需等待蜘蛛发现</p>
       </div>
       <div class="admin-page__stat">
-        <span>[ {{ articles.length }} ] ARTICLES</span>
-        <span>[ {{ pushedCount }} ] PUSHED</span>
+        <span>[ {{ total }} ] ARTICLES</span>
+        <span>[ {{ pushedTotal }} ] PUSHED</span>
       </div>
     </header>
 
@@ -256,9 +302,9 @@ function closeResult() {
       </div>
     </div>
 
-    <AdminPanel title="文章推送" en="ARTICLE_PUSH" :count="filtered.length">
+    <AdminPanel title="文章推送" en="ARTICLE_PUSH" :count="total">
       <template #actions>
-        <button class="admin-btn admin-btn--sm" type="button" :disabled="loading" @click="reload">
+        <button class="admin-btn admin-btn--sm" type="button" :disabled="loading || settingsLoading" @click="refresh">
           <AppIcon name="ri-refresh-line" :size="13" /> 刷新
         </button>
       </template>
@@ -294,14 +340,14 @@ function closeResult() {
       </div>
 
       <EmptyState
-        v-if="!loading && filtered.length === 0"
+        v-if="!loading && articles.length === 0"
         :text="loadError ? '文章列表加载失败' : '暂无匹配文章'"
         :hint="loadError || '调整筛选条件，或先在文章管理中发布文章'"
       />
+      <template v-else>
       <AdminTable
-        v-else
         row-key="id"
-        :rows="filtered"
+        :rows="articles"
         :columns="[
           { key: 'pick', label: 'SEL', width: '48px', align: 'center' },
           { key: 'no', label: 'NO', width: '52px' },
@@ -322,7 +368,7 @@ function closeResult() {
           />
         </template>
         <template #cell-no="{ row }">
-          <span class="admin-num">{{ String(articles.indexOf(row as BaiduArticle) + 1).padStart(2, '0') }}</span>
+          <span class="admin-num">{{ String((page - 1) * pageSize + articles.indexOf(row as BaiduArticle) + 1).padStart(2, '0') }}</span>
         </template>
         <template #cell-title="{ row }">
           <div class="push-title">
@@ -379,6 +425,8 @@ function closeResult() {
           </button>
         </template>
       </AdminTable>
+      <AdminPager v-model="page" :total="total" :page-size="pageSize" />
+      </template>
     </AdminPanel>
 
     <AdminPanel title="推送说明" en="HOW_IT_WORKS">

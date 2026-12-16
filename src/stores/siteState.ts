@@ -81,6 +81,7 @@ function emptyData(): SiteBootstrap {
     admin: {
       adminStats: [],
       trafficTrend: [],
+      trafficDaily: [],
       categoryDistribution: [],
       adminArticles: [],
       adminCategories: [],

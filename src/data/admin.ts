@@ -153,7 +153,7 @@ export interface AdminSettingGroup {
 }
 
 export const adminStats = siteData.admin.adminStats;
-export const trafficTrend = siteData.admin.trafficTrend;
+export const trafficDaily = siteData.admin.trafficDaily;
 export const categoryDistribution = siteData.admin.categoryDistribution;
 export const adminArticles = siteData.admin.adminArticles as AdminArticle[];
 export const adminCategories = siteData.admin.adminCategories as AdminCategory[];

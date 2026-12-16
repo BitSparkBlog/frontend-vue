@@ -53,6 +53,7 @@ export interface SwiperItem {
 export interface AdminBootstrap {
   adminStats: { key: string; label: string; value: number; delta: string; unit: string; icon: string }[];
   trafficTrend: { month: string; views: number; visits: number }[];
+  trafficDaily: { date: string; views: number; visits: number }[];
   categoryDistribution: { name: string; value: number }[];
   adminArticles: AdminArticle[];
   adminCategories: AdminCategory[];
@@ -97,11 +98,14 @@ export interface AmapSettingsPayload {
   securityJsCode?: string;
 }
 
+export type AiProtocol = 'openai' | 'openai-response' | 'anthropic';
+
 export interface AiSettings {
   configured: boolean;
-  /** OpenAI 兼容接口地址，填到 /v1 为止 */
+  /** 接口地址前缀，填到含版本号为止 */
   baseUrl: string;
   model: string;
+  protocol: AiProtocol;
 }
 
 export interface BaiduSitemapSettings {
@@ -186,6 +190,7 @@ export interface AiSettingsPayload {
   apiKey: string;
   baseUrl: string;
   model: string;
+  protocol: AiProtocol;
   /** true = 删除已保存密钥（优先于 apiKey） */
   clearApiKey: boolean;
 }
@@ -323,6 +328,42 @@ export function fetchArticleHot(size = 5): Promise<{ articleHotList: Article[] }
 
 export function fetchAdminSection(section: AdminSection): Promise<SectionPayload> {
   return request<SectionPayload>(`/admin/${section}`);
+}
+
+/** 后台列表分页结果：数据 + 分页读数 */
+export interface AdminPageResult<T> {
+  list: T[];
+  pagination: ArticlePagination;
+}
+
+export interface AdminArticlePageQuery {
+  page?: number;
+  pageSize?: number;
+  keyword?: string;
+  status?: string;
+}
+
+export interface AdminPushPageQuery {
+  channel: 'baidu' | 'indexnow';
+  page?: number;
+  pageSize?: number;
+  keyword?: string;
+  pushed?: 'all' | 'pending' | 'pushed';
+}
+
+/** 后台文章列表分页：筛选与页码交给数据库层 */
+export function fetchAdminArticlePage(params: AdminArticlePageQuery): Promise<AdminPageResult<AdminArticle>> {
+  return request<AdminPageResult<AdminArticle>>(`/admin/article-page${sectionQuery(params as Record<string, unknown>)}`);
+}
+
+/** 后台推送清单分页结果：附全站已推送总数 */
+export interface AdminPushPageResult extends AdminPageResult<BaiduArticle> {
+  pushedTotal: number;
+}
+
+/** 后台推送清单分页：频道区分百度/IndexNow */
+export function fetchAdminPushPage(params: AdminPushPageQuery): Promise<AdminPushPageResult> {
+  return request<AdminPushPageResult>(`/admin/push-page${sectionQuery(params as unknown as Record<string, unknown>)}`);
 }
 
 export function saveProfileRequest(profile: Profile): Promise<Profile> {

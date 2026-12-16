@@ -12,7 +12,7 @@ import {
   adminActivities,
   adminStats,
   categoryDistribution,
-  trafficTrend,
+  trafficDaily,
 } from '@/data/admin';
 
 echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
@@ -72,7 +72,7 @@ function buildOption() {
     xAxis: {
       type: 'category',
       boundaryGap: false,
-      data: trafficTrend.map((d) => d.month),
+      data: trafficDaily.map((d) => d.date),
       axisLine: { lineStyle: { color: c.line } },
       axisTick: { show: false },
       axisLabel: { color: c.text, fontSize: 10, fontFamily: 'monospace' },
@@ -89,7 +89,7 @@ function buildOption() {
         smooth: false,
         symbol: 'rect',
         symbolSize: 5,
-        data: trafficTrend.map((d) => d.views),
+        data: trafficDaily.map((d) => d.views),
         lineStyle: { color: c.red, width: 2 },
         itemStyle: { color: c.red },
       },
@@ -99,7 +99,7 @@ function buildOption() {
         smooth: false,
         symbol: 'rect',
         symbolSize: 5,
-        data: trafficTrend.map((d) => d.visits),
+        data: trafficDaily.map((d) => d.visits),
         lineStyle: { color: c.text, width: 1, opacity: 0.7 },
         itemStyle: { color: c.panel, borderColor: c.text, borderWidth: 1 },
       },
@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
   pieChart?.dispose();
 });
 
-watch([() => config.isDark, trafficTrend, categoryDistribution], render, { deep: true });
+watch([() => config.isDark, trafficDaily, categoryDistribution], render, { deep: true });
 
 useSection('admin/dashboard');
 </script>
@@ -201,7 +201,7 @@ useSection('admin/dashboard');
 
     <!-- 图表 -->
     <div class="dash-charts">
-      <AdminPanel title="流量趋势" en="TRAFFIC_TREND" :code="`// ${trafficTrend.length} MONTHS`">
+      <AdminPanel title="流量趋势" en="TRAFFIC_TREND" :code="`// ${trafficDaily.length} DAYS`">
         <div ref="trendRef" class="dash-chart dash-chart--trend" />
       </AdminPanel>
       <AdminPanel title="分类分布" en="CATEGORY_DIST" :code="`// ${categoryDistribution.length} TYPES`">

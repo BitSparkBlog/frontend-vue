@@ -28,13 +28,16 @@ function onPointerDown(event: PointerEvent) {
   dragMoved = false;
   dragStartX = event.clientX;
   dragStartScroll = scroller.value.scrollLeft;
-  scroller.value.setPointerCapture(event.pointerId);
 }
 
 function onPointerMove(event: PointerEvent) {
   if (!dragging.value || !scroller.value) return;
   const delta = event.clientX - dragStartX;
-  if (Math.abs(delta) > 4) dragMoved = true;
+  // 仅在确认拖动后捕获，避免纯点击时 click 被重定向到滚动容器导致无法跳转
+  if (Math.abs(delta) > 4 && !dragMoved) {
+    dragMoved = true;
+    scroller.value.setPointerCapture(event.pointerId);
+  }
   scroller.value.scrollLeft = dragStartScroll - delta;
 }
 

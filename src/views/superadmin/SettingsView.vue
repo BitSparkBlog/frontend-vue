@@ -42,7 +42,7 @@ watch(
 );
 
 /* AI 编写：接口地址 / 模型可编辑，密钥只在服务端加密存储，不回填明文 */
-const aiSettings = reactive<AiSettingsPayload>({ apiKey: '', baseUrl: '', model: '', clearApiKey: false });
+const aiSettings = reactive<AiSettingsPayload>({ apiKey: '', baseUrl: '', model: '', protocol: 'openai-response', clearApiKey: false });
 const aiSynced = ref(false);
 
 function syncAiFromStore() {
@@ -51,6 +51,7 @@ function syncAiFromStore() {
   aiSettings.clearApiKey = false;
   aiSettings.baseUrl = stored.baseUrl ?? '';
   aiSettings.model = stored.model ?? '';
+  aiSettings.protocol = stored.protocol ?? 'openai-response';
 }
 
 watch(
@@ -419,6 +420,7 @@ async function persistAi() {
     apiKey: aiSettings.apiKey.trim(),
     baseUrl: aiSettings.baseUrl.trim(),
     model: aiSettings.model.trim(),
+    protocol: aiSettings.protocol,
     clearApiKey: aiSettings.clearApiKey,
   });
   Object.assign(siteData.admin.adminAiSettings, result.aiSettings);
@@ -896,7 +898,16 @@ onMounted(loadPage);
               class="admin-input"
               placeholder="https://api.deepseek.com"
             />
-            <span class="admin-field__hint">填写 Responses 接口前缀，系统直接拼接 /responses，无需包含版本号或端点</span>
+            <span class="admin-field__hint">填写接口前缀（含版本号，如 https://api.wsark.cn/v1），系统按协议拼接对应端点</span>
+          </label>
+          <label class="admin-field">
+            <span class="admin-field__label">PROTOCOL / 接口协议</span>
+            <select v-model="aiSettings.protocol" class="admin-select">
+              <option value="openai-response">OpenAI Responses（/responses）</option>
+              <option value="openai">OpenAI Chat Completions（/chat/completions）</option>
+              <option value="anthropic">Anthropic Messages（/messages）</option>
+            </select>
+            <span class="admin-field__hint">中转站一般用 Chat Completions；官方 DeepSeek / 百炼用 Responses</span>
           </label>
           <label class="admin-field">
             <span class="admin-field__label">MODEL / 模型</span>

@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import AppIcon from '@/components/common/AppIcon.vue';
 import AdminPanel from '@/components/admin/AdminPanel.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
+import AdminPager from '@/components/admin/AdminPager.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { useAdminToast } from '@/composables/useAdminToast';
 import { useSection } from '@/composables/useSection';
+import { useConfigStore } from '@/stores/config';
 import { siteData } from '@/stores/siteState';
 import {
+  fetchAdminPushPage,
   pushBaiduRequest,
   saveBaiduTokenRequest,
   type BaiduArticle,
@@ -15,10 +18,17 @@ import {
 } from '@/api/site';
 
 const { show } = useAdminToast();
-const { loading, error: loadError, reload } = useSection('admin/baidu');
+const config = useConfigStore();
+const { loading: settingsLoading, reload: reloadSettings } = useSection('admin/baidu');
 
 const settings = computed(() => siteData.baiduSettings);
-const articles = computed(() => siteData.baiduArticles);
+const pageSize = computed(() => Math.max(1, config.listPageSize || 8));
+const articles = ref<BaiduArticle[]>([]);
+const total = ref(0);
+const pushedTotal = ref(0);
+const page = ref(1);
+const loading = ref(false);
+const loadError = ref('');
 const keyword = ref('');
 const filter = ref<'all' | 'pending' | 'pushed'>('all');
 const token = ref('');
@@ -36,21 +46,49 @@ const pushHint = computed(() => {
   if (!settings.value.siteUrl) return '请先在系统设置中填写站点地址';
   return '';
 });
-const pushedCount = computed(() => articles.value.filter((item) => item.pushed).length);
 const problemItems = computed(() => lastResult.value?.results.filter((item) => item.status !== 'success') ?? []);
-
-const filtered = computed(() => {
-  const key = keyword.value.trim().toLowerCase();
-  return articles.value.filter((item) => {
-    if (filter.value === 'pending' && item.pushed) return false;
-    if (filter.value === 'pushed' && !item.pushed) return false;
-    if (!key) return true;
-    return item.title.toLowerCase().includes(key) || item.url.toLowerCase().includes(key);
-  });
-});
-
-const selectableIds = computed(() => filtered.value.filter(canPush).map((item) => item.id));
+const selectableIds = computed(() => articles.value.filter(canPush).map((item) => item.id));
 const busy = computed(() => pushing.value || pushingId.value !== '');
+
+async function load() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    const result = await fetchAdminPushPage({
+      channel: 'baidu',
+      page: page.value,
+      pageSize: pageSize.value,
+      keyword: keyword.value.trim(),
+      pushed: filter.value,
+    });
+    articles.value = result.list;
+    total.value = result.pagination.total;
+    pushedTotal.value = result.pushedTotal;
+    if (result.pagination.totalPages > 0 && page.value > result.pagination.totalPages) {
+      page.value = result.pagination.totalPages;
+      await load();
+    }
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : '列表加载失败';
+    articles.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+let debounce: ReturnType<typeof setTimeout> | undefined;
+function reloadDebounced() {
+  if (debounce) clearTimeout(debounce);
+  debounce = setTimeout(load, 200);
+}
+watch([keyword, filter], () => {
+  page.value = 1;
+  selected.value = [];
+  reloadDebounced();
+});
+watch(page, reloadDebounced);
+onMounted(load);
 
 function canPush(item: BaiduArticle): boolean {
   return item.status === 'published' && !item.pushed;
@@ -107,9 +145,9 @@ async function saveToken() {
 }
 
 function applyResult(result: BaiduPushResult) {
-  siteData.baiduArticles.splice(0, siteData.baiduArticles.length, ...result.articles);
   lastResult.value = result;
   selected.value = [];
+  void load();
   if (result.success > 0) {
     show(`推送完成：成功 ${result.success} 篇`);
   } else if (result.skipped > 0 && result.failed === 0) {
@@ -117,6 +155,11 @@ function applyResult(result: BaiduPushResult) {
   } else {
     show('本次没有成功推送，请查看推送报告');
   }
+}
+
+function refresh() {
+  void load();
+  reloadSettings();
 }
 
 async function runPush(ids: string[], force = false) {
@@ -164,8 +207,8 @@ async function batchPush() {
         <p class="admin-page__desc">配置推送 Token，将文章链接提交至百度普通收录</p>
       </div>
       <div class="admin-page__stat">
-        <span>[ {{ articles.length }} ] ARTICLES</span>
-        <span>[ {{ pushedCount }} ] PUSHED</span>
+        <span>[ {{ total }} ] ARTICLES</span>
+        <span>[ {{ pushedTotal }} ] PUSHED</span>
       </div>
     </header>
 
@@ -236,9 +279,9 @@ async function batchPush() {
       </div>
     </div>
 
-    <AdminPanel title="文章推送" en="ARTICLE_PUSH" :count="filtered.length">
+    <AdminPanel title="文章推送" en="ARTICLE_PUSH" :count="total">
       <template #actions>
-        <button class="admin-btn admin-btn--sm" type="button" :disabled="loading" @click="reload">
+        <button class="admin-btn admin-btn--sm" type="button" :disabled="loading || settingsLoading" @click="refresh">
           <AppIcon name="ri-refresh-line" :size="13" /> 刷新
         </button>
       </template>
@@ -274,14 +317,14 @@ async function batchPush() {
       </div>
 
       <EmptyState
-        v-if="!loading && filtered.length === 0"
+        v-if="!loading && articles.length === 0"
         :text="loadError ? '文章列表加载失败' : '暂无匹配文章'"
         :hint="loadError || '调整筛选条件，或先在文章管理中发布文章'"
       />
+      <template v-else>
       <AdminTable
-        v-else
         row-key="id"
-        :rows="filtered"
+        :rows="articles"
         :columns="[
           { key: 'pick', label: 'SEL', width: '48px', align: 'center' },
           { key: 'no', label: 'NO', width: '52px' },
@@ -302,7 +345,7 @@ async function batchPush() {
           />
         </template>
         <template #cell-no="{ row }">
-          <span class="admin-num">{{ String(articles.indexOf(row as BaiduArticle) + 1).padStart(2, '0') }}</span>
+          <span class="admin-num">{{ String((page - 1) * pageSize + articles.indexOf(row as BaiduArticle) + 1).padStart(2, '0') }}</span>
         </template>
         <template #cell-title="{ row }">
           <div class="push-title">
@@ -359,6 +402,8 @@ async function batchPush() {
           </button>
         </template>
       </AdminTable>
+      <AdminPager v-model="page" :total="total" :page-size="pageSize" />
+      </template>
     </AdminPanel>
   </div>
 </template>
