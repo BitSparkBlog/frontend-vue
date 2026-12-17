@@ -20,16 +20,16 @@ export default defineConfig(({ command }) => ({
     open: false,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.4',
+        target: 'http://127.0.0.1:8000/',
         changeOrigin: true,
       },
       '/uploads': {
-        target: 'http://127.0.0.4',
+        target: 'http://127.0.0.1:8000/',
         changeOrigin: true,
       },
       // 私有原图的动态水印访问链接：上传接口返回 /image/...，开发环境需转发到后端
       '/image': {
-        target: 'http://127.0.0.4',
+        target: 'http://127.0.0.1:8000/',
         changeOrigin: true,
       },
     },
